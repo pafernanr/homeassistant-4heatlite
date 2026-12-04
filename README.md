@@ -127,7 +127,7 @@ Core sensors (TCP polling, all modes):
 - **Exhaust temperature**: exhaust gas temperature in °C
 - **Room temperature**: room temperature in °C (0.1° precision)
 - **Target temperature**: configured target room temperature in °C
-- **Combustion Level**: running combustion level (1-6, Auto)
+- **Combustion Level**: running combustion level, on the stove's own scale
 - **Running**: binary sensor, ON when stove is in any active state
 - **Error Active**: binary sensor, ON when an error code is present
 
@@ -147,7 +147,7 @@ Sent via [TCP direct](#tcp-direct) — instant response, no polling delay.
 
 - **ON / OFF**: start or stop the stove
 - **Target temperature**: set room target (10-40°C, 0.1°C step)
-- **Combustion** and **Heating** (Level): number entities (1-6 manual, 7 = Auto; heating also OFF = 0) and an **Auto** switch per setting (on = Auto, off = last manual value)
+- **Combustion** and **Heating** (Level): number entities. The range (min, max) is read from the stove at setup. The top value is Auto, manual steps are below it; heating also has OFF at the minimum. An **Auto** switch per setting (on = Auto, off = last manual value)
 - **Room Fan**: number entity (-7..+7)
 
 All write commands are available via the [climate entity](docs/SENSORS.md#climate-entity) (HVAC modes, temperature slider, power presets).

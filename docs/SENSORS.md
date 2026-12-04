@@ -9,7 +9,7 @@
 | Exhaust Temperature | Exhaust gas temperature in °C | TCP poll (0310 byte 4) |
 | Room Temperature | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
 | Target Temperature | Configured target room temperature in °C | TCP poll (12/005a register) |
-| Combustion Level | Running combustion level (1-7), from state_info (0c/81 `liv_pot`) | TCP poll (0c/81 register) |
+| Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux) | TCP poll (0c/81 register) |
 
 ## Binary Sensor Entities
 
@@ -25,7 +25,7 @@ A climate entity is always created for display (current/target temperature, stov
 When the proxy is enabled:
 - **HVAC modes**: OFF / HEAT (sends ON/OFF command to the module)
 - **Target temperature**: 10-40°C, 0.1°C step
-- **Preset modes**: Power 1-7
+- **Preset modes**: Power levels from the combustion range read at setup (1 to the stove's max)
 - **HVAC action**: OFF, Preheating (ignition), Heating (run/modulation), Idle (extinguishing/standby)
 
 All write commands are queued and delivered to the stove via the proxy within ~60 seconds (module polling interval).
@@ -64,8 +64,8 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `12005a` | Target temp | 12 | bytes 3-4, temp unit | target_temp |
 | `120058` | Unknown | 12 | bytes 3-4, ×1 | reg_120058 |
 | `120059` | Unknown | 12 | bytes 3-4, ×1 | reg_120059 |
-| `0e016c` | Combustion setting (1-6 manual, 7 = Auto). Writes; reads the setting, not the live output | 0e | bytes 3-4 | power |
-| `0e023f` | Heating setting (OFF = 0, 1-6 manual, 7 = Auto). Writable | 0e | bytes 3-4 | heating_setting (Heating Level, Heating Auto) |
+| `0e016c` | Combustion setting. Range (min, max) from the record. Max = Auto, manual is min to max - 1. Writes; reads the setting, not the live output | 0e | bytes 3-4 | power |
+| `0e023f` | Heating setting. Range (min, max) from the record: min = OFF (0), max = Auto, manual is min+1 to max - 1. Writable | 0e | bytes 3-4 | heating_setting (Heating Level, Heating Auto) |
 | `0e0266` | Ducted fan 1 | 0e | bytes 3-4 | ducted_fan_1 |
 | `0e027e` | Ducted fan 2 | 0e | bytes 3-4 | ducted_fan_2 |
 | `0e0231` | Unknown | 0e | bytes 3-4 | reg_0e0231 |
@@ -174,7 +174,7 @@ The module answers with the updated register, e.g. `["2WC","1","12005a0019000a00
 
 ### Room fan setting
 
-The room fan setting of the panel is the register `0e/038c`, an offset from -7 to +7 on the speed the board picks. `0e/023f` is the heating setting, not the room fan (it reads 7 in Auto):
+The room fan setting of the panel is the register `0e/038c`, an offset from -7 to +7 on the speed the board picks. It has no Auto. `0e/023f` is the heating setting, not the room fan:
 ```
 0e038c 0005 fff9 0007 00000001038c0000      +5, min -7, max +7
 ```
@@ -184,9 +184,9 @@ The **Room Fan** number entity (-7..+7) is always created on `0e/038c`, with the
 
 ### Combustion and heating settings
 
-- `0e/016c` (Combustion) and `0e/023f` (Heating): 7 = Auto. Heating OFF = 0. Manual steps 1-6.
-- Sliders stop at 6 and are unavailable while the value is 7.
-- The **Auto** switch per setting: on writes 7, off restores the last manual value.
+- `0e/016c` (Combustion) and `0e/023f` (Heating): the top of the range is Auto. The Auto value is the register's max, read at setup and stored in the config entry (7 on the Ferlux tested). Heating OFF = the register's min (0).
+- Sliders stop at max - 1 and are unavailable while the value equals the max (Auto).
+- The **Auto** switch per setting: on writes the range max, off restores the last manual value.
 - Verified: both registers write and read back; combustion and heating were restored to the original values after testing.
 - The **Combustion Level** sensor (`0c/0081`) is the live output. It follows `0e/016c` while the stove runs and reads 0 when off. It does not follow `0e/023f`. No live heating output is mapped yet.
 
