@@ -7,6 +7,10 @@ Home Assistant custom integration for pellet stoves equipped with a **4HEAT Lite
 
 <a href="https://www.buymeacoffee.com/pafernanr" target="_blank"><img height="41px" width="167px" src="https://cdn.buymeacoffee.com/buttons/default-blue.png" alt="Buy Me A Coffee"></a>
 
+## Known Limitations
+
+**Air stoves only** (for now): tested with an air stove. Hydro (water) stoves are untested. They may use a different cloud backend and expose additional registers (boiler pressure, water temperature) that are not mapped. Using this integration on a hydro stove may have unexpected results. Continue only if you know what you are doing. The maintainers are not responsible for any damage.
+
 ## Compatibility
 
 This integration works with the **4HEAT Lite** WiFi module, which uses the `wifi4heat.azurewebsites.net` backend. Other Tiemme-based modules or other brands may use different endpoints and are not supported. It does NOT work with the older 4HEAT module that uses the SEL/SEC protocol — for that, see [homeassistant-4heat](https://github.com/zaubererty/homeassistant-4heat).
@@ -31,10 +35,6 @@ echo -n 'SEL' | nc -w 3 <MODULE_IP> 80
 - **Original 4HEAT**: responds with `SEC` plain text
 
 Tested with a Lasian Eriste air pellet stove. Stoves whose module uses the `wifi4heat.azurewebsites.net` backend are expected to work. Other stoves and modules are untested.
-
-## Known Limitations
-
-- **Air stoves only** (for now): tested with an air stove. Hydro (water) stoves are untested. They may use a different cloud backend and expose additional registers (boiler pressure, water temperature) that are not mapped. Using this integration on a hydro stove may have unexpected results. Continue only if you know what you are doing. The maintainers are not responsible for any damage.
 
 ## Installation
 
