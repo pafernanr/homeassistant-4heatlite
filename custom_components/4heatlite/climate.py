@@ -78,7 +78,10 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
 
     @property
     def preset_modes(self):
-        low, high = self.coordinator.api.power_range
+        power_range = self.coordinator.api.power_range
+        if power_range is None:
+            return []
+        low, high = power_range
         return [f"Power {i}" for i in range(low, high + 1)]
 
     @property

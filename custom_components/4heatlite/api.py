@@ -14,26 +14,24 @@ from .const import (
     CCS_WEEKEND_DAYS,
     DAY_NAMES,
     DAY_OFFSETS,
-    FAN_REGISTERS,
     MINUTES_PER_DAY,
     PROTOCOL_CCS,
     PROTOCOL_H24,
     QUERY_CONFIG,
     QUERY_EXHAUST,
-    QUERY_MODULE_INFO,
     QUERY_RETRIES,
     QUERY_RETRY_DELAY,
     QUERY_SCHEDULE,
     QUERY_SENSORS,
     REGISTER_EXHAUST,
-    REGISTER_HEATING,
-    REGISTER_MODULE_INFO,
-    REGISTER_POWER,
     REGISTER_SENSORS,
     REGISTER_TEMP,
     SCHEDULE_PROTOCOLS,
     SOCKET_BUFFER,
     SOCKET_TIMEOUT,
+    STOVE_AIR,
+    STOVE_AIR_HYDRO,
+    STOVE_HYDRO,
     TCP_PORT,
     TEMP_MAX_RAW,
     TEMP_MIN_RAW,
@@ -41,6 +39,13 @@ from .const import (
     TEMP_WRITE_SUFFIX,
     WHOLE_DEGREE_MAX_RAW,
     WRITE_FUNCTION,
+)
+from .const_air import (
+    FAN_REGISTERS,
+    QUERY_MODULE_INFO,
+    REGISTER_HEATING,
+    REGISTER_MODULE_INFO,
+    REGISTER_POWER,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -66,6 +71,10 @@ class FourHeatLiteApi:
         self.fan_setting_range: tuple[int, int] | None = None
         # heating setting (0e/023f): OFF..7, 7 = Auto
         self.heating_setting_range: tuple[int, int] | None = None
+        # hydro stove: the water pressure register is a candidate, not yet requested
+        # Set from the stove type chosen at setup (see set_stove_type).
+        self.has_air: bool = True
+        self.has_water: bool = False
         # last record read per register: on whole-degree stoves a write must send
         # the record back whole, or the module keeps it and the board never sees it
         self._records: dict[str, str] = {}
@@ -172,9 +181,10 @@ class FourHeatLiteApi:
 
         # 0310 byte 4 stays 0 on some stoves (Jollymec); 12/ffff carries the
         # exhaust temperature on every stove seen so far, on two bytes.
-        hexdata = self._query(QUERY_EXHAUST, min_hex_len=18, register=REGISTER_EXHAUST)
-        if hexdata:
-            data["exhaust_temp"] = self._decode_register(hexdata)[0]
+        if self.has_air:
+            hexdata = self._query(QUERY_EXHAUST, min_hex_len=18, register=REGISTER_EXHAUST)
+            if hexdata:
+                data["exhaust_temp"] = self._decode_register(hexdata)[0]
         return data
 
     def query_config(self) -> dict | None:
@@ -187,10 +197,12 @@ class FourHeatLiteApi:
         target = self._query(
             QUERY_CONFIG["target_temp"], min_hex_len=18, register=REGISTER_TEMP
         )
-        power = self._query(
-            QUERY_CONFIG["power"], min_hex_len=18, register=REGISTER_POWER
-        )
-        if not target or not power:
+        power = None
+        if self.has_air:
+            power = self._query(
+                QUERY_CONFIG["power"], min_hex_len=18, register=REGISTER_POWER
+            )
+        if not target or (self.has_air and not power):
             return None
         result = {}
         value, low, high = self._decode_register(target)
@@ -199,10 +211,11 @@ class FourHeatLiteApi:
             self.temp_range = (low, high)
         result["target_temp"] = value / self.temp_divisor
 
-        value, low, high = self._decode_register(power)
-        if high:
-            self.power_range = (low, high)
-        result["power"] = value
+        if power:
+            value, low, high = self._decode_register(power)
+            if high:
+                self.power_range = (low, high)
+            result["power"] = value
         return result
 
     def query_fans(self) -> dict | None:
@@ -211,6 +224,8 @@ class FourHeatLiteApi:
         Each is a 0e record with its own range. None if any did not answer.
         """
         result = {}
+        if not self.has_air:
+            return result
         for key, register in FAN_REGISTERS.items():
             hexdata = self._query(f'["2WC","1","03{register}"]', min_hex_len=18, register=register)
             if not hexdata:
@@ -225,8 +240,10 @@ class FourHeatLiteApi:
         """Query the running power level from state_info (0c81), liv_pot.
 
         Byte 3 is an ASCII digit: 0x32 is power 2. None if the reply is missing
-        or not a digit.
+        or not a digit, or the stove has no air side.
         """
+        if not self.has_air:
+            return None
         hexdata = self._query(
             QUERY_MODULE_INFO, min_hex_len=8, register=REGISTER_MODULE_INFO
         )
@@ -243,7 +260,7 @@ class FourHeatLiteApi:
         Signed, with the range the record carries (-7..+7 on a Ferlux).
         {} when no register is configured, None when the read failed.
         """
-        if not self.fan_register:
+        if not self.has_air or not self.fan_register:
             return {}
         register = self.fan_register
         hexdata = self._query(f'["2WC","1","03{register}"]', min_hex_len=18, register=register)
@@ -257,6 +274,8 @@ class FourHeatLiteApi:
 
     def query_heating_setting(self) -> dict | None:
         """Query the heating setting (0e/023f): unsigned, OFF..7, 7 = Auto. None on failure."""
+        if not self.has_air:
+            return None
         hexdata = self._query(
             f'["2WC","1","03{REGISTER_HEATING}"]', min_hex_len=18, register=REGISTER_HEATING
         )
@@ -293,6 +312,11 @@ class FourHeatLiteApi:
         """Heating setting range (0e/023f). Stored in the config entry at setup."""
         self.heating_setting_range = self._query_range(REGISTER_HEATING)
         return self.heating_setting_range
+
+    def set_stove_type(self, stove_type: str) -> None:
+        """Set which registers this stove uses. Only those are ever requested."""
+        self.has_air = stove_type in (STOVE_AIR, STOVE_AIR_HYDRO)
+        self.has_water = stove_type in (STOVE_HYDRO, STOVE_AIR_HYDRO)
 
     @staticmethod
     def _decode_0310(hexdata: str, temp_divisor: int = 10) -> dict:

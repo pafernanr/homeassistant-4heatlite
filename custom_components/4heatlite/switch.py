@@ -22,6 +22,8 @@ async def async_setup_entry(
         DATA_COORDINATOR
     ]
     stove_name = entry.data[CONF_NAME]
+    if not coordinator.api.has_air:
+        return
     async_add_entities(
         [
             AutoSwitch(

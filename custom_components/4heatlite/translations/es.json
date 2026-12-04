@@ -24,7 +24,8 @@
           "name": "Nombre de la estufa",
           "host": "Host (dirección IP del módulo 4HEAT)",
           "proxy_mode": "Modo proxy",
-          "module_address": "IP esperada del módulo"
+          "module_address": "IP esperada del módulo",
+          "stove_type": "Tipo de estufa"
         },
         "data_description": {
           "module_address": "IP de origen que Home Assistant espera para las peticiones proxy. Usa la IP del router si el módulo está detrás de NAT."
@@ -45,6 +46,7 @@
         "data": {
           "proxy_mode": "Modo proxy",
           "module_address": "IP esperada del módulo",
+          "stove_type": "Tipo de estufa",
           "schedule_type": "Protocolo de calendario"
         },
         "data_description": {
@@ -81,6 +83,13 @@
     }
   },
   "selector": {
+    "stove_type": {
+      "options": {
+        "air": "Aire",
+        "hydro": "Hidro",
+        "air_hydro": "Aire + Hidro"
+      }
+    },
     "schedule_type": {
       "options": {
         "off": "Apagado – sin horario en la estufa",

@@ -24,7 +24,8 @@
           "name": "Nome della stufa",
           "host": "Host (indirizzo IP del modulo 4HEAT)",
           "proxy_mode": "Modalità proxy",
-          "module_address": "IP previsto del modulo"
+          "module_address": "IP previsto del modulo",
+          "stove_type": "Tipo di stufa"
         },
         "data_description": {
           "module_address": "IP di origine che Home Assistant si aspetta per le richieste proxy. Usa l'IP del router se il modulo è dietro NAT."
@@ -45,6 +46,7 @@
         "data": {
           "proxy_mode": "Modalità proxy",
           "module_address": "IP previsto del modulo",
+          "stove_type": "Tipo di stufa",
           "schedule_type": "Protocollo del programma"
         },
         "data_description": {
@@ -81,6 +83,13 @@
     }
   },
   "selector": {
+    "stove_type": {
+      "options": {
+        "air": "Aria",
+        "hydro": "Idro",
+        "air_hydro": "Aria + Idro"
+      }
+    },
     "schedule_type": {
       "options": {
         "off": "Spento – nessun programma sulla stufa",

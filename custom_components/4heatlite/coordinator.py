@@ -91,15 +91,16 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
                 return self.data
             raise UpdateFailed("Failed to query 4HEAT Lite module")
         self._failed_polls = 0
-        for group, query in (
-            ("fans", self.api.query_fans),
-            ("fan_setting", self.api.query_fan_setting),
-            ("heating_setting", self.api.query_heating_setting),
-            ("live_power", self.api.query_live_power),
-        ):
-            values = await self._fetch(group, query)
-            if values:
-                data.update(values)
+        if self.api.has_air:
+            for group, query in (
+                ("fans", self.api.query_fans),
+                ("fan_setting", self.api.query_fan_setting),
+                ("heating_setting", self.api.query_heating_setting),
+                ("live_power", self.api.query_live_power),
+            ):
+                values = await self._fetch(group, query)
+                if values:
+                    data.update(values)
         if config:
             data.update(config)
         return data

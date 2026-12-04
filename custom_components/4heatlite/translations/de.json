@@ -24,7 +24,8 @@
           "name": "Name des Ofens",
           "host": "Host (IP-Adresse des 4HEAT-Moduls)",
           "proxy_mode": "Proxy-Modus",
-          "module_address": "Erwartete Modul-IP"
+          "module_address": "Erwartete Modul-IP",
+          "stove_type": "Ofentyp"
         },
         "data_description": {
           "module_address": "Quell-IP, von der Home Assistant Proxy-Anfragen erwartet. Bei NAT die Router-IP eintragen."
@@ -45,6 +46,7 @@
         "data": {
           "proxy_mode": "Proxy-Modus",
           "module_address": "Erwartete Modul-IP",
+          "stove_type": "Ofentyp",
           "schedule_type": "Zeitplanprotokoll"
         },
         "data_description": {
@@ -81,6 +83,13 @@
     }
   },
   "selector": {
+    "stove_type": {
+      "options": {
+        "air": "Luft",
+        "hydro": "Wasser (Hydro)",
+        "air_hydro": "Luft + Wasser"
+      }
+    },
     "schedule_type": {
       "options": {
         "off": "Aus – kein Zeitplan auf dem Ofen",

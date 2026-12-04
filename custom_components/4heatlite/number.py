@@ -21,6 +21,8 @@ async def async_setup_entry(
     coordinator: FourHeatLiteCoordinator = hass.data[DOMAIN][entry.entry_id][
         DATA_COORDINATOR
     ]
+    if not coordinator.api.has_air:
+        return
     async_add_entities(
         [
             FanSettingNumber(coordinator, entry.data[CONF_NAME]),

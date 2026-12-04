@@ -192,6 +192,12 @@ The **Room Fan** number entity (-7..+7) is always created on `0e/038c`, with the
 
 To look for a register on another stove, read the `0e` group one address at a time (`["2WC","1","030e<address>"]`, read-only), change the setting on the panel, read again and compare.
 
+### Stove type
+
+At setup you choose the stove type: **Air**, **Hydro**, or **Air + Hydro** (default Air). It is stored in the entry as `stove_type` and can be changed in the options. Only the registers of the chosen type are requested. Air registers (combustion, heating, fan, live level, flue, airflow, remote probes, counters) are requested for Air and Air + Hydro. Shared registers (`0310` main block, `12005a` target temperature) are requested for every type. Entries created before the type existed are Air. Hydro entities are not created yet.
+
+Air registers live in `custom_components/4heatlite/const_air.py`. Hydro registers live in `const_hydro.py`. Shared constants stay in `const.py`.
+
 ### Temperature unit
 
 Stoves report temperatures either in 0.1 °C (Lasian Eriste) or in whole °C (Jollymec and others). The integration tells them apart from the range of the target register 12/005a, read on every poll before the sensor block:

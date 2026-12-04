@@ -37,14 +37,13 @@ async def async_setup_entry(
     entities = [
         StoveStateSensor(coordinator, name),
         StoveErrorSensor(coordinator, name),
-        ExhaustTemperatureSensor(coordinator, name),
         RoomTemperatureSensor(coordinator, name),
         TargetTemperatureSensor(coordinator, name),
-        PowerLevelSensor(coordinator, name),
     ]
 
-    for defn in REGISTER_SENSOR_DEFS:
-        entities.append(RegisterSensor(coordinator, name, defn))
+    if coordinator.api.has_air:
+        entities += [ExhaustTemperatureSensor(coordinator, name), PowerLevelSensor(coordinator, name)]
+        entities += [RegisterSensor(coordinator, name, defn) for defn in REGISTER_SENSOR_DEFS]
 
     async_add_entities(entities)
 

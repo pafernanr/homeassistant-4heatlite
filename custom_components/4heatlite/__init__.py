@@ -12,16 +12,18 @@ from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
 from .api import FourHeatLiteApi
+from .const_air import DEFAULT_FAN_REGISTER
 from .const import (
     CONF_ACTIVE_SCHEDULE,
     CONF_CACHED_SCHEDULE,
     CONF_CACHED_SCHEDULES,
     CONF_DEVICE_ID,
+    CONF_STOVE_TYPE,
+    STOVE_AIR,
     CONF_HEATING_MAX,
     CONF_HEATING_MIN,
     CONF_POWER_MAX,
     CONF_POWER_MIN,
-    DEFAULT_FAN_REGISTER,
     CONF_MODULE_ADDRESS,
     CONF_PROXY_MODE,
     CONF_SCHEDULE_ENABLED,
@@ -94,27 +96,36 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         host = await _async_resolve_host(hass, stored_host)
 
     coordinator = FourHeatLiteCoordinator(hass, host)
-    coordinator.api.fan_register = DEFAULT_FAN_REGISTER
-    if CONF_POWER_MIN not in entry.data or CONF_HEATING_MIN not in entry.data:
-        power_range = await hass.async_add_executor_job(coordinator.api.query_power_range)
-        heating_range = await hass.async_add_executor_job(coordinator.api.query_heating_range)
-        if not power_range or not heating_range:
-            raise ConfigEntryNotReady("Could not read the power ranges from the stove")
+    api = coordinator.api
+    api.fan_register = DEFAULT_FAN_REGISTER
+    # Entries set up before the stove type existed are Air-only.
+    if CONF_STOVE_TYPE not in entry.data:
         hass.config_entries.async_update_entry(
-            entry,
-            data={
-                **entry.data,
-                CONF_POWER_MIN: power_range[0],
-                CONF_POWER_MAX: power_range[1],
-                CONF_HEATING_MIN: heating_range[0],
-                CONF_HEATING_MAX: heating_range[1],
-            },
+            entry, data={**entry.data, CONF_STOVE_TYPE: STOVE_AIR}
         )
-    coordinator.api.power_range = (entry.data[CONF_POWER_MIN], entry.data[CONF_POWER_MAX])
-    coordinator.api.heating_setting_range = (
-        entry.data[CONF_HEATING_MIN],
-        entry.data[CONF_HEATING_MAX],
-    )
+    api.set_stove_type(entry.data[CONF_STOVE_TYPE])
+    if api.has_air:
+        if CONF_POWER_MIN not in entry.data:
+            power_range = await hass.async_add_executor_job(api.query_power_range)
+            heating_range = await hass.async_add_executor_job(api.query_heating_range)
+            if not power_range or not heating_range:
+                raise ConfigEntryNotReady("Could not read the power ranges from the stove")
+            hass.config_entries.async_update_entry(
+                entry,
+                data={
+                    **entry.data,
+                    CONF_POWER_MIN: power_range[0],
+                    CONF_POWER_MAX: power_range[1],
+                    CONF_HEATING_MIN: heating_range[0],
+                    CONF_HEATING_MAX: heating_range[1],
+                },
+            )
+        api.power_range = (entry.data[CONF_POWER_MIN], entry.data[CONF_POWER_MAX])
+        api.heating_setting_range = (
+            entry.data[CONF_HEATING_MIN],
+            entry.data[CONF_HEATING_MAX],
+        )
+    _LOGGER.info("Stove type: %s", entry.data[CONF_STOVE_TYPE])
 
     hass.data.setdefault(DOMAIN, {})
 

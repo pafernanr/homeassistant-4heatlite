@@ -24,7 +24,8 @@
           "name": "Nom du poêle",
           "host": "Hôte (adresse IP du module 4HEAT)",
           "proxy_mode": "Mode proxy",
-          "module_address": "IP attendue du module"
+          "module_address": "IP attendue du module",
+          "stove_type": "Type de poêle"
         },
         "data_description": {
           "module_address": "IP source que Home Assistant attend pour les requêtes proxy. Utilisez l'IP du routeur si le module est derrière un NAT."
@@ -45,6 +46,7 @@
         "data": {
           "proxy_mode": "Mode proxy",
           "module_address": "IP attendue du module",
+          "stove_type": "Type de poêle",
           "schedule_type": "Protocole de programme"
         },
         "data_description": {
@@ -81,6 +83,13 @@
     }
   },
   "selector": {
+    "stove_type": {
+      "options": {
+        "air": "Air",
+        "hydro": "Hydro",
+        "air_hydro": "Air + Hydro"
+      }
+    },
     "schedule_type": {
       "options": {
         "off": "Désactivé – aucun programme sur le poêle",

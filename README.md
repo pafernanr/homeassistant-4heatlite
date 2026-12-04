@@ -9,7 +9,7 @@ Home Assistant custom integration for pellet stoves equipped with a **4HEAT Lite
 
 ## Known Limitations
 
-**Air stoves only** (for now): tested with an air stove. Hydro (water) stoves are untested. They may use a different cloud backend and expose additional registers (boiler pressure, water temperature) that are not mapped. Using this integration on a hydro stove may have unexpected results. Continue only if you know what you are doing. The maintainers are not responsible for any damage.
+**Air stoves only** (for now): tested with an air stove. At setup you choose the stove type: Air, Hydro, or Air + Hydro. Only the registers of the chosen type are requested, because requesting an unsupported register can lock the module. Existing entries are Air. Hydro entities are not created yet. Hydro stoves are untested. They may use a different cloud backend and expose additional registers (boiler pressure, water temperature) that are not mapped. Using this integration on a hydro stove may have unexpected results. Continue only if you know what you are doing. The maintainers are not responsible for any damage.
 
 ## Compatibility
 
@@ -66,7 +66,7 @@ With manual installation you will not receive update notifications.
 1. Go to Settings > Devices & Services > Add Integration
 2. Search for "4HEAT Lite Stove"
 3. Enter your 4HEAT account email and password (used once to retrieve the device key from the 4HEAT cloud)
-4. Enter the Device ID (printed on the module label), a name for your stove, and the module's IP address
+4. Enter the Device ID (printed on the module label), a name for your stove, the module's IP address, and the stove type (Air, Hydro, or Air + Hydro)
 5. Select a **Proxy Mode** (Direct, Cloud Keepalive, or Local Only — see [Proxy Modes](docs/PROXY_MODES.md))
 6. The integration will verify connectivity before completing setup
 

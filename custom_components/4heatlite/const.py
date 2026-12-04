@@ -15,16 +15,6 @@ QUERY_CONFIG = {
 QUERY_EXHAUST = '["2WC","1","0312ffff"]'
 REGISTER_SENSORS = "10"
 REGISTER_EXHAUST = "12ffff"
-# Fan levels the 4HEAT filemap declares, polled over TCP: data key -> 0e register.
-# On a Ferlux the panel's fan setting is not among them (see DEFAULT_FAN_REGISTER).
-# state_info: byte 3 is the running power level as an ASCII digit (liv_pot).
-# 0e/016c stays at the max on Lasian, so it is the set point only.
-QUERY_MODULE_INFO = '["2WC","1","030c81"]'
-REGISTER_MODULE_INFO = "0c81"
-FAN_REGISTERS = {
-    "ducted_fan_1": "0e0266",
-    "ducted_fan_2": "0e027e",
-}
 
 # The module answers ["ERR","1","4"] now and then while busy
 QUERY_RETRIES = 2
@@ -95,9 +85,11 @@ CONF_HEATING_MAX = "heating_max"
 CONF_PROXY_MODE = "proxy_mode"
 CONF_SCHEDULE_ENABLED = "schedule_enabled"  # v2 migration only
 CONF_CACHED_SCHEDULE = "cached_schedule"  # v2 migration only
-# The register the panel's fan setting lives in: 0e038c (-7..+7) on a Ferlux
-# SYEVO0000559, whose 0e023f never moves. The number entity is created on it.
-DEFAULT_FAN_REGISTER = "0e038c"
+CONF_STOVE_TYPE = "stove_type"
+STOVE_AIR = "air"
+STOVE_HYDRO = "hydro"
+STOVE_AIR_HYDRO = "air_hydro"
+STOVE_TYPES = [STOVE_AIR, STOVE_HYDRO, STOVE_AIR_HYDRO]
 CONF_ACTIVE_SCHEDULE = "active_schedule"  # migration only
 CONF_CACHED_SCHEDULES = "cached_schedules"  # migration only
 # {"protocol": "h24"|"ccs", "h24": [entries], "ccs": [entries]}
@@ -157,8 +149,6 @@ SERVICE_SET_SCHEDULE = "set_schedule"
 # Write command constants
 WRITE_FUNCTION = "05"
 REGISTER_TEMP = "12005a"
-REGISTER_POWER = "0e016c"
-REGISTER_HEATING = "0e023f"
 
 TEMP_MIN_RAW = 0x0064
 TEMP_MAX_RAW = 0x0190
