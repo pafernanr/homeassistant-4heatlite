@@ -81,7 +81,7 @@ The integration uses two data sources:
 
 ## 2WC Protocol
 
-The 4HEAT Lite module exposes a TCP server on port 80. The integration sends JSON-encoded 2WC commands to read sensor registers from the stove's Tiemme controller board via the module's RS485 bus.
+The 4HEAT Lite module exposes a TCP server on port 80. The integration sends JSON-encoded 2WC commands to read sensor registers from the stove's controller board via the module's RS485 bus.
 
 ```
 Query:    ["2WC","1","0310"]

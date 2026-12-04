@@ -15,7 +15,7 @@ The 4HEAT Lite module's local TCP API is **read-only** — write commands (tempe
                                       ┌──────────────────────┐
 ┌─────────┐  RS485    ┌──────────────┐│  HA (port 8123)      │
 │  Stove  │◄─────────►│ 4HEAT Module ├┤  HomeAssistantView   │
-│         │  Tiemme   │              ││  proxy endpoints     │
+│         │ 4HEAT Lite│              ││  proxy endpoints     │
 └─────────┘           └──────────────┘└──────────────────────┘
                          HTTP ▲              │
                          DNAT:80             │ HTTPS mirror

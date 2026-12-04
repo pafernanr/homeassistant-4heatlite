@@ -9,7 +9,7 @@ Home Assistant custom integration for pellet stoves equipped with a **4HEAT Lite
 
 ## Compatibility
 
-This integration works with the **4HEAT Lite** WiFi module (Tiemme). It does NOT work with the older 4HEAT module that uses the SEL/SEC protocol — for that, see [homeassistant-4heat](https://github.com/zaubererty/homeassistant-4heat).
+This integration works with the **4HEAT Lite** WiFi module, which uses the `wifi4heat.azurewebsites.net` backend. Other Tiemme-based modules or other brands may use different endpoints and are not supported. It does NOT work with the older 4HEAT module that uses the SEL/SEC protocol — for that, see [homeassistant-4heat](https://github.com/zaubererty/homeassistant-4heat).
 
 How to tell which module you have — connect to port 80 and send a test command:
 
@@ -30,7 +30,11 @@ echo -n 'SEL' | nc -w 3 <MODULE_IP> 80
 - **4HEAT Lite** (this integration): responds with `["2WR","1","..."]` JSON
 - **Original 4HEAT**: responds with `SEC` plain text
 
-Tested with a Lasian Eriste air pellet stove. Should work with any stove using a 4HEAT Lite module (Tiemme electronics).
+Tested with a Lasian Eriste air pellet stove. Stoves whose module uses the `wifi4heat.azurewebsites.net` backend are expected to work. Other stoves and modules are untested.
+
+## Known Limitations
+
+- **Air stoves only** (for now): tested with an air stove. Hydro (water) stoves are untested. They may use a different cloud backend and expose additional registers (boiler pressure, water temperature) that are not mapped. Using this integration on a hydro stove may have unexpected results. Continue only if you know what you are doing. The maintainers are not responsible for any damage.
 
 ## Installation
 
@@ -82,10 +86,6 @@ To enable debug logging, use HA's built-in toggle: go to the integration page, c
 ### Multiple Stoves
 
 To add multiple stoves, run the "Add Integration" flow once per stove — each gets its own config entry with its own module IP. In Local Only mode, each module needs its own firewall DNAT rule (`src_ip` = that module's IP). See [Proxy Modes](docs/PROXY_MODES.md#multiple-modules).
-
-## Known Limitations
-
-- **Air stoves only** (for now): tested with an air stove. Hydro (water) stoves may expose additional registers (boiler pressure, water temperature) that are not yet mapped.
 
 ## Features and Modes
 

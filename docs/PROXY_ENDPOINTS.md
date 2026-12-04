@@ -182,7 +182,7 @@ The mobile app does not use the cloud for schedule writes: it sends `H24`/`CCS` 
 
 ## App-Facing Endpoints (not yet proxied)
 
-These endpoints are called by the mobile app against `https://wifi4heat.azurewebsites.net`. They are documented here for completeness and future implementation.
+These endpoints are called by the mobile app against `https://wifi4heat.azurewebsites.net`. Other backends (for example, another brand's cloud) may use different paths and are not covered. They are documented here for completeness and future implementation.
 
 ### POST `/Token`
 
