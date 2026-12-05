@@ -66,8 +66,8 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `120059` | Unknown | 12 | bytes 3-4, ×1 | reg_120059 |
 | `0e016c` | Combustion setting. Range (min, max) from the record. Max = Auto, manual is min to max - 1. Writes; reads the setting, not the live output | 0e | bytes 3-4 | power |
 | `0e023f` | Heating setting. Range (min, max) from the record: min = OFF (0), max = Auto, manual is min+1 to max - 1. Writable | 0e | bytes 3-4 | heating_setting (Heating Level, Heating Auto) |
-| `0e0266` | Ducted fan 1 | 0e | bytes 3-4 | ducted_fan_1 |
-| `0e027e` | Ducted fan 2 | 0e | bytes 3-4 | ducted_fan_2 |
+| `0e0266` | Ducted fan 1. Range (min, max) from the record. Writable (number entity, disabled by default) | 0e | bytes 3-4 | ducted_fan_1 |
+| `0e027e` | Ducted fan 2. Range (min, max) from the record. Writable (number entity, disabled by default) | 0e | bytes 3-4 | ducted_fan_2 |
 | `0e0231` | Unknown | 0e | bytes 3-4 | reg_0e0231 |
 | `0c81` | State info: running power level | 0c | byte 3, ASCII digit (`liv_pot`) | live_power (Combustion Level sensor), module_info (raw) |
 

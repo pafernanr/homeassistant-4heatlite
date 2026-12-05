@@ -149,6 +149,7 @@ Sent via [TCP direct](#tcp-direct) — instant response, no polling delay.
 - **Target temperature**: set room target (10-40°C, 0.1°C step)
 - **Combustion** and **Heating** (Level): number entities. The range (min, max) is read from the stove at setup. The top value is Auto, manual steps are below it; heating also has OFF at the minimum. An **Auto** switch per setting (on = Auto, off = last manual value)
 - **Room Fan**: number entity (-7..+7)
+- **Ducted Fan 1 Setting** / **Ducted Fan 2 Setting**: number entities for the ducted fans (`0e/0266`, `0e/027e`), range read from the stove. Disabled by default; enable them only if the stove has ducted fans
 
 All write commands are available via the [climate entity](docs/SENSORS.md#climate-entity) (HVAC modes, temperature slider, power presets).
 

@@ -414,6 +414,17 @@ class FourHeatLiteApi:
             value = max(low, min(high, value))
         return self._whole_record(self.fan_register, value)
 
+    def build_ducted_fan_command(self, key: str, value: int) -> list | None:
+        """Write a ducted fan level (0e/0266, 0e/027e): the whole record, value replaced.
+
+        Clamped to the range read from the record. None until the register has been read.
+        """
+        if key not in self.fan_ranges:
+            return None
+        low, high = self.fan_ranges[key]
+        value = max(low, min(high, value))
+        return self._whole_record(FAN_REGISTERS[key], value)
+
     def build_heating_setting_command(self, value: int) -> list | None:
         """Write the heating setting (0e/023f): the whole record, value replaced.
 

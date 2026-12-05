@@ -190,6 +190,12 @@
       }
     },
     "number": {
+      "ducted_fan_1": {
+        "name": "Ducted Fan 1 Setting"
+      },
+      "ducted_fan_2": {
+        "name": "Ducted Fan 2 Setting"
+      },
       "fan_setting": {
         "name": "Room Fan"
       },

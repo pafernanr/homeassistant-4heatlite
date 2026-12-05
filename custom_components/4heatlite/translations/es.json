@@ -190,6 +190,12 @@
       }
     },
     "number": {
+      "ducted_fan_1": {
+        "name": "Ventilador canalizado 1 ajuste"
+      },
+      "ducted_fan_2": {
+        "name": "Ventilador canalizado 2 ajuste"
+      },
       "fan_setting": {
         "name": "Ventilador de sala"
       },

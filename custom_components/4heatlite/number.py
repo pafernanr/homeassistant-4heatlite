@@ -28,6 +28,8 @@ async def async_setup_entry(
             FanSettingNumber(coordinator, entry.data[CONF_NAME]),
             CombustionSettingNumber(coordinator, entry.data[CONF_NAME]),
             HeatingSettingNumber(coordinator, entry.data[CONF_NAME]),
+            DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_1", "ducted_fan_1"),
+            DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_2", "ducted_fan_2"),
         ]
     )
 
@@ -81,8 +83,11 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
             and not self._is_auto()
         )
 
+    def _build_command(self, value: int):
+        return getattr(self.coordinator.api, self._command_attr)(value)
+
     async def async_set_native_value(self, value: float) -> None:
-        cmd = getattr(self.coordinator.api, self._command_attr)(int(value))
+        cmd = self._build_command(int(value))
         if cmd is None:
             _LOGGER.warning("%s register not read yet: set %s", self._label, value)
             return
@@ -111,6 +116,33 @@ class FanSettingNumber(SettingNumber):
 
     def _range(self) -> tuple[int, int]:
         return self.coordinator.api.fan_setting_range or self._default_range
+
+
+class DuctedFanNumber(SettingNumber):
+    """A ducted fan level (0e/0266, 0e/027e), range from its record. Off by default."""
+
+    _attr_icon = "mdi:fan"
+    _attr_entity_registry_enabled_default = False
+    _range_attr = "fan_ranges"
+    _command_attr = "build_ducted_fan_command"
+    _default_range = (0, 7)
+
+    def __init__(self, coordinator, stove_name, key: str, translation_key: str):
+        self._data_key = key
+        self._attr_translation_key = translation_key
+        self._label = translation_key
+        self._unique_suffix = f"{key}_setting"
+        super().__init__(coordinator, stove_name)
+
+    def _range(self) -> tuple[int, int]:
+        return self.coordinator.api.fan_ranges.get(self._data_key, self._default_range)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._data_key in self.coordinator.api.fan_ranges
+
+    def _build_command(self, value: int):
+        return self.coordinator.api.build_ducted_fan_command(self._data_key, value)
 
 
 class CombustionSettingNumber(SettingNumber):

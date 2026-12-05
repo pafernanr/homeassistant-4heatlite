@@ -190,6 +190,12 @@
       }
     },
     "number": {
+      "ducted_fan_1": {
+        "name": "Ventilatore canalizzato 1 impostazione"
+      },
+      "ducted_fan_2": {
+        "name": "Ventilatore canalizzato 2 impostazione"
+      },
       "fan_setting": {
         "name": "Ventilatore ambiente"
       },
