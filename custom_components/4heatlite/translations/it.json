@@ -42,7 +42,7 @@
   "options": {
     "step": {
       "init": {
-        "description": "Le modalità «Cloud Keepalive» e «Local Only» richiedono la configurazione di DNS/DNAT. Vedi la [documentazione sulle modalità proxy]({proxy_modes_url}).",
+        "description": "Le modalità «Cloud Keepalive» e «Local Only» richiedono la configurazione di DNS/DNAT. Vedi la [documentazione sulle modalità proxy]({proxy_modes_url}).\n\nFile JSON filemap della stufa: [filemap.json]({filemap_url}) (usa «Salva link con nome»)",
         "data": {
           "proxy_mode": "Modalità proxy",
           "module_address": "IP previsto del modulo",

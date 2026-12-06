@@ -42,7 +42,7 @@
   "options": {
     "step": {
       "init": {
-        "description": "Die Modi „Cloud Keepalive“ und „Local Only“ erfordern eine DNS-/DNAT-Einrichtung. Siehe [Dokumentation zu den Proxy-Modi]({proxy_modes_url}).",
+        "description": "Die Modi „Cloud Keepalive“ und „Local Only“ erfordern eine DNS-/DNAT-Einrichtung. Siehe [Dokumentation zu den Proxy-Modi]({proxy_modes_url}).\n\nFilemap-JSON-Datei des Ofens: [filemap.json]({filemap_url}) („Link speichern unter“ verwenden)",
         "data": {
           "proxy_mode": "Proxy-Modus",
           "module_address": "Erwartete Modul-IP",

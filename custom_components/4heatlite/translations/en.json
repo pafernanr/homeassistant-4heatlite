@@ -42,7 +42,7 @@
   "options": {
     "step": {
       "init": {
-        "description": "Cloud Keepalive and Local Only modes require DNS/DNAT setup. See [Proxy Modes documentation]({proxy_modes_url}).",
+        "description": "Cloud Keepalive and Local Only modes require DNS/DNAT setup. See [Proxy Modes documentation]({proxy_modes_url}).\n\nStove's filemap json file: [filemap.json]({filemap_url}) (use 'Save link as')",
         "data": {
           "proxy_mode": "Proxy Mode",
           "module_address": "Expected module IP",

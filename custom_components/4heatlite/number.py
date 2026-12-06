@@ -103,7 +103,7 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
 
 
 class FanSettingNumber(SettingNumber):
-    """The room fan setting (0e/038c), -7..+7 on a Ferlux."""
+    """The room fan setting (0e/038c), -7..+7 on Ferlux and Lasian stoves."""
 
     _attr_icon = "mdi:fan"
     _data_key = "fan_setting"

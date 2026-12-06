@@ -174,7 +174,7 @@ The module answers with the updated register, e.g. `["2WC","1","12005a0019000a00
 
 ### Room fan setting
 
-The room fan setting of the panel is the register `0e/038c`, an offset from -7 to +7 on the speed the board picks. It has no Auto. `0e/023f` is the heating setting, not the room fan:
+The room fan setting of the panel is the register `0e/038c`, found on both Ferlux and Lasian stoves. It is an offset from -7 to +7 on the speed the board picks. It has no Auto. `0e/023f` is the heating setting, not the room fan:
 ```
 0e038c 0005 fff9 0007 00000001038c0000      +5, min -7, max +7
 ```

@@ -80,6 +80,7 @@ After setup, go to the integration's options to change:
 - **Proxy Mode**: Direct, Cloud Keepalive, or Local Only (see [Proxy Modes](docs/PROXY_MODES.md))
 - **Fan setting**: number entity (-7..+7)
 - **Heating Schedules**: YAML editor with multiple named schedules. Set `active: true` on one to send it to the stove. See the [schedule example](#schedule-management) below.
+- **Module product** (read-only): the product code and version read locally from the module (`CF5`), with a link to download the stove's filemap (communication type assumed `2ways`).
 
 To enable debug logging, use HA's built-in toggle: go to the integration page, click the three-dot menu, and select "Enable debug logging".
 

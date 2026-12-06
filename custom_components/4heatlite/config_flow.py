@@ -20,6 +20,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    AZURE_HTTPS_BASE,
     CONF_DEVICE_ID,
     CONF_DEVICE_KEY,
     CONF_HEATING_MAX,
@@ -398,8 +399,26 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
             description_placeholders={
                 "proxy_modes_url": "https://github.com/pafernanr/homeassistant-4heatlite/blob/main/docs/PROXY_MODES.md",
                 "scheduling_url": "https://github.com/pafernanr/homeassistant-4heatlite/blob/main/README.md#schedule-management",
+                **await self._async_product_placeholders(),
             },
         )
+
+    async def _async_product_placeholders(self) -> dict:
+        """Read-only product identity (CF5 from the module) and the Azure filemap link."""
+        comm = "2ways"
+        api = FourHeatLiteApi(self.config_entry.data[CONF_HOST])
+        info = await self.hass.async_add_executor_job(api.query_product_info) or {}
+        code = info.get("product_code", "")
+        version = info.get("product_version", "")
+        filemap_url = ""
+        if code and version:
+            filemap_url = (
+                f"{AZURE_HTTPS_BASE}/api/DeviceTypes/LastVersion"
+                f"?id={comm}|{code}|{version}"
+            )
+        return {
+            "filemap_url": filemap_url or "-",
+        }
 
     async def _async_apply_stove_type(self, new_type: str) -> dict:
         """Save a changed stove type. Reads the air ranges if the new type needs them."""

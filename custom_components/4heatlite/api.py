@@ -291,6 +291,15 @@ class FourHeatLiteApi:
         result = self.query_sensors()
         return result is not None
 
+    def query_product_info(self) -> dict | None:
+        """CF5 read: product code (index 2) and product version (index 3)."""
+        reply = self.send_command(
+            ["CF5", "3", "C10000000000000000", "E10001000000000000", "G10000000000000000"]
+        )
+        if not isinstance(reply, list) or len(reply) < 4 or reply[0] != "CF5":
+            return None
+        return {"product_code": reply[2], "product_version": reply[3]}
+
     def _query_range(self, register: str) -> tuple[int, int] | None:
         """Read a setting register and return its (min, max) from the record. None if no answer."""
         hexdata = self._query(
@@ -404,7 +413,8 @@ class FourHeatLiteApi:
     def build_fan_setting_command(self, value: int) -> list | None:
         """Write the panel's fan setting: the whole record, value replaced.
 
-        Verified on a Ferlux (0e038c): +5 -> +2 changed on the panel. None
+        0e038c exists on Ferlux and Lasian stoves. Write verified on a Ferlux:
+        +5 -> +2 changed on the panel. None
         until the register has been read.
         """
         if not self.fan_register:

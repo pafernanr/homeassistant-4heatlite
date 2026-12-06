@@ -5,13 +5,13 @@
 QUERY_MODULE_INFO = '["2WC","1","030c81"]'
 REGISTER_MODULE_INFO = "0c81"
 # Fan levels the 4HEAT filemap declares, polled over TCP: data key -> 0e register.
-# On a Ferlux the panel's fan setting is not among them (see DEFAULT_FAN_REGISTER).
+# The panel's fan setting is not among them (see DEFAULT_FAN_REGISTER).
 FAN_REGISTERS = {
     "ducted_fan_1": "0e0266",
     "ducted_fan_2": "0e027e",
 }
-# The register the panel's fan setting lives in: 0e038c (-7..+7) on a Ferlux
-# SYEVO0000559, whose 0e023f never moves. The number entity is created on it.
+# The register the panel's fan setting lives in: 0e038c (-7..+7) on Ferlux and
+# Lasian stoves. The number entity is created on it.
 DEFAULT_FAN_REGISTER = "0e038c"
 
 REGISTER_POWER = "0e016c"
