@@ -1,0 +1,233 @@
+menu,code,description,min,max,U,register,confirmed,candidates,Info
+TP01 Sin fin,C01,Potencia de Ignicion,0,P05,s/RPM,,false,,Auger power for ignition; 0 = auger off; upper limit P05
+TP01 Sin fin,C02,Potencia de Estabilizacion,0,P05,s/RPM,,false,,Auger power for stabilisation; 0 = auger off
+TP01 Sin fin,C03,Potencia 1,P27,P05,s/RPM,,false,,Auger power level 1; lower limit P27 upper limit P05
+TP01 Sin fin,C04,Potencia 2,P27,P05,s/RPM,,false,,Auger power level 2; lower limit P27 upper limit P05
+TP01 Sin fin,C05,Potencia 3,P27,P05,s/RPM,,false,,Auger power level 3; lower limit P27 upper limit P05
+TP01 Sin fin,C06,Potencia 4,P27,P05,s/RPM,,false,,Auger power level 4; lower limit P27 upper limit P05
+TP01 Sin fin,C07,Potencia 5,P27,P05,s/RPM,,false,,Auger power level 5; lower limit P27 upper limit P05
+TP01 Sin fin,C08,Potencia 6,P27,P05,s/RPM,,false,,Auger power level 6; lower limit P27 upper limit P05
+TP01 Sin fin,C10,Potencia Segunda Ignicion,0,P05,s/RPM,,false,,Auger power for second ignition; 0 = auger off
+TP01 Sin fin,C11,Potencia de Modulacion,P27,P05,s/RPM,,false,,Auger power in Modulation; lower limit P27
+TP01 Sin fin,P05,Tiempo Total Periodo Sin fin,4,60,s,,false,,Total auger period; upper limit for C01-C11 in time mode (P81=0)
+TP01 Sin fin,P05 (RPM),Velocidad Maxima Sin fin,200,3000,RPM,,false,,Max auger speed; used in RPM mode (P81=1 or 2)
+TP01 Sin fin,P15,Valor del intervalo de correccion de valores del Sin fin,1,20,%,,false,5,Step size for auger correction (steps -7 to +7); see 6.3.8
+TP01 Sin fin,P27,Tiempo Minimo de Sin fin On,0,60,s,,false,,Min auger on time in time mode (P81=0)
+TP01 Sin fin,P27 (RPM),Velocidad Minima Sin fin,200,3000,RPM,,false,,Min auger speed; used in RPM mode (P81=1 or 2)
+TP01 Sin fin,P35,Numero de impulsos por revolucion,1,10,nr,,false,2,Pulses per revolution of the auger encoder
+TP01 Sin fin,P57,Tiempo maximo alcanzable de Sin fin On,0,60,s,,false,,Max auger on time; if P57=0 then P05 is used
+TP01 Sin fin,P57 (RPM),Velocidad maxima alcanzable del Sin fin,0,3000,RPM,,false,7,Max auger speed in RPM mode
+TP01 Sin fin,P62,Porcentaje de disminucion de velocidad/tiempo On del Sin fin con Soft Mode,0,100,%,0e0326,true,,Soft Mode reduction for auger. If not equal to zero then 'Soft Mode' menu is visible
+TP01 Sin fin,P81,Gestion Sin fin: 0=sin encoder 1=con encoder 2=con encoder auto,0,2,nr,,false,5,1 or 2 enables encoder RPM mode with Er47/Er48 on fault; 2 returns to P81=0 after reset
+TP01 Sin fin,P93,Variacion porcentual velocidad/tiempo On del Sin fin en Limpieza Periodica,-100,100,%,,false,,Auger change during Periodic Cleaning
+TP01 Sin fin,P111,Cantidad maxima de pellet en el deposito,0,9000,Kg,,false,1,Pellet hopper capacity; needed for Refill; set by builder
+TP01 Sin fin,P112,Cantidad de pellet consumido en 10 min con Sin fin a P05/2,1,9999,g,,false,1,Pellet used in 10 min at P05/2; set with Test de Carga; needed for Refill
+TP01 Sin fin,P118,Tiempo de Off del Sin fin en Desbloqueo,1,60,s,,false,1,Auger off time between unblock pulses (Er47 function)
+TP01 Sin fin,P193,Variacion porcentual velocidad/tiempo On del Sin fin en Limpieza Periodica (receta),-100,100,%,,false,,Auger change during Periodic Cleaning; per recipe
+TP02 Ventilador Combustion,V01,Velocidad en Ignicion,P14,P30,V/RPM,,false,,Combustion fan speed in Ignition
+TP02 Ventilador Combustion,V02,Velocidad en Estabilizacion,P14,P30,V/RPM,,false,,Combustion fan speed in Stabilisation
+TP02 Ventilador Combustion,V03,Velocidad Potencia 1,P14,P30,V/RPM,,false,,Combustion fan speed at power level 1
+TP02 Ventilador Combustion,V04,Velocidad Potencia 2,P14,P30,V/RPM,,false,,Combustion fan speed at power level 2
+TP02 Ventilador Combustion,V05,Velocidad Potencia 3,P14,P30,V/RPM,,false,,Combustion fan speed at power level 3
+TP02 Ventilador Combustion,V06,Velocidad Potencia 4,P14,P30,V/RPM,,false,,Combustion fan speed at power level 4
+TP02 Ventilador Combustion,V07,Velocidad Potencia 5,P14,P30,V/RPM,,false,,Combustion fan speed at power level 5
+TP02 Ventilador Combustion,V08,Velocidad Potencia 6,P14,P30,V/RPM,,false,,Combustion fan speed at power level 6
+TP02 Ventilador Combustion,V09,Velocidad en Extincion,P14,P30,V/RPM,,false,,Combustion fan speed during Extinction
+TP02 Ventilador Combustion,V10,Velocidad en Segunda Ignicion,P14,P30,V/RPM,,false,,Combustion fan speed in second ignition
+TP02 Ventilador Combustion,V11,Velocidad en Modulacion,P14,P30,V/RPM,,false,,Combustion fan speed in Modulation
+TP02 Ventilador Combustion,V24,Velocidad en Ignicion-Precalentamiento,0/P14,P30,V/RPM,,false,,Combustion fan speed during ignition pre-heat; 0 = off
+TP02 Ventilador Combustion,P14,Velocidad Minima Ventilador Combustion,0,230,V,,false,95,Min combustion fan speed in volts (P25=0); also lower limit for V01-V11
+TP02 Ventilador Combustion,P14 (RPM),Velocidad Minima Ventilador Combustion,300,2800,RPM,,false,4,Min combustion fan speed in RPM (encoder mode P25=1 or 2)
+TP02 Ventilador Combustion,P16,Valor del intervalo de correccion de la velocidad del Ventilador,1,20,%,,false,5,Step size for combustion fan correction (steps -7 to +7); see 6.3.9
+TP02 Ventilador Combustion,P22,Velocidad con Puerta abierta,0/P14,P30,V/RPM,,false,,Combustion fan speed while door is open (Sensor de Puerta)
+TP02 Ventilador Combustion,P25,Gestion Ventilador Combustion: 0=sin encoder 1=con encoder 2=con encoder auto,0,2,nr,,false,5,1 or 2 enables encoder RPM mode with Er07/Er08 on fault; 2 returns to P25=0 after reset
+TP02 Ventilador Combustion,P29,Numero de impulsos por revolucion,1,10,nr,,false,2,Pulses per revolution of the combustion fan encoder
+TP02 Ventilador Combustion,P30,Velocidad Maxima Ventilador Combustion,0,230,V,,false,95,Max combustion fan speed in volts (P25=0); also upper limit for V01-V11
+TP02 Ventilador Combustion,P30 (RPM),Velocidad Maxima Ventilador Combustion,300,2800,RPM,,false,4,Max combustion fan speed in RPM (encoder mode P25=1 or 2)
+TP02 Ventilador Combustion,P61,Porcentaje de disminucion de velocidad Ventilador Combustion con Soft Mode,0,100,%,0e0325,true,,Soft Mode reduction for combustion fan. If not equal to zero then 'Soft Mode' menu is visible. If P61 or P62 is not zero the air flow regulator is disabled
+TP02 Ventilador Combustion,P92,Variacion porcentual velocidad Ventilador Combustion en Limpieza Periodica,-100,101,%,,false,,Combustion fan change during Periodic Cleaning; 101 = max speed
+TP02 Ventilador Combustion,P192,Variacion porcentual velocidad Ventilador Combustion en Limpieza Periodica (receta),-100,101,%,,false,,Combustion fan change during Periodic Cleaning; per recipe; 101 = max speed
+TP03 Ventilador Calefaccion,F01,Velocidad Potencia 1,0,230,V,,false,95,Heating fan voltage at power level 1
+TP03 Ventilador Calefaccion,F02,Velocidad Potencia 2,0,230,V,,false,95,Heating fan voltage at power level 2
+TP03 Ventilador Calefaccion,F03,Velocidad Potencia 3,0,230,V,,false,95,Heating fan voltage at power level 3
+TP03 Ventilador Calefaccion,F04,Velocidad Potencia 4,0,230,V,,false,95,Heating fan voltage at power level 4
+TP03 Ventilador Calefaccion,F05,Velocidad Potencia 5,0,230,V,,false,95,Heating fan voltage at power level 5
+TP03 Ventilador Calefaccion,F06,Velocidad Potencia 6,0,230,V,,false,95,Heating fan voltage at power level 6
+TP03 Ventilador Calefaccion,P06,Gestion Potencia Calefaccion: 1=igual combustion 2=proporcional humos 3=proporcional ambiente local,1,3,nr,,false,1,1 = same as combustion; 2 uses D04 and Th05; 3 uses D05 or D13
+TP03 Ventilador Calefaccion,P17,Valor del intervalo de correccion de la velocidad del Ventilador,1,20,%,,false,5,Step size for heating fan correction
+TP03 Ventilador Calefaccion,P64,Porcentaje de disminucion de velocidad Ventilador Calefaccion con Soft Mode,0,100,%,0e0328,true,,Soft Mode reduction for heating fan. If not equal to zero then 'Soft Mode' menu is visible
+TP03 Ventilador Calefaccion,P95,Potencia Calefaccion minima configurable,0,1,nr,,false,40,Min configurable heating power
+TP03 Ventilador Calefaccion,A04,Modalidad calefaccion: 0=manual/automatica 1=solo automatica,0,1,nr,0e023c,true,,1 = heating power is automatic only; heating power menu hidden. Confirmed on panel
+TP03 Ventilador Calefaccion,A68,Gestion de la calibracion del Ventilador: 0=desactivada 1=activada,0,1,nr,,false,40,1 shows heating fan calibration menu
+TP03 Ventilador Calefaccion,A95,Metodo de regulacion de velocidad Ventilador Calefaccion: 0=parcializacion de fase 1=trenes de onda,0,1,nr,,false,40,1 = wave trains; can reduce noise on some fans
+TP03 Ventilador Calefaccion,Th05,Activacion Ventilador Calefaccion (humos),5,900,C,,false,1,Flue temperature at which heating fan starts
+TP03 Ventilador Calefaccion,D04,Delta variacion temperatura humos regulacion automatica Ventilador Calefaccion (P06=2),1,120,C,,false,3,Flue temperature delta for automatic heating power (P06=2)
+TP03 Ventilador Calefaccion,T69,Retraso activacion maxima velocidad Ventilador Calefaccion si humos > Th07,0,900,s,,false,89,Delay before heating fan goes to max speed when flue > Th07
+TP03 Ventilador Calefaccion,T96,Retraso del cambio de potencia de calefaccion (solo si disminuye),0,900,s,,false,89,Delay before heating power decreases
+TP04 Termostatos,Th01,Estufa Apagada (humos),5,900,C,,false,1,Flue temperature below which stove is Off
+TP04 Termostatos,Th02,Desactivacion Encendedor (humos),5,900,C,,false,1,Flue temperature to switch off igniter (Resistencia de Encendido)
+TP04 Termostatos,Th03,Pre-Extincion por falta de llama (humos),5,900,C,,false,1,Flue threshold for flame-loss pre-extinction; used with T14
+TP04 Termostatos,Th06,Pasaje al modo Estabilizacion desde fase Variable (humos),5,900,C,,false,1,Flue temperature to move from Variable ignition to Stabilisation
+TP04 Termostatos,Th07,Modulacion por sobrecalentamiento de humos,5,900,C,,false,1,Flue overheat threshold to enter Modulation; heating fan max speed
+TP04 Termostatos,Th08,Seguridad por sobrecalentamiento de humos,5,900,C,,false,1,Flue overheat threshold to enter Safety state
+TP04 Termostatos,Th09,Bypass Ignicion (humos),5,900,C,,false,1,Flue threshold to bypass ignition and enter Normal
+TP04 Termostatos,Th28,Estufa Apagada en Standby (humos),5,900,C,,false,1,Flue threshold for Standby off
+TP04 Termostatos,Th35,Termostato de extincion para Potencia 1 (humos),5,900,C,,false,1,Extinction flue threshold at power 1; used with Th03 after T14
+TP04 Termostatos,Th36,Termostato de extincion para Potencia 2 (humos),5,900,C,,false,1,Extinction flue threshold at power 2; used with Th03 after T14
+TP04 Termostatos,Th37,Termostato de extincion para Potencia 3 (humos),5,900,C,,false,1,Extinction flue threshold at power 3; used with Th03 after T14
+TP04 Termostatos,Th38,Termostato de extincion para Potencia 4 (humos),5,900,C,,false,1,Extinction flue threshold at power 4; used with Th03 after T14
+TP04 Termostatos,Th39,Termostato de extincion para Potencia 5 (humos),5,900,C,,false,1,Extinction flue threshold at power 5; used with Th03 after T14
+TP04 Termostatos,Th40,Termostato de extincion para Potencia 6 (humos),5,900,C,,false,1,Extinction flue threshold at power 6; used with Th03 after T14
+TP04 Termostatos,Th43,Termostato de extincion para Modulacion (humos),5,900,C,,false,1,Extinction flue threshold in Modulation; used with Th03 after T14
+TP04 Termostatos,Th53,Termostato Ambiente de Seguridad,10,40,C,,false,,Room safety thermostat (needs A19=1); reached = enter Modulation
+TP04 Termostatos,Th56,Termostato activacion Salida bajo Termostato (humos),5,900,C,,false,1,Output under thermostat is on above this flue temperature
+TP04 Termostatos,Ih33,Histeresis Termostato Ambiente,0,10,C,,false,,Hysteresis for local ambient thermostat
+TP04 Termostatos,Ih34,Histeresis Termostato Ambiente Remoto,0,10,C,,false,,Hysteresis for remote ambient thermostat
+TP04 Termostatos,D01,Delta de aumento de temperatura de humos en Estabilizacion,0,100,C,,false,91,Flue temperature increase allowed during Stabilisation
+TP04 Termostatos,D05,Delta temperatura ambiente para regulacion automatica de potencia y Ventilador Calefaccion,3,30,C,,false,3,Ambient delta for automatic combustion power (local) and heating fan; must be multiple of power count minus 1
+TP04 Termostatos,D13,Delta variacion temperatura ambiente remota para regulacion automatica de combustion,3,30,C,,false,3,Remote ambient delta for automatic combustion power; must be multiple of power count minus 1
+TP04 Termostatos,D23,Delta de aumento temperatura ambiente para ir de Modulacion a Standby (A01=2),0,50,C,,false,9,Ambient delta above thermostat for Modulation to Standby (A01=2; after T43)
+TP04 Termostatos,D27,Delta añadido al Termostato Ambiente Remoto para pasar de Modulacion a Standby (A01=2),0,50,C,,false,9,Remote ambient delta for Modulation to Standby (A01=2; after T43); set 0 to disable
+TP04 Termostatos,D41,Delta de Ignicion (humos),0,100,C,,false,91,Flue delta used during ignition
+TP05 Temporizador,T01,Tiempo de duracion del Chequeo en Ignicion,0,900,s,,false,89,Chequeo duration in Ignition
+TP05 Temporizador,T02,Tiempo de duracion del Precalentamiento de la Resistencia de Encendido,0,900,s,,false,89,Igniter pre-heat duration in Ignition
+TP05 Temporizador,T03,Tiempo de duracion de la Precarga en Ignicion,0,900,s,,false,89,Precarga duration in Ignition
+TP05 Temporizador,T04,Tiempo de duracion de la Ignicion fija,0,3600,s,,false,5,Fixed-phase ignition duration
+TP05 Temporizador,T05,Tiempo de duracion de la Ignicion variable,0,3600,s,,false,5,Variable-phase ignition duration
+TP05 Temporizador,T06,Tiempo de duracion de la Estabilizacion,0,900,s,,false,89,Stabilisation duration in Ignition
+TP05 Temporizador,T07,Intervalo de repeticion de la Limpieza Periodica,5,600,min,,false,1,Interval between periodic brazier cleanings
+TP05 Temporizador,T08,Duracion de la Limpieza Periodica,0,900,s,,false,89,Duration of each periodic brazier cleaning
+TP05 Temporizador,T09,Retraso de intervencion de la Seguridad AT1,1,900,s,,false,18,Delay before AT1 safety thermostat triggers
+TP05 Temporizador,T10,Retraso de intervencion de la Seguridad AT2 (presostato),1,900,s,,false,18,Delay before AT2 pressure switch triggers; pressure-switch close attempt uses this time
+TP05 Temporizador,T11,Retraso de la salida del Standby,0,900,s,,false,89,Delay before leaving Standby
+TP05 Temporizador,T13,Tiempo de duracion minima en fase de Extincion,0,900,s,,false,89,Min time in Extinction wait phase
+TP05 Temporizador,T14,Tiempo de espera de la Pre-extincion por falta de llama,0,900,s,,false,89,Wait before extinction after flue drops under Th03 or extinction threshold
+TP05 Temporizador,T15,Tiempo de espera de la Extincion en Seguridad,0,900,s,,false,89,Wait before Er05 extinction in Safety
+TP05 Temporizador,T16,Tiempo de duracion de la Limpieza Final,0,900,s,,false,89,Final cleaning duration
+TP05 Temporizador,T17,Retraso del cambio de potencia de combustion,0,900,s,,false,89,Delay between manual or automatic combustion power changes
+TP05 Temporizador,T18,Retraso del cambio de potencia de combustion saliendo de la Ignicion,0,900,s,,false,89,Delay between power steps when leaving Ignition (starts at power 1)
+TP05 Temporizador,T22,Retraso de la entrada en Standby,0,900,s,,false,89,Delay before entering Standby
+TP05 Temporizador,T23,Temporizador de recarga del deposito combustible,0,3600,s,,false,5,Pellet loader run time after level sensor is reached
+TP05 Temporizador,T24,Duracion de la advertencia de falta de combustible,0,3600,s,,false,5,Low-pellet warning time if a pellet loader output is set; otherwise refill control time
+TP05 Temporizador,T27,Retraso de la desactivacion del Sin fin 2,1,900,s,,false,18,Delay before Auger 2 turns off
+TP05 Temporizador,T29,Tiempo de espera de la Precarga en Ignicion,0,900,s,,false,89,Wait time for Precarga in Ignition
+TP05 Temporizador,T34,Tiempo de trabajo del Sin fin si se produce un retroceso de llama,0,3600,s,,false,5,Auger run time after flame-back (pellet thermostat opens)
+TP05 Temporizador,T40,Retraso de activacion del Sin fin si hay Valvula Seguridad Pellet,0,900,s,,false,89,Delay before auger starts when a pellet safety valve is set
+TP05 Temporizador,T43,Tiempo transcurrido para pasar de Modulacion a Standby (A01=2),0,9600,s,,false,26,Time in Modulation before Standby when ambient above threshold plus D23 or D27
+TP05 Temporizador,T50,Tiempo de avance del Sin fin al final de la Extincion,0,900,s,,false,89,Auger run after extinction ends
+TP05 Temporizador,T66,Horas de funcionamiento antes de Bloqueo Mantenimiento,0,9999,horas,,false,4,Hours before Maintenance 1 (Service) alarm; 0 = function off; see 6.8
+TP05 Temporizador,T67,Horas de funcionamiento antes del mensaje Limpieza,0,9999,horas,,false,4,Hours before Cleaning message; section 6.9 says T67=0 enables it and T67>0 disables it (wording unclear; verify)
+TP05 Temporizador,T84,Tiempo de trabajo antes de la extincion automatica,1,9600,min,,false,4,Working time before automatic extinction (A40)
+TP05 Temporizador,T85,Tiempo maximo para abrir el final de carrera del Motor de Limpieza,1,60,s,,false,1,Max time to open the cleaning motor limit switch
+TP05 Temporizador,T86,Trabajo del Motor de Limpieza en Extincion Recuperacion Ignicion y Standby,0,9600,s,,false,26,Cleaning motor run time in Extinction; Recovery and Standby
+TP05 Temporizador,T87,Pausa del Motor de Limpieza,1,900,min,,false,18,Pause between cleaning motor runs in Normal and Modulation
+TP05 Temporizador,T88,Tiempo maximo de falta de alimentacion para volver al estado anterior,10,900,s,,false,2,Max power cut time to resume previous state
+TP05 Temporizador,T89,Tiempo maximo de falta de alimentacion para volver a Recuperacion Ignicion,1,1400,min,,false,1,Max power cut time before Recovery Ignition (or Er15 with A53=0)
+TP05 Temporizador,T92,Tiempo de apertura de la Puerta antes de Bloqueo,1,900,s,,false,18,Door open time before Er44 lockout
+TP05 Temporizador,T99,Tiempo de retorno/final de ciclo del Motor de Limpieza,0,9600,s,,false,26,Cleaning motor return or end-of-cycle time
+TP05 Temporizador,T118,Duracion de la fase de extincion en Recuperacion Ignicion (A40=2),1,900,s,,false,18,Extinction phase duration in Recovery Ignition when A40=2
+TP05 Temporizador,T141,Trabajo del Motor de Limpieza en modo Normal para Potencia 1,0,9600,s,,false,26,Cleaning motor run time in Normal at power 1
+TP05 Temporizador,T142,Trabajo del Motor de Limpieza en modo Normal para Potencia 2,0,9600,s,,false,26,Cleaning motor run time in Normal at power 2
+TP05 Temporizador,T143,Trabajo del Motor de Limpieza en modo Normal para Potencia 3,0,9600,s,,false,26,Cleaning motor run time in Normal at power 3
+TP05 Temporizador,T144,Trabajo del Motor de Limpieza en modo Normal para Potencia 4,0,9600,s,,false,26,Cleaning motor run time in Normal at power 4
+TP05 Temporizador,T145,Trabajo del Motor de Limpieza en modo Normal para Potencia 5,0,9600,s,,false,26,Cleaning motor run time in Normal at power 5
+TP05 Temporizador,T146,Trabajo del Motor de Limpieza en modo Normal para Potencia 6,0,9600,s,,false,26,Cleaning motor run time in Normal at power 6
+TP05 Temporizador,T147,Trabajo del Motor de Limpieza en Modulacion,0,9600,s,,false,26,Cleaning motor run time in Modulation
+TP05 Temporizador,T148,Trabajo del Motor de Limpieza en estado de Seguridad,0,9600,s,,false,26,Cleaning motor run time in Safety
+TP05 Temporizador,T201,Retraso del inicio de la Limpieza Periodica (A62=1),0,900,min,,false,89,Delay before first periodic cleaning in Normal (A62=1)
+TP05 Temporizador,T202,Intervalo de repeticion de la Limpieza Periodica (A62=1),0,900,min,,false,89,Periodic cleaning repeat interval per recipe (A62=1)
+TP05 Temporizador,T203,Duracion de la Limpieza Periodica para la potencia 1 (A62=1),0,900,s,,false,89,Periodic cleaning duration at power 1 (A62=1)
+TP05 Temporizador,T204,Duracion de la Limpieza Periodica para la potencia 2 (A62=1),0,900,s,,false,89,Periodic cleaning duration at power 2 (A62=1)
+TP05 Temporizador,T205,Duracion de la Limpieza Periodica para la potencia 3 (A62=1),0,900,s,,false,89,Periodic cleaning duration at power 3 (A62=1)
+TP05 Temporizador,T206,Duracion de la Limpieza Periodica para la potencia 4 (A62=1),0,900,s,,false,89,Periodic cleaning duration at power 4 (A62=1)
+TP05 Temporizador,T207,Duracion de la Limpieza Periodica para la potencia 5 (A62=1),0,900,s,,false,89,Periodic cleaning duration at power 5 (A62=1)
+TP05 Temporizador,T208,Duracion de la Limpieza Periodica para la potencia 6 (A62=1),0,900,s,,false,89,Periodic cleaning duration at power 6 (A62=1)
+TP05 Temporizador,T211,Duracion Periodica para la potencia de Modulacion (A62=1),0,900,s,,false,89,Periodic cleaning duration in Modulation (A62=1)
+TP08 Ajustes,A01,Gestion una vez alcanzado el Termostato Ambiente: 0=Extincion 1=Modulacion 2=Modulacion y Standby,0,2,nr,,false,5,Action when room thermostat is reached; 2 also needs D23/D27 and T43
+TP08 Ajustes,A10,Orden de encendido desde Extincion: 0=lleva a Recuperacion Ignicion 1=lleva a Chequeo,0,1,nr,,false,40,Ignition command from Extinction: 0 = Recovery Ignition; 1 = Chequeo
+TP08 Ajustes,A19,Gestion Sonda o Termostato Ambiente Local: 0=termostato 1=sonda,0,1,nr,,false,40,0 = room thermostat; 1 = room probe (shows tA and enables Th53)
+TP08 Ajustes,A26,Gestion salida del modo Standby: 0=inmediata 1=tras T13 y humos<Th28,0,1,nr,,false,40,Standby exit timing: 0 = immediate; 1 = after T13 and flue below Th28
+TP08 Ajustes,A28,Gestion del Freno del Sin fin: 0=desactivado 1=activado,0,1,nr,,false,40,Auger brake on or off
+TP08 Ajustes,A40,Gestion funcion Extincion Automatica,0,2,nr,,false,5,Automatic extinction; 2 uses T118 and ignores thermostats
+TP08 Ajustes,A47,Presencia menu Standby en Menu usuario,0,1,nr,,false,40,1 shows Standby menu (also needs A01>0)
+TP08 Ajustes,A48,Gestion tecla P3/K5 para carga manual de pellets: 0=habilitado 1=deshabilitado,0,1,nr,,false,40,1 disables manual pellet load key
+TP08 Ajustes,A53,Gestion falta de corriente en la red: 0=Bloqueo Er15 1=Recuperacion Ignicion,0,1,nr,,false,40,Power cut behaviour: 0 = Er15 lockout after T89; 1 = Recovery Ignition after T89
+TP08 Ajustes,A61,Gestion Limpieza Periodica: 0=solo Normal 1=tambien Modulacion,0,1,nr,,false,40,1 also runs periodic cleaning in Modulation
+TP08 Ajustes,A62,Activacion gestion Limpieza Periodica con parametros por receta,0,1,nr,,false,40,1 uses per-recipe cleaning parameters (T201-T211 P192 P193)
+TP08 Ajustes,A64,Gestion calibracion de Ventilador y Sin fin: 0=desactivada 1=activada,0,1,nr,,false,40,1 shows auger and fan calibration menus
+TP08 Ajustes,A99,Habilitacion paso de ignicion de la Resistencia de Encendido (solo Triac),0,1,nr,,false,40,Igniter power step for 20 s; set 1 only when output is Triac
+TP08 Ajustes,P02,Numero maximo de intentos de Ignicion,1,5,nr,0e0170,false,,Max ignition attempts. Register inferred from P03 offset and range 1-5; not confirmed on panel
+TP08 Ajustes,P03,Numero de las potencias de combustion de trabajo,1,6,nr,0e0171,true,,Number of manual combustion power levels. Confirmed on panel. Auto slot is in 0e016c = P03+1
+TP08 Ajustes,P04,Numero de las recetas visibles por el usuario,1,4,nr,0e0172,false,,Number of recipes visible to user. Register inferred from P03 offset and range 1-4; not confirmed on panel
+TP08 Ajustes,P08,Receta de combustion en uso,1,4,nr,0e0169,true,,Active recipe; max is P04 when P04 is not 1. Confirmed on panel
+TP08 Ajustes,P09,Configuracion del sensor de Nivel Pellets: 0=N.C. 1=N.O. 2=N.C. sin Bloqueo 3=N.O. sin Bloqueo,0,3,nr,0e017a,true,,Pellet level sensor logic; 2 and 3 show Refill message without extinction. Confirmed on panel
+TP08 Ajustes,P12,Funcion Refill con error por nivel de pellets por debajo del 10%,0,1,nr,,false,40,1 enables Er18 lockout when pellet level below 10%
+TP08 Ajustes,P44,Configuracion de la Salida V2,0,32,nr,,false,,Function of V2 output (see section 2.3)
+TP08 Ajustes,P47,Configuracion Salida A2,0,32,nr,,false,,Function of A2 output (see section 2.3)
+TP08 Ajustes,P49,Ciclos de limpieza del Motor de Limpieza en marcha,0,100,nr,,false,91,Cleaning cycles in Normal; 0 = off
+TP08 Ajustes,P50,Ciclos de limpieza del Motor de Limpieza en fase de extincion del brasero,0,100,nr,,false,91,Cleaning cycles in Extinction; 0 = off
+TP08 Ajustes,P52,Configuracion Salida A1,0,32,nr,,false,,Function of A1 output (see section 2.3)
+TP08 Ajustes,P69,Configuracion sistema de calefaccion,0,11,nr,,false,,Heating system layout (section 6.4.3); set first; before inputs and outputs
+TP08 Ajustes,P72,Porcentaje de aumento del tiempo de trabajo del Sin fin 2 en pausa-trabajo,0,500,%,,false,1,Auger 2 on-time increase over auger 1 in pause-work mode
+TP08 Ajustes,P75,Configuracion Entrada IN3,0,28,nr,,false,,Function of IN3 input (section 6.5)
+TP08 Ajustes,P77,Configuracion Entrada IN2,0,28,nr,,false,,Function of IN2 input (section 6.5)
+TP08 Ajustes,P78,Configuracion Entrada IN6,0,28,nr,,false,,Function of IN6 input (section 6.5)
+TP08 Ajustes,P82,Configuracion Entrada IN7,0,28,nr,,false,,Function of IN7 input (section 6.5)
+TP08 Ajustes,P86,Gestion Mantenimiento 1 Sistema: 0=sin Bloqueo 1=Bloqueo tras T66,0,1,nr,,false,40,1 locks out when T66 hours reached
+TP08 Ajustes,P114,Habilitacion de la funcion de cierre del presostato,0,1,nr,,false,40,1 enables pressure-switch close attempt (fan at P30 for 5 s every 20 s)
+TP08 Ajustes,P115,Ventilador de combustion a V09 en Bloqueo con errores Er01 Er02 Er03 Er44,0,1,nr,,false,40,1 runs combustion fan at V09 during lockout for Er01 Er02 Er03 Er44
+TP11 Contadores,Co03,Horas en modo Normal (horas de calor),,,horas,,false,,Read-only counter; hours in Normal; Modulation and Safety
+TP11 Contadores,Co04,Numero de igniciones,,,nr,,false,,Ignition attempts counter
+TP11 Contadores,Co05,Numero de igniciones no conseguidas,,,nr,,false,,Failed ignitions counter
+TP11 Contadores,rES,Restablecimiento de contadores,,,,,false,,Resets all counters to zero
+TP11 Contadores,rSUC,Reset Service (Mantenimiento 1),,,,,false,,Resets Maintenance 1 (Service) alarm
+TP12 Test de salidas,To01,Test Motor Sin fin (Off/On; 200-3000 RPM),Off,On,-/RPM,,false,,Auger test; RPM shown with encoder. Off state only
+TP12 Test de salidas,To02,Test Salida V2 (Off/On; 0-230 V),Off,On,-/V,,false,,V2 output test. Off state only
+TP12 Test de salidas,To03,Test Ventilador Combustion (0-230 V; 300-2800 RPM),0,230,V/RPM,,false,95,Combustion fan test; compare RPM with encoder to build V-RPM table. Off state only
+TP12 Test de salidas,To04,Test Salida A2,Off,On,-,,false,,A2 output test. Off state only
+TP12 Test de salidas,To22,Test Salida A1 (0-230 V),0,230,V,,false,95,A1 output test. Off state only
+TP14 Ventilador Canalizacion,Fr01,Velocidad Potencia 1 (canalizacion),0,230,V,,false,95,Ducted fan voltage at power 1
+TP14 Ventilador Canalizacion,Fr02,Velocidad Potencia 2 (canalizacion),0,230,V,,false,95,Ducted fan voltage at power 2
+TP14 Ventilador Canalizacion,Fr03,Velocidad Potencia 3 (canalizacion),0,230,V,,false,95,Ducted fan voltage at power 3
+TP14 Ventilador Canalizacion,Fr04,Velocidad Potencia 4 (canalizacion),0,230,V,,false,95,Ducted fan voltage at power 4
+TP14 Ventilador Canalizacion,Fr05,Velocidad Potencia 5 (canalizacion),0,230,V,,false,95,Ducted fan voltage at power 5
+TP14 Ventilador Canalizacion,Fr06,Velocidad Potencia 6 (canalizacion),0,230,V,,false,95,Ducted fan voltage at power 6
+TP14 Ventilador Canalizacion,P07,Gestion potencia de canalizacion: 1=igual combustion 2=humos 3=ambiente remota 4=igual calefaccion,1,4,nr,,false,2,Ducted fan power mode: 1 = combustion; 2 uses D24 and Th10; 3 = remote ambient; 4 = heating power
+TP14 Ventilador Canalizacion,P65,Porcentaje de disminucion de velocidad Ventilador Canalizacion con Soft Mode,0,100,%,0e0329,true,,Soft Mode reduction for ducted fan 1. If not equal to zero then 'Soft Mode' menu is visible
+TP14 Ventilador Canalizacion,Th10,Termostato de activacion del Ventilador de Canalizacion (humos),5,900,C,,false,1,Flue temperature at which ducted fan starts
+TP14 Ventilador Canalizacion,D24,Delta variacion temperatura humos regulacion automatica Ventilador Canalizacion (P07=2),1,120,C,,false,3,Flue temperature delta for automatic ducted fan power (P07=2)
+TP16 Regulador Aire Primario - Ajustes,A24,Gestion del regulador: 0=desactivado 1=Ventilador 2=Ventilador+Sin fin 3=Sin fin 4=Sin fin+Ventilador,0,4,nr,,false,4,Air flow regulator mode; 0 disables regulator
+TP16 Regulador Aire Primario - Ajustes,A25,Gestion de error de la regulacion: 0=nada 1=reinicia 2=desactiva 3=Bloqueo Er17,0,3,nr,,false,1,Action on regulation failure; 2 shows Er17 and disables regulator; 3 locks out. Register unknown
+TP16 Regulador Aire Primario - Ajustes,A31,Gestion de la regulacion no conseguida: 0=vuelve a primera salida 1=mantiene ultima salida,0,1,nr,,false,40,Output priority with two regulated outputs
+TP16 Regulador Aire Primario - Ajustes,A33,Gestion del Sin fin con flujo inferior a FL19: 0=parado 1=a P27,0,1,nr,,false,40,Auger when flow below FL19: 0 = off; 1 = at P27
+TP16 Regulador Aire Primario - Ajustes,A34,Carga al encenderse los valores de Sin fin y Ventilador configurados por el constructor,0,1,nr,,false,40,1 reloads builder values for auger and fan at ignition
+TP16 Regulador Aire Primario - Ajustes,T19,Tiempo de estabilizacion de la regulacion en la primera salida,5,900,s,,false,1,Settle time between regulation steps on first output
+TP16 Regulador Aire Primario - Ajustes,T20,Tiempo de estabilizacion de la regulacion en la segunda salida,10,900,s,,false,2,Settle time between regulation steps on second output; also wait before failure action
+TP16 Regulador Aire Primario - Ajustes,T80,Tiempo de espera para realizar la primera regulacion,0,900,s,,false,89,Wait before first regulation after ignition or after cleaning
+TP16 Regulador Aire Primario - Ajustes,T93,Tiempo de espera para que el flujo supere el umbral de FL19+FL49,0,900,s,,false,89,Wait for flow to exceed FL19+FL49 to leave low-flow mode; else Er41
+TP16 Regulador Aire Primario - Ajustes,V26,Velocidad del Ventilador de combustion con flujo primario inferior a FL19 (V),0,230,V,,false,95,Combustion fan speed in volts when flow below FL19
+TP16 Regulador Aire Primario - Ajustes,V26 (RPM),Velocidad del Ventilador de combustion con flujo primario inferior a FL19 (RPM),300,2800,RPM,,false,4,Combustion fan speed in RPM when flow below FL19
+TP16 Regulador Aire Primario - Ajustes,V60,Intervalo de regulacion del Ventilador (V),2,100,V,,false,1,Fan step size per regulation (volts)
+TP16 Regulador Aire Primario - Ajustes,V60 (RPM),Intervalo de regulacion del Ventilador (RPM),10,500,RPM,,false,2,Fan step size per regulation (RPM)
+TP16 Regulador Aire Primario - Ajustes,C60,Intervalo de regulacion del Sin fin (s),0.1,20,s,,false,,Auger step size per regulation (seconds)
+TP16 Regulador Aire Primario - Ajustes,C60 (RPM),Intervalo de regulacion del Sin fin (RPM),10,500,RPM,,false,2,Auger step size per regulation (RPM)
+TP16 Regulador Aire Primario - Flujo,FL19,Cantidad de flujo de aire minimo para modo Normal y Modulacion,0,2000,,,false,66,Min air flow in Normal and Modulation; above 0 enables low-flow procedure
+TP16 Regulador Aire Primario - Flujo,FL20,Flujo de aire minimo para el Chequeo,0,2000,,,false,66,Min air flow at Chequeo; below it extinguishes with Er41 (if T01 not zero)
+TP16 Regulador Aire Primario - Flujo,FL22,Cantidad de Flujo de Aire para la Potencia 1,0,2000,,,false,66,Target air flow at power 1
+TP16 Regulador Aire Primario - Flujo,FL23,Cantidad de Flujo de Aire para la Potencia 2,0,2000,,,false,66,Target air flow at power 2
+TP16 Regulador Aire Primario - Flujo,FL24,Cantidad de Flujo de Aire para la Potencia 3,0,2000,,,false,66,Target air flow at power 3
+TP16 Regulador Aire Primario - Flujo,FL25,Cantidad de Flujo de Aire para la Potencia 4,0,2000,,,false,66,Target air flow at power 4
+TP16 Regulador Aire Primario - Flujo,FL26,Cantidad de Flujo de Aire para la Potencia 5,0,2000,,,false,66,Target air flow at power 5
+TP16 Regulador Aire Primario - Flujo,FL27,Cantidad de Flujo de Aire para la Potencia 6,0,2000,,,false,66,Target air flow at power 6
+TP16 Regulador Aire Primario - Flujo,FL30,Cantidad de Flujo de Aire para la Modulacion,0,2000,,,false,66,Target air flow in Modulation
+TP16 Regulador Aire Primario - Flujo,FL40,Flujo maximo,0,2000,,,false,66,Max air flow; above it lockout Er42
+TP16 Regulador Aire Primario - Delta,FL49,Delta del Flujo de Aire que se suma a FL19,0,2000,,,false,66,Added to FL19 as exit threshold for low-flow mode
+TP16 Regulador Aire Primario - Delta,FL52,Delta de variacion del Flujo de Aire para la Potencia 1,0,100,%,,false,91,Allowed air flow deviation at power 1
+TP16 Regulador Aire Primario - Delta,FL53,Delta de variacion del Flujo de Aire para la Potencia 2,0,100,%,,false,91,Allowed air flow deviation at power 2
+TP16 Regulador Aire Primario - Delta,FL54,Delta de variacion del Flujo de Aire para la Potencia 3,0,100,%,,false,91,Allowed air flow deviation at power 3
+TP16 Regulador Aire Primario - Delta,FL55,Delta de variacion del Flujo de Aire para la Potencia 4,0,100,%,,false,91,Allowed air flow deviation at power 4
+TP16 Regulador Aire Primario - Delta,FL56,Delta de variacion del Flujo de Aire para la Potencia 5,0,100,%,,false,91,Allowed air flow deviation at power 5
+TP16 Regulador Aire Primario - Delta,FL57,Delta de variacion del Flujo de Aire para la Potencia 6,0,100,%,,false,91,Allowed air flow deviation at power 6
+TP16 Regulador Aire Primario - Delta,FL60,Delta de variacion del Flujo de Aire para la Modulacion,0,100,%,,false,91,Allowed air flow deviation in Modulation
+Soft Mode (seccion 6.16),P63,Porcentaje de disminucion Ventilador de Combustion 2 (si presente),0,100,%,0e0327,true,,Soft Mode reduction for combustion fan 2 (if fitted). If not equal to zero then 'Soft Mode' menu is visible
+Soft Mode (no en manual),P66,Porcentaje de disminucion Ventilador Canalizacion 2 (no en manual; min/max del record),0,100,%,0e032a,true,,Not in the NG01 manual; soft mode reduction for ducted fan 2. If not equal to zero then 'Soft Mode' menu is visible

@@ -184,7 +184,8 @@ The **Room Fan** number entity (-7..+7) is always created on `0e/038c`, with the
 
 ### Combustion and heating settings
 
-- `0e/016c` (Combustion) and `0e/023f` (Heating): the top of the range is Auto. The Auto value is the register's max, read at setup and stored in the config entry (7 on the Ferlux tested). Heating OFF = the register's min (0).
+- `0e/016c` (Combustion) and `0e/023f` (Heating): the UI max is P03 (`0e/0171`) plus 1 when Auto is supported, otherwise P03. Auto support comes from the product filemap (`gest_potenze`): `auto` "1" means Auto is the top value; `auto` "0" means it depends on `comando_auto`. The filemap is downloaded at setup into `config/4heatlite/2ways_<code>_<version>.json` and reused. Heating OFF = the register's min (0).
+- A04 (`0e/023c`): when 1, the heating Auto switch and Heating Level entity are not created (and are removed if they existed).
 - Sliders stop at max - 1 and are unavailable while the value equals the max (Auto).
 - The **Auto** switch per setting: on writes the range max, off restores the last manual value.
 - Verified: both registers write and read back; combustion and heating were restored to the original values after testing.

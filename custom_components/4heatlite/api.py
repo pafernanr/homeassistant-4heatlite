@@ -43,9 +43,11 @@ from .const import (
 from .const_air import (
     FAN_REGISTERS,
     QUERY_MODULE_INFO,
+    REGISTER_AUTOMATIC_HEATING,
     REGISTER_HEATING,
     REGISTER_MODULE_INFO,
     REGISTER_POWER,
+    REGISTER_STEPS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -71,6 +73,13 @@ class FourHeatLiteApi:
         self.fan_setting_range: tuple[int, int] | None = None
         # heating setting (0e/023f): OFF..7, 7 = Auto
         self.heating_setting_range: tuple[int, int] | None = None
+        # Read at setup (see __init__.async_setup_entry)
+        self.power_steps: int | None = None
+        self.heating_steps: int | None = None
+        self.combustion_auto = False
+        self.heating_auto = False
+        self.automatic_heating = False
+        self.comando_auto: dict[str, str] = {}
         # hydro stove: the water pressure register is a candidate, not yet requested
         # Set from the stove type chosen at setup (see set_stove_type).
         self.has_air: bool = True
@@ -321,6 +330,31 @@ class FourHeatLiteApi:
         """Heating setting range (0e/023f). Stored in the config entry at setup."""
         self.heating_setting_range = self._query_range(REGISTER_HEATING)
         return self.heating_setting_range
+
+    def _query_value(self, register: str) -> int | None:
+        hexdata = self._query(
+            f'["2WC","1","03{register}"]', min_hex_len=18, register=register
+        )
+        if not hexdata:
+            return None
+        value, _, _ = self._decode_register(hexdata)
+        return value
+
+    def query_steps(self) -> int | None:
+        """Manual combustion steps (P03, 0e/0171). Used for both combustion and heating."""
+        steps = self._query_value(REGISTER_STEPS)
+        if steps is None:
+            return None
+        self.power_steps = self.heating_steps = steps
+        return steps
+
+    def query_automatic_heating(self) -> bool | None:
+        """A04 (0e/023c): True when heating is automatic only."""
+        value = self._query_value(REGISTER_AUTOMATIC_HEATING)
+        if value is None:
+            return None
+        self.automatic_heating = value == 1
+        return self.automatic_heating
 
     def set_stove_type(self, stove_type: str) -> None:
         """Set which registers this stove uses. Only those are ever requested."""

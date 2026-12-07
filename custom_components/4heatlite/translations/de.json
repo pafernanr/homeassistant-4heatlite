@@ -126,6 +126,7 @@
           "safety": "Sicherheitsabschaltung",
           "block": "Gesperrt",
           "recover_ignition": "Neuzündung",
+          "retry_ignition": "Zündwiederholung",
           "standby": "Standby",
           "run_m": "Betrieb M",
           "unknown": "Unbekannt"
@@ -146,6 +147,7 @@
           "low_boiler_pressure": "Kesseldruck zu niedrig",
           "high_boiler_pressure": "Kesseldruck zu hoch",
           "clock_reset": "Uhr zurückgesetzt (Stromausfall)",
+          "pellet_thermostat_open": "Pellet-Thermostat offen",
           "failed_ignition": "Zündung fehlgeschlagen",
           "ignition_error": "Zündfehler",
           "lack_of_voltage": "Unterspannung",

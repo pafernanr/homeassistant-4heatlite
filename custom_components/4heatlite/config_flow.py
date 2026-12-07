@@ -20,7 +20,6 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
-    AZURE_HTTPS_BASE,
     CONF_DEVICE_ID,
     CONF_DEVICE_KEY,
     CONF_HEATING_MAX,
@@ -43,6 +42,7 @@ from .const import (
     STOVE_AIR_HYDRO,
     STOVE_HYDRO,
 )
+from .filemap import filemap_name
 from .proxy import enqueue_command
 
 _LOGGER = logging.getLogger(__name__)
@@ -404,18 +404,14 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
         )
 
     async def _async_product_placeholders(self) -> dict:
-        """Read-only product identity (CF5 from the module) and the Azure filemap link."""
-        comm = "2ways"
+        """Read-only product identity (CF5 from the module) and the local filemap link."""
         api = FourHeatLiteApi(self.config_entry.data[CONF_HOST])
         info = await self.hass.async_add_executor_job(api.query_product_info) or {}
         code = info.get("product_code", "")
         version = info.get("product_version", "")
         filemap_url = ""
         if code and version:
-            filemap_url = (
-                f"{AZURE_HTTPS_BASE}/api/DeviceTypes/LastVersion"
-                f"?id={comm}|{code}|{version}"
-            )
+            filemap_url = f"/local/{DOMAIN}/{filemap_name(code, version)}"
         return {
             "filemap_url": filemap_url or "-",
         }

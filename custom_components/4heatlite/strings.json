@@ -125,6 +125,7 @@
           "safety": "Safety",
           "block": "Block",
           "recover_ignition": "Recover Ignition",
+          "retry_ignition": "Retry ignition",
           "standby": "Standby",
           "run_m": "Run M",
           "unknown": "Unknown"
@@ -145,6 +146,7 @@
           "low_boiler_pressure": "Low boiler pressure",
           "high_boiler_pressure": "High boiler pressure",
           "clock_reset": "Clock reset (power loss)",
+          "pellet_thermostat_open": "Pellet thermostat open",
           "failed_ignition": "Failed Ignition",
           "ignition_error": "Ignition error",
           "lack_of_voltage": "Lack of Voltage",

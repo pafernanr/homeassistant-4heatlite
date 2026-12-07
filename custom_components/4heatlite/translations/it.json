@@ -126,6 +126,7 @@
           "safety": "Sicurezza",
           "block": "Bloccata",
           "recover_ignition": "Riaccensione",
+          "retry_ignition": "Ritentativo di accensione",
           "standby": "Standby",
           "run_m": "Funzionamento M",
           "unknown": "Sconosciuto"
@@ -146,6 +147,7 @@
           "low_boiler_pressure": "Pressione caldaia bassa",
           "high_boiler_pressure": "Pressione caldaia alta",
           "clock_reset": "Orologio resettato (mancanza di corrente)",
+          "pellet_thermostat_open": "Termostato pellet aperto",
           "failed_ignition": "Accensione fallita",
           "ignition_error": "Errore di accensione",
           "lack_of_voltage": "Mancanza di tensione",

@@ -126,6 +126,7 @@
           "safety": "Sécurité",
           "block": "Bloqué",
           "recover_ignition": "Réallumage",
+          "retry_ignition": "Nouvelle tentative d'allumage",
           "standby": "Veille",
           "run_m": "Marche M",
           "unknown": "Inconnu"
@@ -146,6 +147,7 @@
           "low_boiler_pressure": "Pression de chaudière basse",
           "high_boiler_pressure": "Pression de chaudière haute",
           "clock_reset": "Horloge réinitialisée (coupure)",
+          "pellet_thermostat_open": "Thermostat pellets ouvert",
           "failed_ignition": "Échec d'allumage",
           "ignition_error": "Erreur d'allumage",
           "lack_of_voltage": "Sous-tension",

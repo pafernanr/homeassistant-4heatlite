@@ -6,13 +6,15 @@ import socket
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, Platform
+from homeassistant.const import CONF_HOST, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 
 from .api import FourHeatLiteApi
 from .const_air import DEFAULT_FAN_REGISTER
+from .filemap import FilemapError, async_load_filemap, read_auto_support
 from .const import (
     CONF_ACTIVE_SCHEDULE,
     CONF_CACHED_SCHEDULE,
@@ -71,6 +73,23 @@ async def _async_resolve_host(hass: HomeAssistant, host: str) -> str:
     return host
 
 
+def _remove_hidden_entities(hass: HomeAssistant, entry: ConfigEntry, api) -> None:
+    """Drop registry entries for controls the stove does not support (or has hidden)."""
+    stove_name = entry.data[CONF_NAME]
+    hidden = []
+    if not api.combustion_auto:
+        hidden.append(("switch", f"{stove_name}_combustion_auto"))
+    if not api.heating_auto or api.automatic_heating:
+        hidden.append(("switch", f"{stove_name}_heating_auto"))
+    if api.automatic_heating:
+        hidden.append(("number", f"{stove_name}_heating_setting"))
+    registry = er.async_get(hass)
+    for domain, unique_id in hidden:
+        entity_id = registry.async_get_entity_id(domain, DOMAIN, unique_id)
+        if entity_id:
+            registry.async_remove(entity_id)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up 4HEAT Lite from a config entry."""
     proxy_mode = entry.options.get(CONF_PROXY_MODE, PROXY_MODE_DIRECT)
@@ -104,6 +123,25 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry, data={**entry.data, CONF_STOVE_TYPE: STOVE_AIR}
         )
     api.set_stove_type(entry.data[CONF_STOVE_TYPE])
+    if api.has_air:
+        info = await hass.async_add_executor_job(api.query_product_info)
+        if not info:
+            raise ConfigEntryNotReady("Could not read the product code from the stove")
+        try:
+            filemap = await async_load_filemap(
+                hass, info["product_code"], info["product_version"]
+            )
+        except FilemapError as err:
+            raise ConfigEntryNotReady(str(err)) from err
+        support, comando = read_auto_support(filemap)
+        api.combustion_auto = support["combustion"]
+        api.heating_auto = support["heating"]
+        api.comando_auto = comando
+        steps = await hass.async_add_executor_job(api.query_steps)
+        automatic_heating = await hass.async_add_executor_job(api.query_automatic_heating)
+        if steps is None or automatic_heating is None:
+            raise ConfigEntryNotReady("Could not read the steps or heating mode from the stove")
+        _remove_hidden_entities(hass, entry, api)
     if api.has_air:
         if CONF_POWER_MIN not in entry.data:
             power_range = await hass.async_add_executor_job(api.query_power_range)

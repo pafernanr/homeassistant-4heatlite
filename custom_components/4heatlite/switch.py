@@ -22,20 +22,25 @@ async def async_setup_entry(
         DATA_COORDINATOR
     ]
     stove_name = entry.data[CONF_NAME]
-    if not coordinator.api.has_air:
+    api = coordinator.api
+    if not api.has_air:
         return
-    async_add_entities(
-        [
+    entities = []
+    if api.combustion_auto:
+        entities.append(
             AutoSwitch(
                 coordinator, stove_name, "combustion_auto", "power",
                 "build_power_command", "combustion_auto", "power_range",
-            ),
+            )
+        )
+    if api.heating_auto and not api.automatic_heating:
+        entities.append(
             AutoSwitch(
                 coordinator, stove_name, "heating_auto", "heating_setting",
                 "build_heating_setting_command", "heating_auto", "heating_setting_range",
-            ),
-        ]
-    )
+            )
+        )
+    async_add_entities(entities)
 
 
 class AutoSwitch(FourHeatLiteEntity, SwitchEntity):

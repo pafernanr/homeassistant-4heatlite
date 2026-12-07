@@ -23,15 +23,16 @@ async def async_setup_entry(
     ]
     if not coordinator.api.has_air:
         return
-    async_add_entities(
-        [
-            FanSettingNumber(coordinator, entry.data[CONF_NAME]),
-            CombustionSettingNumber(coordinator, entry.data[CONF_NAME]),
-            HeatingSettingNumber(coordinator, entry.data[CONF_NAME]),
-            DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_1", "ducted_fan_1"),
-            DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_2", "ducted_fan_2"),
-        ]
-    )
+    api = coordinator.api
+    entities = [
+        FanSettingNumber(coordinator, entry.data[CONF_NAME]),
+        CombustionSettingNumber(coordinator, entry.data[CONF_NAME]),
+        DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_1", "ducted_fan_1"),
+        DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_2", "ducted_fan_2"),
+    ]
+    if not api.automatic_heating:
+        entities.append(HeatingSettingNumber(coordinator, entry.data[CONF_NAME]))
+    async_add_entities(entities)
 
 
 class SettingNumber(FourHeatLiteEntity, NumberEntity):
@@ -44,11 +45,18 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
     _command_attr: str
     _label: str
     _unique_suffix: str
-    _has_auto = False
+    # filemap-driven: the api attribute holding the manual steps (P03), and the
+    # one holding Auto support. None for settings without an Auto slot.
+    _steps_attr: str | None = None
+    _auto_attr: str | None = None
 
     def __init__(self, coordinator, stove_name):
         super().__init__(coordinator, stove_name)
         self._attr_unique_id = f"{stove_name}_{self._unique_suffix}"
+
+    @property
+    def _has_auto(self) -> bool:
+        return bool(self._auto_attr and getattr(self.coordinator.api, self._auto_attr))
 
     def _range(self) -> tuple[int, int]:
         return getattr(self.coordinator.api, self._range_attr)
@@ -66,8 +74,10 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
 
     @property
     def native_max_value(self) -> float:
-        high = self._range()[1]
-        return high - 1 if self._has_auto else high
+        steps = getattr(self.coordinator.api, self._steps_attr) if self._steps_attr else None
+        if steps is None:
+            return self._range()[1]
+        return steps + 1 if self._has_auto else steps
 
     @property
     def native_value(self):
@@ -155,7 +165,8 @@ class CombustionSettingNumber(SettingNumber):
     _attr_translation_key = "combustion_setting"
     _label = "Combustion Level"
     _unique_suffix = "combustion_setting"
-    _has_auto = True
+    _steps_attr = "power_steps"
+    _auto_attr = "combustion_auto"
 
 
 class HeatingSettingNumber(SettingNumber):
@@ -168,4 +179,5 @@ class HeatingSettingNumber(SettingNumber):
     _attr_translation_key = "heating_setting"
     _label = "Heating Level"
     _unique_suffix = "heating_setting"
-    _has_auto = True
+    _steps_attr = "heating_steps"
+    _auto_attr = "heating_auto"

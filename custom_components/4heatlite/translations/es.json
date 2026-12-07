@@ -126,6 +126,7 @@
           "safety": "Seguridad",
           "block": "Bloqueada",
           "recover_ignition": "Reencendido",
+          "retry_ignition": "Reintento de encendido",
           "standby": "En espera",
           "run_m": "Funcionando M",
           "unknown": "Desconocido"
@@ -146,6 +147,7 @@
           "low_boiler_pressure": "Presión de caldera baja",
           "high_boiler_pressure": "Presión de caldera alta",
           "clock_reset": "Reloj reiniciado (corte de corriente)",
+          "pellet_thermostat_open": "Termostato de pellets abierto",
           "failed_ignition": "Encendido fallido",
           "ignition_error": "Error de encendido",
           "lack_of_voltage": "Falta de tensión",

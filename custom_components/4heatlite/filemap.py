@@ -1,0 +1,97 @@
+"""Product filemap: cached download and the Auto support per power level."""
+
+import json
+import logging
+from pathlib import Path
+
+import aiohttp
+
+from .const import AZURE_HTTPS_BASE, DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
+
+COMM = "2ways"
+# gest_potenze lett_pot values for the two levels the integration controls
+POWER_REGISTERS = {"combustion": "030E016C", "heating": "030E023F"}
+DOWNLOAD_TIMEOUT = aiohttp.ClientTimeout(total=20)
+
+
+def filemap_name(product_code: str, product_version: str) -> str:
+    return f"{COMM}_{product_code}_{product_version}.json"
+
+
+def filemap_path(hass, product_code: str, product_version: str) -> Path:
+    """Stored under www/ so Home Assistant serves it at /local/4heatlite/<name>."""
+    return Path(hass.config.path("www", DOMAIN, filemap_name(product_code, product_version)))
+
+
+def _unwrap(data):
+    """The LastVersion reply wraps the filemap as a JSON string in JsonMap."""
+    if isinstance(data, dict) and isinstance(data.get("JsonMap"), str):
+        try:
+            return json.loads(data["JsonMap"])
+        except ValueError:
+            return None
+    return data
+
+
+def _read(path: Path) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _write(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+class FilemapError(Exception):
+    """The filemap could not be downloaded or is not usable; the message says why."""
+
+
+async def async_load_filemap(hass, product_code: str, product_version: str) -> dict:
+    """Return the cached filemap, or download and cache it. Raises FilemapError."""
+    path = filemap_path(hass, product_code, product_version)
+    cached = await hass.async_add_executor_job(_read, path)
+    if cached is not None:
+        return cached
+    url = f"{AZURE_HTTPS_BASE}/api/DeviceTypes/LastVersion"
+    params = {"id": f"{COMM}|{product_code}|{product_version}"}
+    try:
+        async with aiohttp.ClientSession(timeout=DOWNLOAD_TIMEOUT) as session:
+            async with session.get(url, params=params) as resp:
+                resp.raise_for_status()
+                data = await resp.json(content_type=None)
+    except (aiohttp.ClientError, TimeoutError, ValueError) as err:
+        raise FilemapError(f"Filemap download failed: {err}") from err
+    data = _unwrap(data)
+    if not isinstance(data, dict) or "gest_potenze" not in data:
+        keys = sorted(data)[:8] if isinstance(data, dict) else type(data).__name__
+        raise FilemapError(f"The downloaded filemap has no gest_potenze (got {keys})")
+    await hass.async_add_executor_job(_write, path, data)
+    return data
+
+
+def read_auto_support(filemap: dict) -> tuple[dict[str, bool], dict[str, str]]:
+    """Auto support and comando_auto per level, from gest_potenze.
+
+    auto "1": Auto is the top value of the range (supported).
+    auto "0": Auto depends on the comando_auto register; supported when one is set.
+    Anything else, or a missing level: not supported.
+    """
+    support = {"combustion": False, "heating": False}
+    comando: dict[str, str] = {}
+    for entry in filemap.get("gest_potenze", []):
+        level = next(
+            (name for name, reg in POWER_REGISTERS.items()
+             if str(entry.get("lett_pot", "")).upper() == reg),
+            None,
+        )
+        if level is None:
+            continue
+        auto = str(entry.get("auto", ""))
+        comando[level] = entry.get("comando_auto", "") or ""
+        support[level] = auto == "1" or (auto == "0" and bool(comando[level]))
+    return support, comando
