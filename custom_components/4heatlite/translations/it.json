@@ -197,23 +197,24 @@
       },
       "ducted_fan_2": {
         "name": "Ventilatore canalizzato 2 impostazione"
-      },
+      }
+    },
+    "select": {
       "fan_setting": {
         "name": "Ventilatore ambiente"
       },
       "combustion_setting": {
-        "name": "Livello di combustione"
+        "name": "Livello di combustione",
+        "state": {
+          "auto": "Auto"
+        }
       },
       "heating_setting": {
-        "name": "Livello riscaldamento"
-      }
-    },
-    "switch": {
-      "combustion_auto": {
-        "name": "Combustione automatica"
-      },
-      "heating_auto": {
-        "name": "Riscaldamento automatico"
+        "name": "Livello riscaldamento",
+        "state": {
+          "off": "Spento",
+          "auto": "Auto"
+        }
       }
     }
   }

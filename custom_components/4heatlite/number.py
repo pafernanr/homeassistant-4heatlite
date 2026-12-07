@@ -1,4 +1,4 @@
-"""Number platform for 4HEAT Lite: the panel settings (fan, combustion, heating)."""
+"""Number platform for 4HEAT Lite: the room fan and the ducted fan settings."""
 
 import logging
 
@@ -23,15 +23,10 @@ async def async_setup_entry(
     ]
     if not coordinator.api.has_air:
         return
-    api = coordinator.api
     entities = [
-        FanSettingNumber(coordinator, entry.data[CONF_NAME]),
-        CombustionSettingNumber(coordinator, entry.data[CONF_NAME]),
         DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_1", "ducted_fan_1"),
         DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_2", "ducted_fan_2"),
     ]
-    if not api.automatic_heating:
-        entities.append(HeatingSettingNumber(coordinator, entry.data[CONF_NAME]))
     async_add_entities(entities)
 
 
@@ -45,28 +40,13 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
     _command_attr: str
     _label: str
     _unique_suffix: str
-    # filemap-driven: the api attribute holding the manual steps (P03), and the
-    # one holding Auto support. None for settings without an Auto slot.
-    _steps_attr: str | None = None
-    _auto_attr: str | None = None
 
     def __init__(self, coordinator, stove_name):
         super().__init__(coordinator, stove_name)
         self._attr_unique_id = f"{stove_name}_{self._unique_suffix}"
 
-    @property
-    def _has_auto(self) -> bool:
-        return bool(self._auto_attr and getattr(self.coordinator.api, self._auto_attr))
-
     def _range(self) -> tuple[int, int]:
         return getattr(self.coordinator.api, self._range_attr)
-
-    def _is_auto(self) -> bool:
-        return (
-            self._has_auto
-            and self.coordinator.data is not None
-            and self.coordinator.data.get(self._data_key) == self._range()[1]
-        )
 
     @property
     def native_min_value(self) -> float:
@@ -74,10 +54,7 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
 
     @property
     def native_max_value(self) -> float:
-        steps = getattr(self.coordinator.api, self._steps_attr) if self._steps_attr else None
-        if steps is None:
-            return self._range()[1]
-        return steps + 1 if self._has_auto else steps
+        return self._range()[1]
 
     @property
     def native_value(self):
@@ -90,7 +67,6 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
         return (
             super().available
             and getattr(self.coordinator.api, self._range_attr) is not None
-            and not self._is_auto()
         )
 
     def _build_command(self, value: int):
@@ -110,22 +86,6 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
         _LOGGER.debug("Set %s to %s via TCP", self._label, value)
         if not self.coordinator.apply_echo(result):
             await self.coordinator.async_request_refresh()
-
-
-class FanSettingNumber(SettingNumber):
-    """The room fan setting (0e/038c), -7..+7 on Ferlux and Lasian stoves."""
-
-    _attr_icon = "mdi:fan"
-    _data_key = "fan_setting"
-    _range_attr = "fan_setting_range"
-    _command_attr = "build_fan_setting_command"
-    _default_range = (-7, 7)
-    _attr_translation_key = "fan_setting"
-    _label = "Room Fan"
-    _unique_suffix = "fan_setting"
-
-    def _range(self) -> tuple[int, int]:
-        return self.coordinator.api.fan_setting_range or self._default_range
 
 
 class DuctedFanNumber(SettingNumber):
@@ -153,31 +113,3 @@ class DuctedFanNumber(SettingNumber):
 
     def _build_command(self, value: int):
         return self.coordinator.api.build_ducted_fan_command(self._data_key, value)
-
-
-class CombustionSettingNumber(SettingNumber):
-    """The combustion setting (0e/016c): 1-6 manual, 7 = Auto."""
-
-    _attr_icon = "mdi:fire"
-    _data_key = "power"
-    _range_attr = "power_range"
-    _command_attr = "build_power_command"
-    _attr_translation_key = "combustion_setting"
-    _label = "Combustion Level"
-    _unique_suffix = "combustion_setting"
-    _steps_attr = "power_steps"
-    _auto_attr = "combustion_auto"
-
-
-class HeatingSettingNumber(SettingNumber):
-    """The heating setting (0e/023f): OFF (0), 1-6 manual, 7 = Auto."""
-
-    _attr_icon = "mdi:radiator"
-    _data_key = "heating_setting"
-    _range_attr = "heating_setting_range"
-    _command_attr = "build_heating_setting_command"
-    _attr_translation_key = "heating_setting"
-    _label = "Heating Level"
-    _unique_suffix = "heating_setting"
-    _steps_attr = "heating_steps"
-    _auto_attr = "heating_auto"

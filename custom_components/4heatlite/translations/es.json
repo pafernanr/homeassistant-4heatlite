@@ -197,23 +197,24 @@
       },
       "ducted_fan_2": {
         "name": "Ventilador canalizado 2 ajuste"
-      },
+      }
+    },
+    "select": {
       "fan_setting": {
         "name": "Ventilador de sala"
       },
       "combustion_setting": {
-        "name": "Nivel de combustión"
+        "name": "Nivel de combustión",
+        "state": {
+          "auto": "Auto"
+        }
       },
       "heating_setting": {
-        "name": "Nivel de calefacción"
-      }
-    },
-    "switch": {
-      "combustion_auto": {
-        "name": "Combustión automática"
-      },
-      "heating_auto": {
-        "name": "Calefacción automática"
+        "name": "Nivel de calefacción",
+        "state": {
+          "off": "Apagado",
+          "auto": "Auto"
+        }
       }
     }
   }

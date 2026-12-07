@@ -196,23 +196,24 @@
       },
       "ducted_fan_2": {
         "name": "Ducted Fan 2 Setting"
-      },
+      }
+    },
+    "select": {
       "fan_setting": {
         "name": "Room Fan"
       },
       "combustion_setting": {
-        "name": "Combustion Level"
+        "name": "Combustion Level",
+        "state": {
+          "auto": "Auto"
+        }
       },
       "heating_setting": {
-        "name": "Heating Level"
-      }
-    },
-    "switch": {
-      "combustion_auto": {
-        "name": "Combustion Auto"
-      },
-      "heating_auto": {
-        "name": "Heating Auto"
+        "name": "Heating Level",
+        "state": {
+          "off": "Off",
+          "auto": "Auto"
+        }
       }
     }
   }

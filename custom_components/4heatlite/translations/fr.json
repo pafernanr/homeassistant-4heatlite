@@ -197,23 +197,24 @@
       },
       "ducted_fan_2": {
         "name": "Ventilateur gainé 2 réglage"
-      },
+      }
+    },
+    "select": {
       "fan_setting": {
         "name": "Ventilateur pièce"
       },
       "combustion_setting": {
-        "name": "Niveau de combustion"
+        "name": "Niveau de combustion",
+        "state": {
+          "auto": "Auto"
+        }
       },
       "heating_setting": {
-        "name": "Niveau de chauffage"
-      }
-    },
-    "switch": {
-      "combustion_auto": {
-        "name": "Combustion auto"
-      },
-      "heating_auto": {
-        "name": "Chauffage auto"
+        "name": "Niveau de chauffage",
+        "state": {
+          "off": "Arrêt",
+          "auto": "Auto"
+        }
       }
     }
   }

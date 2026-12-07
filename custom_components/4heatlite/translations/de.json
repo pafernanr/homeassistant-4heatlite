@@ -197,23 +197,24 @@
       },
       "ducted_fan_2": {
         "name": "Kanalgebläse 2 Einstellung"
-      },
+      }
+    },
+    "select": {
       "fan_setting": {
         "name": "Raumlüfter"
       },
       "combustion_setting": {
-        "name": "Verbrennungsstufe"
+        "name": "Verbrennungsstufe",
+        "state": {
+          "auto": "Auto"
+        }
       },
       "heating_setting": {
-        "name": "Heizstufe"
-      }
-    },
-    "switch": {
-      "combustion_auto": {
-        "name": "Verbrennung Auto"
-      },
-      "heating_auto": {
-        "name": "Heizung Auto"
+        "name": "Heizstufe",
+        "state": {
+          "off": "Aus",
+          "auto": "Auto"
+        }
       }
     }
   }

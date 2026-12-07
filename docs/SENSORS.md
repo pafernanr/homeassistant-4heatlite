@@ -65,7 +65,7 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `120058` | Unknown | 12 | bytes 3-4, ×1 | reg_120058 |
 | `120059` | Unknown | 12 | bytes 3-4, ×1 | reg_120059 |
 | `0e016c` | Combustion setting. Range (min, max) from the record. Max = Auto, manual is min to max - 1. Writes; reads the setting, not the live output | 0e | bytes 3-4 | power |
-| `0e023f` | Heating setting. Range (min, max) from the record: min = OFF (0), max = Auto, manual is min+1 to max - 1. Writable | 0e | bytes 3-4 | heating_setting (Heating Level, Heating Auto) |
+| `0e023f` | Heating setting. Range (min, max) from the record: min = OFF (0), max = Auto, manual is min+1 to max - 1. Writable | 0e | bytes 3-4 | heating_setting (Heating Level select: Off, 1..P03, Auto) |
 | `0e0266` | Ducted fan 1. Range (min, max) from the record. Writable (number entity, disabled by default) | 0e | bytes 3-4 | ducted_fan_1 |
 | `0e027e` | Ducted fan 2. Range (min, max) from the record. Writable (number entity, disabled by default) | 0e | bytes 3-4 | ducted_fan_2 |
 | `0e0231` | Unknown | 0e | bytes 3-4 | reg_0e0231 |
@@ -180,14 +180,14 @@ The room fan setting of the panel is the register `0e/038c`, found on both Ferlu
 ```
 Values are two's complement (`fff9` = -7). Writing the whole record with the value replaced changed the panel (+5 → +2).
 
-The **Room Fan** number entity (-7..+7) is always created on `0e/038c`, with the range the record reports. It only appears when that register reads.
+The **Room Fan** select entity (-7..+7, one option per step) is always created on `0e/038c`, with the range the record reports. It only appears when that register reads.
 
 ### Combustion and heating settings
 
 - `0e/016c` (Combustion) and `0e/023f` (Heating): the UI max is P03 (`0e/0171`) plus 1 when Auto is supported, otherwise P03. Auto support comes from the product filemap (`gest_potenze`): `auto` "1" means Auto is the top value; `auto` "0" means it depends on `comando_auto`. The filemap is downloaded at setup into `config/4heatlite/2ways_<code>_<version>.json` and reused. Heating OFF = the register's min (0).
-- A04 (`0e/023c`): when 1, the heating Auto switch and Heating Level entity are not created (and are removed if they existed).
+- A04 (`0e/023c`): when 1, the Heating Level select is not created (and is removed if it existed).
 - Sliders stop at max - 1 and are unavailable while the value equals the max (Auto).
-- The **Auto** switch per setting: on writes the range max, off restores the last manual value.
+- The Combustion and Heating Level selects list the manual steps and Auto (Heating also has Off). Selecting a value sends one command, so 5 to 1 is a single write.
 - Verified: both registers write and read back; combustion and heating were restored to the original values after testing.
 - The **Combustion Level** sensor (`0c/0081`) is the live output. It follows `0e/016c` while the stove runs and reads 0 when off. It does not follow `0e/023f`. No live heating output is mapped yet.
 

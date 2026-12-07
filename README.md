@@ -9,7 +9,8 @@ Home Assistant custom integration for pellet stoves equipped with a **4HEAT Lite
 
 ## Known Limitations
 
-**Air stoves only** (for now): tested with an air stove. At setup you choose the stove type: Air, Hydro, or Air + Hydro. Only the registers of the chosen type are requested, because requesting an unsupported register can lock the module. Existing entries are Air. Hydro entities are not created yet. Hydro stoves are untested. They may use a different cloud backend and expose additional registers (boiler pressure, water temperature) that are not mapped. Using this integration on a hydro stove may have unexpected results. Continue only if you know what you are doing. The maintainers are not responsible for any damage.
+- **Air stoves only** (for now): At setup you choose the stove type: Air, Hydro, or Air + Hydro. Only the registers of the chosen type are requested.
+- **Hydro stoves WiP** Please help me to add [Hydro support](https://github.com/pafernanr/homeassistant-4heatlite/issues/13)
 
 ## Compatibility
 
@@ -136,7 +137,7 @@ Additional sensors (proxy store push, cloud_keepalive/local_only modes):
 
 - **Remote Room Temperature** / **Remote Room Temperature 2**: remote temperature probes (°C, shows unavailable when no probe connected)
 - **Airflow**: combustion airflow (raw value)
-- **Room Fan Power**: room fan setting (`0e/038c`), not the heating fan
+- **Room Fan**: room fan setting (`0e/038c`), not the heating fan. Select (-7..+7)
 - **Ducted Fan 1** / **Ducted Fan 2**: ducted fan speed levels (disabled by default)
 - **Cleaning Counter** / **Service Counter**: maintenance counters (diagnostic)
 
@@ -148,7 +149,7 @@ Sent via [TCP direct](#tcp-direct) — instant response, no polling delay.
 
 - **ON / OFF**: start or stop the stove
 - **Target temperature**: set room target (10-40°C, 0.1°C step)
-- **Combustion** and **Heating** (Level): number entities. The range (min, max) is read from the stove at setup. The top value is Auto, manual steps are below it; heating also has OFF at the minimum. An **Auto** switch per setting (on = Auto, off = last manual value)
+- **Combustion** and **Heating** (Level): select entities. The options are the manual steps (Heating also has Off) plus **Auto** when the filemap supports it. Heating is hidden when A04 (`0e/023c`) is 1.
 - **Room Fan**: number entity (-7..+7)
 - **Ducted Fan 1 Setting** / **Ducted Fan 2 Setting**: number entities for the ducted fans (`0e/0266`, `0e/027e`), range read from the stove. Disabled by default; enable them only if the stove has ducted fans
 

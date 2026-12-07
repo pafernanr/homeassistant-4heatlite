@@ -73,18 +73,20 @@ async def _async_resolve_host(hass: HomeAssistant, host: str) -> str:
     return host
 
 
-def _remove_hidden_entities(hass: HomeAssistant, entry: ConfigEntry, api) -> None:
-    """Drop registry entries for controls the stove does not support (or has hidden)."""
+def _remove_stale_entities(hass: HomeAssistant, entry: ConfigEntry, api) -> None:
+    """Drop registry entries left by the old switch and number controls, and the heating level when A04 hides it."""
     stove_name = entry.data[CONF_NAME]
-    hidden = []
-    if not api.combustion_auto:
-        hidden.append(("switch", f"{stove_name}_combustion_auto"))
-    if not api.heating_auto or api.automatic_heating:
-        hidden.append(("switch", f"{stove_name}_heating_auto"))
+    stale = [
+        ("switch", f"{stove_name}_combustion_auto"),
+        ("switch", f"{stove_name}_heating_auto"),
+        ("number", f"{stove_name}_combustion_setting"),
+        ("number", f"{stove_name}_heating_setting"),
+        ("number", f"{stove_name}_fan_setting"),
+    ]
     if api.automatic_heating:
-        hidden.append(("number", f"{stove_name}_heating_setting"))
+        stale.append(("select", f"{stove_name}_heating_setting"))
     registry = er.async_get(hass)
-    for domain, unique_id in hidden:
+    for domain, unique_id in stale:
         entity_id = registry.async_get_entity_id(domain, DOMAIN, unique_id)
         if entity_id:
             registry.async_remove(entity_id)
@@ -141,7 +143,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         automatic_heating = await hass.async_add_executor_job(api.query_automatic_heating)
         if steps is None or automatic_heating is None:
             raise ConfigEntryNotReady("Could not read the steps or heating mode from the stove")
-        _remove_hidden_entities(hass, entry, api)
+        _remove_stale_entities(hass, entry, api)
     if api.has_air:
         if CONF_POWER_MIN not in entry.data:
             power_range = await hass.async_add_executor_job(api.query_power_range)
@@ -209,7 +211,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         DATA_COORDINATOR: coordinator,
     }
 
-    platforms = list(PLATFORMS) + [Platform.NUMBER, Platform.SWITCH]
+    platforms = list(PLATFORMS) + [Platform.NUMBER, Platform.SELECT]
     entry_data[DATA_PLATFORMS] = platforms
 
     hass.data[DOMAIN][entry.entry_id] = entry_data
