@@ -70,7 +70,11 @@ POLL_GROUP_ENTITIES = {
     ),
     "heating_setting": (("select", "heating_setting", True),),
     "live_power": (("sensor", "power_level", True),),
+    "remote1_probe": (("sensor", "remote_room_temp", False),),
+    "remote2_probe": (("sensor", "remote_room_temp_2", False),),
 }
+# Groups every stove needs for Climate: always polled.
+CORE_POLL_GROUPS = {"thermostat", "zone_targets"}
 PROXY_STATE = "proxy_state"
 
 
@@ -96,6 +100,8 @@ def _remove_stale_entities(hass: HomeAssistant, entry: ConfigEntry, api) -> None
         ("number", f"{stove_name}_combustion_setting"),
         ("number", f"{stove_name}_heating_setting"),
         ("number", f"{stove_name}_fan_setting"),
+        ("climate", f"{stove_name}_climate_remote_1"),
+        ("climate", f"{stove_name}_climate_remote_2"),
     ]
     if api.automatic_heating:
         stale.append(("select", f"{stove_name}_heating_setting"))
@@ -113,7 +119,7 @@ def _wanted_poll_groups(hass: HomeAssistant, entry: ConfigEntry, api) -> set[str
     """
     registry = er.async_get(hass)
     stove_name = entry.data[CONF_NAME]
-    wanted: set[str] = set()
+    wanted: set[str] = set(CORE_POLL_GROUPS)
     for group, entities in POLL_GROUP_ENTITIES.items():
         for domain, suffix, default_enabled in entities:
             if group == "heating_setting" and api.automatic_heating:

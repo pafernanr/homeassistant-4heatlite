@@ -157,7 +157,7 @@
         "name": "Exhaust Temperature"
       },
       "room_temperature": {
-        "name": "Room Temperature"
+        "name": "Temperature Integrated"
       },
       "target_temperature": {
         "name": "Target Temperature"
@@ -166,10 +166,10 @@
         "name": "Combustion Level"
       },
       "remote_room_temp": {
-        "name": "Remote Room Temperature"
+        "name": "Temperature Remote 1"
       },
       "remote_room_temp_2": {
-        "name": "Remote Room Temperature 2"
+        "name": "Temperature Remote 2"
       },
       "airflow": {
         "name": "Airflow"
@@ -199,6 +199,15 @@
       }
     },
     "select": {
+      "thermostat": {
+        "name": "Thermostat in use",
+        "state": {
+          "off": "Off",
+          "integrated": "Integrated",
+          "remote1": "Remote 1",
+          "remote2": "Remote 2"
+        }
+      },
       "fan_setting": {
         "name": "Room Fan"
       },

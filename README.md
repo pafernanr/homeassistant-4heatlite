@@ -127,7 +127,7 @@ Core sensors (TCP polling, all modes):
 - **State**: operating state (OFF, Ignition, Run, Modulation, Extinguishing, etc.)
 - **Error**: active error description (None, Failed Ignition, Exhaust over Temperature, etc.)
 - **Exhaust temperature**: exhaust gas temperature in °C
-- **Room temperature**: room temperature in °C (0.1° precision)
+- **Temperature Integrated**: room temperature in °C (0.1° precision)
 - **Target temperature**: configured target room temperature in °C
 - **Combustion Level**: running combustion level, on the stove's own scale
 - **Running**: binary sensor, ON when stove is in any active state
@@ -135,7 +135,8 @@ Core sensors (TCP polling, all modes):
 
 Additional sensors (proxy store push, cloud_keepalive/local_only modes):
 
-- **Remote Room Temperature** / **Remote Room Temperature 2**: remote temperature probes (°C, shows unavailable when no probe connected)
+- **Temperature Remote 1** / **Temperature Remote 2**: remote temperature probes (°C, disabled by default, shows unavailable when no probe connected)
+- **Thermostat in use** (select, disabled by default): active thermostat `0e/02a2` (Off, Integrated, Remote 1, Remote 2). The climate entity follows it: target and current temperature come from the selected thermostat
 - **Airflow**: combustion airflow (raw value)
 - **Room Fan**: room fan setting (`0e/038c`), not the heating fan. Select (-7..+7)
 - **Ducted Fan 1** / **Ducted Fan 2**: ducted fan speed levels (disabled by default)

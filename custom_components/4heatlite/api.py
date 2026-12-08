@@ -48,6 +48,9 @@ from .const_air import (
     REGISTER_MODULE_INFO,
     REGISTER_POWER,
     REGISTER_STEPS,
+    REGISTER_THERMOSTAT,
+    REMOTE_PROBE_KEYS,
+    REMOTE_ZONE_REGISTERS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -340,6 +343,31 @@ class FourHeatLiteApi:
         value, _, _ = self._decode_register(hexdata)
         return value
 
+    def query_thermostat(self) -> dict | None:
+        """Thermostat in use (0e/02a2): 0 off, 1 local, 2 remote1, 3 remote2."""
+        value = self._query_value(REGISTER_THERMOSTAT)
+        if value is None:
+            return None
+        return {"thermostat": value}
+
+    def query_zone_targets(self) -> dict | None:
+        """Remote set points (12/0058, 12/0059), read only, in °C."""
+        result = {}
+        for zone, (set_point_reg, _) in REMOTE_ZONE_REGISTERS.items():
+            raw = self._query_value(set_point_reg)
+            if raw is None:
+                return None
+            result[f"{zone}_target"] = raw / self.temp_divisor
+        return result
+
+    def query_remote_probe(self, zone: str) -> dict | None:
+        """Remote probe temperature (12/ffe0 or 12/ffe8), in °C, read only."""
+        _, probe_reg = REMOTE_ZONE_REGISTERS[zone]
+        raw = self._query_value(probe_reg)
+        if raw is None:
+            return None
+        return {REMOTE_PROBE_KEYS[zone]: raw / self.temp_divisor}
+
     def query_steps(self) -> int | None:
         """Manual combustion steps (P03, 0e/0171). Used for both combustion and heating."""
         steps = self._query_value(REGISTER_STEPS)
@@ -468,6 +496,14 @@ class FourHeatLiteApi:
         low, high = self.fan_ranges[key]
         value = max(low, min(high, value))
         return self._whole_record(FAN_REGISTERS[key], value)
+
+    def build_thermostat_command(self, value: int) -> list | None:
+        """Write the thermostat in use (0e/02a2): 0 off, 1 integrated, 2 remote 1, 3 remote 2.
+
+        None until the register has been read.
+        """
+        value = max(0, min(3, value))
+        return self._whole_record(REGISTER_THERMOSTAT, value)
 
     def build_heating_setting_command(self, value: int) -> list | None:
         """Write the heating setting (0e/023f): the whole record, value replaced.

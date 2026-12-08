@@ -6,7 +6,7 @@ from pathlib import Path
 
 import aiohttp
 
-from .const import AZURE_HTTPS_BASE, DOMAIN
+from .const import AZURE_HTTPS_BASE, APP_USER_AGENT, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,7 +60,9 @@ async def async_load_filemap(hass, product_code: str, product_version: str) -> d
     url = f"{AZURE_HTTPS_BASE}/api/DeviceTypes/LastVersion"
     params = {"id": f"{COMM}|{product_code}|{product_version}"}
     try:
-        async with aiohttp.ClientSession(timeout=DOWNLOAD_TIMEOUT) as session:
+        async with aiohttp.ClientSession(
+            timeout=DOWNLOAD_TIMEOUT, headers={"User-Agent": APP_USER_AGENT}
+        ) as session:
             async with session.get(url, params=params) as resp:
                 resp.raise_for_status()
                 data = await resp.json(content_type=None)

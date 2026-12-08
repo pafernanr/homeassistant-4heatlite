@@ -21,6 +21,7 @@ from .const import (
     STATE_KEYS,
     UNKNOWN_KEY,
 )
+from .const_air import THERMOSTAT_TARGET_KEYS
 from .coordinator import FourHeatLiteCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -165,7 +166,10 @@ class TargetTemperatureSensor(FourHeatLiteEntity, SensorEntity):
     def native_value(self):
         if self.coordinator.data is None:
             return None
-        return self.coordinator.data.get("target_temp")
+        key = THERMOSTAT_TARGET_KEYS.get(self.coordinator.data.get("thermostat"))
+        if key is None:
+            return None
+        return self.coordinator.data.get(key)
 
 
 class PowerLevelSensor(FourHeatLiteEntity, SensorEntity):
@@ -191,6 +195,7 @@ REGISTER_SENSOR_DEFS = [
         "state_class": SensorStateClass.MEASUREMENT,
         "precision": 1,
         "zero_means_absent": True,
+        "enabled_default": False,
     },
     {
         "key": "remote_room_temp_2",
@@ -199,6 +204,7 @@ REGISTER_SENSOR_DEFS = [
         "state_class": SensorStateClass.MEASUREMENT,
         "precision": 1,
         "zero_means_absent": True,
+        "enabled_default": False,
     },
     {
         "key": "airflow",

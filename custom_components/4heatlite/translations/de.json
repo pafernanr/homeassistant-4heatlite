@@ -158,7 +158,7 @@
         "name": "Abgastemperatur"
       },
       "room_temperature": {
-        "name": "Raumtemperatur"
+        "name": "Temperatur integriert"
       },
       "target_temperature": {
         "name": "Solltemperatur"
@@ -167,10 +167,10 @@
         "name": "Verbrennungsstufe"
       },
       "remote_room_temp": {
-        "name": "Raumtemperatur Fernfühler"
+        "name": "Temperatur Fern 1"
       },
       "remote_room_temp_2": {
-        "name": "Raumtemperatur Fernfühler 2"
+        "name": "Temperatur Fern 2"
       },
       "airflow": {
         "name": "Luftdurchsatz"
@@ -200,6 +200,15 @@
       }
     },
     "select": {
+      "thermostat": {
+        "name": "Verwendeter Thermostat",
+        "state": {
+          "off": "Aus",
+          "integrated": "Integriert",
+          "remote1": "Fern 1",
+          "remote2": "Fern 2"
+        }
+      },
       "fan_setting": {
         "name": "Raumlüfter"
       },

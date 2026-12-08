@@ -56,10 +56,10 @@ TP03 Ventilador Calefaccion,F06,Velocidad Potencia 6,0,230,V,,false,95,Heating f
 TP03 Ventilador Calefaccion,P06,Gestion Potencia Calefaccion: 1=igual combustion 2=proporcional humos 3=proporcional ambiente local,1,3,nr,,false,1,1 = same as combustion; 2 uses D04 and Th05; 3 uses D05 or D13
 TP03 Ventilador Calefaccion,P17,Valor del intervalo de correccion de la velocidad del Ventilador,1,20,%,,false,5,Step size for heating fan correction
 TP03 Ventilador Calefaccion,P64,Porcentaje de disminucion de velocidad Ventilador Calefaccion con Soft Mode,0,100,%,0e0328,true,,Soft Mode reduction for heating fan. If not equal to zero then 'Soft Mode' menu is visible
-TP03 Ventilador Calefaccion,P95,Potencia Calefaccion minima configurable,0,1,nr,,false,40,Min configurable heating power
+TP03 Ventilador Calefaccion,P95,Potencia Calefaccion minima configurable,0,1,nr,,false,39,Min configurable heating power
 TP03 Ventilador Calefaccion,A04,Modalidad calefaccion: 0=manual/automatica 1=solo automatica,0,1,nr,0e023c,true,,1 = heating power is automatic only; heating power menu hidden. Confirmed on panel
-TP03 Ventilador Calefaccion,A68,Gestion de la calibracion del Ventilador: 0=desactivada 1=activada,0,1,nr,,false,40,1 shows heating fan calibration menu
-TP03 Ventilador Calefaccion,A95,Metodo de regulacion de velocidad Ventilador Calefaccion: 0=parcializacion de fase 1=trenes de onda,0,1,nr,,false,40,1 = wave trains; can reduce noise on some fans
+TP03 Ventilador Calefaccion,A68,Gestion de la calibracion del Ventilador: 0=desactivada 1=activada,0,1,nr,,false,39,1 shows heating fan calibration menu
+TP03 Ventilador Calefaccion,A95,Metodo de regulacion de velocidad Ventilador Calefaccion: 0=parcializacion de fase 1=trenes de onda,0,1,nr,,false,39,1 = wave trains; can reduce noise on some fans
 TP03 Ventilador Calefaccion,Th05,Activacion Ventilador Calefaccion (humos),5,900,C,,false,1,Flue temperature at which heating fan starts
 TP03 Ventilador Calefaccion,D04,Delta variacion temperatura humos regulacion automatica Ventilador Calefaccion (P06=2),1,120,C,,false,3,Flue temperature delta for automatic heating power (P06=2)
 TP03 Ventilador Calefaccion,T69,Retraso activacion maxima velocidad Ventilador Calefaccion si humos > Th07,0,900,s,,false,89,Delay before heating fan goes to max speed when flue > Th07
@@ -144,24 +144,24 @@ TP05 Temporizador,T207,Duracion de la Limpieza Periodica para la potencia 5 (A62
 TP05 Temporizador,T208,Duracion de la Limpieza Periodica para la potencia 6 (A62=1),0,900,s,,false,89,Periodic cleaning duration at power 6 (A62=1)
 TP05 Temporizador,T211,Duracion Periodica para la potencia de Modulacion (A62=1),0,900,s,,false,89,Periodic cleaning duration in Modulation (A62=1)
 TP08 Ajustes,A01,Gestion una vez alcanzado el Termostato Ambiente: 0=Extincion 1=Modulacion 2=Modulacion y Standby,0,2,nr,,false,5,Action when room thermostat is reached; 2 also needs D23/D27 and T43
-TP08 Ajustes,A10,Orden de encendido desde Extincion: 0=lleva a Recuperacion Ignicion 1=lleva a Chequeo,0,1,nr,,false,40,Ignition command from Extinction: 0 = Recovery Ignition; 1 = Chequeo
-TP08 Ajustes,A19,Gestion Sonda o Termostato Ambiente Local: 0=termostato 1=sonda,0,1,nr,,false,40,0 = room thermostat; 1 = room probe (shows tA and enables Th53)
-TP08 Ajustes,A26,Gestion salida del modo Standby: 0=inmediata 1=tras T13 y humos<Th28,0,1,nr,,false,40,Standby exit timing: 0 = immediate; 1 = after T13 and flue below Th28
-TP08 Ajustes,A28,Gestion del Freno del Sin fin: 0=desactivado 1=activado,0,1,nr,,false,40,Auger brake on or off
+TP08 Ajustes,A10,Orden de encendido desde Extincion: 0=lleva a Recuperacion Ignicion 1=lleva a Chequeo,0,1,nr,,false,39,Ignition command from Extinction: 0 = Recovery Ignition; 1 = Chequeo
+TP08 Ajustes,A19,Gestion Sonda o Termostato Ambiente Local: 0=termostato 1=sonda,0,1,nr,,false,39,0 = room thermostat; 1 = room probe (shows tA and enables Th53)
+TP08 Ajustes,A26,Gestion salida del modo Standby: 0=inmediata 1=tras T13 y humos<Th28,0,1,nr,,false,39,Standby exit timing: 0 = immediate; 1 = after T13 and flue below Th28
+TP08 Ajustes,A28,Gestion del Freno del Sin fin: 0=desactivado 1=activado,0,1,nr,,false,39,Auger brake on or off
 TP08 Ajustes,A40,Gestion funcion Extincion Automatica,0,2,nr,,false,5,Automatic extinction; 2 uses T118 and ignores thermostats
-TP08 Ajustes,A47,Presencia menu Standby en Menu usuario,0,1,nr,,false,40,1 shows Standby menu (also needs A01>0)
-TP08 Ajustes,A48,Gestion tecla P3/K5 para carga manual de pellets: 0=habilitado 1=deshabilitado,0,1,nr,,false,40,1 disables manual pellet load key
-TP08 Ajustes,A53,Gestion falta de corriente en la red: 0=Bloqueo Er15 1=Recuperacion Ignicion,0,1,nr,,false,40,Power cut behaviour: 0 = Er15 lockout after T89; 1 = Recovery Ignition after T89
-TP08 Ajustes,A61,Gestion Limpieza Periodica: 0=solo Normal 1=tambien Modulacion,0,1,nr,,false,40,1 also runs periodic cleaning in Modulation
-TP08 Ajustes,A62,Activacion gestion Limpieza Periodica con parametros por receta,0,1,nr,,false,40,1 uses per-recipe cleaning parameters (T201-T211 P192 P193)
-TP08 Ajustes,A64,Gestion calibracion de Ventilador y Sin fin: 0=desactivada 1=activada,0,1,nr,,false,40,1 shows auger and fan calibration menus
-TP08 Ajustes,A99,Habilitacion paso de ignicion de la Resistencia de Encendido (solo Triac),0,1,nr,,false,40,Igniter power step for 20 s; set 1 only when output is Triac
+TP08 Ajustes,A47,Presencia menu Standby en Menu usuario,0,1,nr,,false,39,1 shows Standby menu (also needs A01>0)
+TP08 Ajustes,A48,Gestion tecla P3/K5 para carga manual de pellets: 0=habilitado 1=deshabilitado,0,1,nr,,false,39,1 disables manual pellet load key
+TP08 Ajustes,A53,Gestion falta de corriente en la red: 0=Bloqueo Er15 1=Recuperacion Ignicion,0,1,nr,,false,39,Power cut behaviour: 0 = Er15 lockout after T89; 1 = Recovery Ignition after T89
+TP08 Ajustes,A61,Gestion Limpieza Periodica: 0=solo Normal 1=tambien Modulacion,0,1,nr,,false,39,1 also runs periodic cleaning in Modulation
+TP08 Ajustes,A62,Activacion gestion Limpieza Periodica con parametros por receta,0,1,nr,,false,39,1 uses per-recipe cleaning parameters (T201-T211 P192 P193)
+TP08 Ajustes,A64,Gestion calibracion de Ventilador y Sin fin: 0=desactivada 1=activada,0,1,nr,,false,39,1 shows auger and fan calibration menus
+TP08 Ajustes,A99,Habilitacion paso de ignicion de la Resistencia de Encendido (solo Triac),0,1,nr,,false,39,Igniter power step for 20 s; set 1 only when output is Triac
 TP08 Ajustes,P02,Numero maximo de intentos de Ignicion,1,5,nr,0e0170,false,,Max ignition attempts. Register inferred from P03 offset and range 1-5; not confirmed on panel
 TP08 Ajustes,P03,Numero de las potencias de combustion de trabajo,1,6,nr,0e0171,true,,Number of manual combustion power levels. Confirmed on panel. Auto slot is in 0e016c = P03+1
 TP08 Ajustes,P04,Numero de las recetas visibles por el usuario,1,4,nr,0e0172,false,,Number of recipes visible to user. Register inferred from P03 offset and range 1-4; not confirmed on panel
 TP08 Ajustes,P08,Receta de combustion en uso,1,4,nr,0e0169,true,,Active recipe; max is P04 when P04 is not 1. Confirmed on panel
 TP08 Ajustes,P09,Configuracion del sensor de Nivel Pellets: 0=N.C. 1=N.O. 2=N.C. sin Bloqueo 3=N.O. sin Bloqueo,0,3,nr,0e017a,true,,Pellet level sensor logic; 2 and 3 show Refill message without extinction. Confirmed on panel
-TP08 Ajustes,P12,Funcion Refill con error por nivel de pellets por debajo del 10%,0,1,nr,,false,40,1 enables Er18 lockout when pellet level below 10%
+TP08 Ajustes,P12,Funcion Refill con error por nivel de pellets por debajo del 10%,0,1,nr,,false,39,1 enables Er18 lockout when pellet level below 10%
 TP08 Ajustes,P44,Configuracion de la Salida V2,0,32,nr,,false,,Function of V2 output (see section 2.3)
 TP08 Ajustes,P47,Configuracion Salida A2,0,32,nr,,false,,Function of A2 output (see section 2.3)
 TP08 Ajustes,P49,Ciclos de limpieza del Motor de Limpieza en marcha,0,100,nr,,false,91,Cleaning cycles in Normal; 0 = off
@@ -173,9 +173,9 @@ TP08 Ajustes,P75,Configuracion Entrada IN3,0,28,nr,,false,,Function of IN3 input
 TP08 Ajustes,P77,Configuracion Entrada IN2,0,28,nr,,false,,Function of IN2 input (section 6.5)
 TP08 Ajustes,P78,Configuracion Entrada IN6,0,28,nr,,false,,Function of IN6 input (section 6.5)
 TP08 Ajustes,P82,Configuracion Entrada IN7,0,28,nr,,false,,Function of IN7 input (section 6.5)
-TP08 Ajustes,P86,Gestion Mantenimiento 1 Sistema: 0=sin Bloqueo 1=Bloqueo tras T66,0,1,nr,,false,40,1 locks out when T66 hours reached
-TP08 Ajustes,P114,Habilitacion de la funcion de cierre del presostato,0,1,nr,,false,40,1 enables pressure-switch close attempt (fan at P30 for 5 s every 20 s)
-TP08 Ajustes,P115,Ventilador de combustion a V09 en Bloqueo con errores Er01 Er02 Er03 Er44,0,1,nr,,false,40,1 runs combustion fan at V09 during lockout for Er01 Er02 Er03 Er44
+TP08 Ajustes,P86,Gestion Mantenimiento 1 Sistema: 0=sin Bloqueo 1=Bloqueo tras T66,0,1,nr,,false,39,1 locks out when T66 hours reached
+TP08 Ajustes,P114,Habilitacion de la funcion de cierre del presostato,0,1,nr,,false,39,1 enables pressure-switch close attempt (fan at P30 for 5 s every 20 s)
+TP08 Ajustes,P115,Ventilador de combustion a V09 en Bloqueo con errores Er01 Er02 Er03 Er44,0,1,nr,,false,39,1 runs combustion fan at V09 during lockout for Er01 Er02 Er03 Er44
 TP11 Contadores,Co03,Horas en modo Normal (horas de calor),,,horas,,false,,Read-only counter; hours in Normal; Modulation and Safety
 TP11 Contadores,Co04,Numero de igniciones,,,nr,,false,,Ignition attempts counter
 TP11 Contadores,Co05,Numero de igniciones no conseguidas,,,nr,,false,,Failed ignitions counter
@@ -197,10 +197,10 @@ TP14 Ventilador Canalizacion,P65,Porcentaje de disminucion de velocidad Ventilad
 TP14 Ventilador Canalizacion,Th10,Termostato de activacion del Ventilador de Canalizacion (humos),5,900,C,,false,1,Flue temperature at which ducted fan starts
 TP14 Ventilador Canalizacion,D24,Delta variacion temperatura humos regulacion automatica Ventilador Canalizacion (P07=2),1,120,C,,false,3,Flue temperature delta for automatic ducted fan power (P07=2)
 TP16 Regulador Aire Primario - Ajustes,A24,Gestion del regulador: 0=desactivado 1=Ventilador 2=Ventilador+Sin fin 3=Sin fin 4=Sin fin+Ventilador,0,4,nr,,false,4,Air flow regulator mode; 0 disables regulator
-TP16 Regulador Aire Primario - Ajustes,A25,Gestion de error de la regulacion: 0=nada 1=reinicia 2=desactiva 3=Bloqueo Er17,0,3,nr,,false,1,Action on regulation failure; 2 shows Er17 and disables regulator; 3 locks out. Register unknown
-TP16 Regulador Aire Primario - Ajustes,A31,Gestion de la regulacion no conseguida: 0=vuelve a primera salida 1=mantiene ultima salida,0,1,nr,,false,40,Output priority with two regulated outputs
-TP16 Regulador Aire Primario - Ajustes,A33,Gestion del Sin fin con flujo inferior a FL19: 0=parado 1=a P27,0,1,nr,,false,40,Auger when flow below FL19: 0 = off; 1 = at P27
-TP16 Regulador Aire Primario - Ajustes,A34,Carga al encenderse los valores de Sin fin y Ventilador configurados por el constructor,0,1,nr,,false,40,1 reloads builder values for auger and fan at ignition
+TP16 Regulador Aire Primario - Ajustes,A25,Gestion de error de la regulacion: 0=nada 1=reinicia 2=desactiva 3=Bloqueo Er17,0,3,nr,,false,,Action on regulation failure; 2 shows Er17 and disables regulator; 3 locks out. Register unknown
+TP16 Regulador Aire Primario - Ajustes,A31,Gestion de la regulacion no conseguida: 0=vuelve a primera salida 1=mantiene ultima salida,0,1,nr,,false,39,Output priority with two regulated outputs
+TP16 Regulador Aire Primario - Ajustes,A33,Gestion del Sin fin con flujo inferior a FL19: 0=parado 1=a P27,0,1,nr,,false,39,Auger when flow below FL19: 0 = off; 1 = at P27
+TP16 Regulador Aire Primario - Ajustes,A34,Carga al encenderse los valores de Sin fin y Ventilador configurados por el constructor,0,1,nr,,false,39,1 reloads builder values for auger and fan at ignition
 TP16 Regulador Aire Primario - Ajustes,T19,Tiempo de estabilizacion de la regulacion en la primera salida,5,900,s,,false,1,Settle time between regulation steps on first output
 TP16 Regulador Aire Primario - Ajustes,T20,Tiempo de estabilizacion de la regulacion en la segunda salida,10,900,s,,false,2,Settle time between regulation steps on second output; also wait before failure action
 TP16 Regulador Aire Primario - Ajustes,T80,Tiempo de espera para realizar la primera regulacion,0,900,s,,false,89,Wait before first regulation after ignition or after cleaning
@@ -231,3 +231,11 @@ TP16 Regulador Aire Primario - Delta,FL57,Delta de variacion del Flujo de Aire p
 TP16 Regulador Aire Primario - Delta,FL60,Delta de variacion del Flujo de Aire para la Modulacion,0,100,%,,false,91,Allowed air flow deviation in Modulation
 Soft Mode (seccion 6.16),P63,Porcentaje de disminucion Ventilador de Combustion 2 (si presente),0,100,%,0e0327,true,,Soft Mode reduction for combustion fan 2 (if fitted). If not equal to zero then 'Soft Mode' menu is visible
 Soft Mode (no en manual),P66,Porcentaje de disminucion Ventilador Canalizacion 2 (no en manual; min/max del record),0,100,%,0e032a,true,,Not in the NG01 manual; soft mode reduction for ducted fan 2. If not equal to zero then 'Soft Mode' menu is visible
+Termostato en uso (no en manual),TH-SEL,Termostato en uso: 0=off 1=local 2=remote1 3=remote2,0,3,nr,0e02a2,true,,Selector of the active thermostat. Written by the Thermostat in use select; 0 disables target selection on the panel
+Termostato en uso (no en manual),TH-INT,Consigna termostato local (integrado),100,400,0.1 C,12005a,true,,Local set point. 230 = 23.0 C. Climate target when selector = 1
+Termostato en uso (no en manual),TH-REM1,Consigna termostato remoto 1,100,400,0.1 C,120058,true,,Remote 1 set point. 240 = 24.0 C (H24 schedule). Climate target when selector = 2. Read only
+Termostato en uso (no en manual),TH-REM2,Consigna termostato remoto 2,100,400,0.1 C,120059,false,,Remote 2 set point. Reads 0 when not configured. Climate target when selector = 3. Read only; frame not confirmed on panel
+Termostato en uso (no en manual),TH-PRB1,Sonda ambiente remota 1,0,0,0.1 C,12ffe0,false,,Remote probe 1 temperature (212 = 21.2 C in readout). Read only. 0 = no probe. Not yet confirmed against the panel
+Termostato en uso (no en manual),TH-PRB0,Sonda ambiente integrada,,,0.1 C,12fff7,false,,Integrated room probe. Same value as 0310 bytes 10-11 (Temperature Integrated sensor). Min/max not yet read
+Termostato en uso (no en manual),TH-PRB2,Sonda ambiente remota 2,0,0,0.1 C,12ffe8,false,,Remote probe 2 temperature. 0 = no probe connected. Read only. Not yet confirmed against the panel
+Selector direccion aire (menu Selector),SEL-AIR,Direccion del flujo de aire: 0=Local 1=Remote 2=Local-Remote,0,2,nr,0e0231,true,,Airflow direction selector (SEL in NG01 6.4.3). Min/max from the record: Lasian shows 0-1 (no Local-Remote); probably because it has no ducted fan (VC1). Confirm by reading after a ducted fan is configured

@@ -30,6 +30,7 @@ async def async_setup_entry(
     entities = [
         CombustionLevelSelect(coordinator, entry.data[CONF_NAME]),
         RoomFanSelect(coordinator, entry.data[CONF_NAME]),
+        ThermostatSelect(coordinator, entry.data[CONF_NAME]),
     ]
     if not api.automatic_heating:
         entities.append(HeatingLevelSelect(coordinator, entry.data[CONF_NAME]))
@@ -180,3 +181,38 @@ class HeatingLevelSelect(LevelSelect):
     _unique_suffix = "heating_setting"
     _attr_translation_key = "heating_setting"
     _manual_low = 0
+
+
+THERMOSTAT_OPTIONS = {0: "off", 1: "integrated", 2: "remote1", 3: "remote2"}
+
+
+class ThermostatSelect(FourHeatLiteEntity, SelectEntity):
+    """The thermostat in use (0e/02a2): off, integrated, remote 1 or remote 2.
+
+    Disabled by default. Climate follows this selector.
+    """
+
+    _attr_icon = "mdi:thermostat"
+    _attr_translation_key = "thermostat"
+    _attr_entity_registry_enabled_default = False
+    _attr_options = list(THERMOSTAT_OPTIONS.values())
+
+    def __init__(self, coordinator, stove_name):
+        super().__init__(coordinator, stove_name)
+        self._attr_unique_id = f"{stove_name}_thermostat"
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.current_option is not None
+
+    @property
+    def current_option(self) -> str | None:
+        if self.coordinator.data is None:
+            return None
+        value = self.coordinator.data.get("thermostat")
+        return THERMOSTAT_OPTIONS.get(value)
+
+    async def async_select_option(self, option: str) -> None:
+        value = next(v for v, name in THERMOSTAT_OPTIONS.items() if name == option)
+        cmd = self.coordinator.api.build_thermostat_command(value)
+        await _send_option(self, cmd, option)

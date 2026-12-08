@@ -95,10 +95,14 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
         self._failed_polls = 0
         if self.api.has_air:
             for group, query in (
+                ("thermostat", self.api.query_thermostat),
+                ("zone_targets", self.api.query_zone_targets),
                 ("fans", self.api.query_fans),
                 ("fan_setting", self.api.query_fan_setting),
                 ("heating_setting", self.api.query_heating_setting),
                 ("live_power", self.api.query_live_power),
+                ("remote1_probe", lambda: self.api.query_remote_probe("remote1")),
+                ("remote2_probe", lambda: self.api.query_remote_probe("remote2")),
             ):
                 if self.wanted_groups is not None and group not in self.wanted_groups:
                     continue

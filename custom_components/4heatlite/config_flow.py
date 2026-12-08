@@ -20,6 +20,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    APP_USER_AGENT,
     CONF_DEVICE_ID,
     CONF_DEVICE_KEY,
     CONF_HEATING_MAX,
@@ -257,6 +258,7 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         "username": email,
                         "password": password,
                     },
+                    headers={"User-Agent": APP_USER_AGENT},
                 ) as resp:
                     if resp.status != 200:
                         _LOGGER.warning("4HEAT auth failed: HTTP %s", resp.status)
@@ -276,7 +278,10 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 async with session.get(
                     AZURE_DETAILS_URL,
                     params={"id": device_id},
-                    headers={"Authorization": f"Bearer {self._token}"},
+                    headers={
+                        "Authorization": f"Bearer {self._token}",
+                        "User-Agent": APP_USER_AGENT,
+                    },
                 ) as resp:
                     if resp.status != 200:
                         _LOGGER.warning(

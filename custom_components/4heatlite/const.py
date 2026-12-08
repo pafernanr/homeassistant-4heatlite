@@ -100,6 +100,10 @@ PROXY_MODE_LOCAL = "local_only"
 PROXY_MODE_KEEPALIVE = "cloud_keepalive"
 
 AZURE_HTTPS_BASE = "https://wifi4heat.azurewebsites.net"
+# User-Agent of the 4HEAT module (requests it makes: register, store, commands, cron).
+MODULE_USER_AGENT = "esp-idf/1.0 esp32"
+# User-Agent of the Lasian mobile app (cordova-plugin-http on okhttp 3.10.0, no override in the APK).
+APP_USER_AGENT = "okhttp/3.10.0"
 CONF_PROXY_LOG_LEVEL = "proxy_log_level"
 CONF_PROXY_DEBUG = "proxy_debug"  # v0.9.92 migration only
 LOG_LEVEL_WARNING = "warning"

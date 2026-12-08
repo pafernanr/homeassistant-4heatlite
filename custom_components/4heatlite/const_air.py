@@ -16,6 +16,17 @@ DEFAULT_FAN_REGISTER = "0e038c"
 
 REGISTER_POWER = "0e016c"
 REGISTER_HEATING = "0e023f"
+# Thermostat in use (0e/02a2): 0 off, 1 local, 2 remote1, 3 remote2.
+REGISTER_THERMOSTAT = "0e02a2"
+# Remote zones: set point register and probe register, read only.
+REMOTE_ZONE_REGISTERS = {
+    "remote1": ("120058", "12ffe0"),
+    "remote2": ("120059", "12ffe8"),
+}
+# Data key of the set point of each thermostat in use (selector value); off (0) has none.
+THERMOSTAT_TARGET_KEYS = {1: "target_temp", 2: "remote1_target", 3: "remote2_target"}
+# Data key of each remote probe, shared with the Remote Room Temperature sensors.
+REMOTE_PROBE_KEYS = {"remote1": "remote_room_temp", "remote2": "remote_room_temp_2"}
 # P03: manual combustion steps. The Auto slot is one above it.
 REGISTER_STEPS = "0e0171"
 # A04: 1 = heating is automatic only (the heating menu is hidden on the panel).

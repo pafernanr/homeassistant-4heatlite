@@ -7,8 +7,8 @@
 | State | Stove operating state (OFF, Check Up, Ignition, Stabilization, Run, Modulation, Extinguishing, etc.) | TCP poll (0310 byte 5) |
 | Error | Active error description (None, Failed Ignition, Exhaust over Temperature, etc.) | TCP poll (0310 byte 1) |
 | Exhaust Temperature | Exhaust gas temperature in °C | TCP poll (0310 byte 4) |
-| Room Temperature | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
-| Target Temperature | Configured target room temperature in °C | TCP poll (12/005a register) |
+| Temperature Integrated | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
+| Target Temperature | Set point of the thermostat in use in °C (local `12/005a`, remote1 `12/0058`, remote2 `12/0059`). Unavailable when off | TCP poll (selector `0e/02a2`) |
 | Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux) | TCP poll (0c/81 register) |
 
 ## Binary Sensor Entities
@@ -22,9 +22,15 @@
 
 A climate entity is always created for display (current/target temperature, stove state). Write commands (temperature, ON/OFF, power) require the [cloud API proxy](PROXY_MODES.md) — without it, changes are logged but not sent.
 
+The climate follows the thermostat in use, read from the selector `0e/02a2` (0 off, 1 local, 2 remote1, 3 remote2). The **Thermostat in use** select (disabled by default) writes this selector.
+- **1 local**: target `12/005a`, current temperature from the room probe. Target can be set.
+- **2 remote1**: target `12/0058`, current temperature from `12/ffe0`. Read only.
+- **3 remote2**: target `12/0059`, current temperature from `12/ffe8`. Read only.
+- **0 off**: no target is shown, as on the panel. Current temperature from the room probe.
+
 When the proxy is enabled:
 - **HVAC modes**: OFF / HEAT (sends ON/OFF command to the module)
-- **Target temperature**: 10-40°C, 0.1°C step
+- **Target temperature**: 10-40°C, 0.1°C step. Written only with selector 1
 - **Preset modes**: Power levels from the combustion range read at setup (1 to the stove's max)
 - **HVAC action**: OFF, Preheating (ignition), Heating (run/modulation), Idle (extinguishing/standby)
 
@@ -36,8 +42,8 @@ Additional sensors parsed from the module's `POST /api/devices/store` Values arr
 
 | Entity | Data key | Register | Source (filemap) | Notes |
 |--------|----------|----------|-----------------|-------|
-| Remote Room Temperature | `remote_room_temp` | 12/ffe0 | Temp ambiente remota | Shows unavailable when 0 (no probe) |
-| Remote Room Temperature 2 | `remote_room_temp_2` | 12/ffe8 | Temp ambiente remota 2 | Shows unavailable when 0 (no probe) |
+| Temperature Remote 1 | `remote_room_temp` | 12/ffe0 | Temp ambiente remota | Disabled by default. Read only while enabled. Shows unavailable when 0 (no probe) |
+| Temperature Remote 2 | `remote_room_temp_2` | 12/ffe8 | Temp ambiente remota 2 | Disabled by default. Read only while enabled. Shows unavailable when 0 (no probe) |
 | Airflow | `airflow` | 12/ffed | Flusso aria | Raw value (unit TBD) |
 | Room Fan Power | `heating_fan_power` | Fan setting `0e/038c` (-7..+7) | Potencia ventilador sala | Disabled by default |
 | Ducted Fan 1 | `ducted_fan_1` | 0e/0266 | Potencia canalizada 1 | Disabled by default |

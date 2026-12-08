@@ -158,7 +158,7 @@
         "name": "Température des fumées"
       },
       "room_temperature": {
-        "name": "Température ambiante"
+        "name": "Température intégrée"
       },
       "target_temperature": {
         "name": "Température de consigne"
@@ -167,10 +167,10 @@
         "name": "Niveau de combustion"
       },
       "remote_room_temp": {
-        "name": "Température ambiante distante"
+        "name": "Température distante 1"
       },
       "remote_room_temp_2": {
-        "name": "Température ambiante distante 2"
+        "name": "Température distante 2"
       },
       "airflow": {
         "name": "Débit d'air"
@@ -200,6 +200,15 @@
       }
     },
     "select": {
+      "thermostat": {
+        "name": "Thermostat utilisé",
+        "state": {
+          "off": "Arrêt",
+          "integrated": "Intégré",
+          "remote1": "Distant 1",
+          "remote2": "Distant 2"
+        }
+      },
       "fan_setting": {
         "name": "Ventilateur pièce"
       },

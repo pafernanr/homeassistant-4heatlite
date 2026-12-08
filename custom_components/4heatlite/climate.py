@@ -16,6 +16,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import FourHeatLiteApi
 from .const import DATA_COORDINATOR, DOMAIN
+from .const_air import THERMOSTAT_TARGET_KEYS
 from .coordinator import FourHeatLiteCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -88,13 +89,32 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
     def native_current_temperature(self):
         if self.coordinator.data is None:
             return None
-        return self.coordinator.data.get("room_temp")
+        return self.coordinator.data.get(self._current_key())
 
     @property
     def native_target_temperature(self):
         if self.coordinator.data is None:
             return None
-        return self.coordinator.data.get("target_temp")
+        target_key = self._target_key()
+        if target_key is None:
+            return None
+        return self.coordinator.data.get(target_key)
+
+    def _thermostat(self) -> int | None:
+        if self.coordinator.data is None:
+            return None
+        return self.coordinator.data.get("thermostat")
+
+    def _target_key(self) -> str | None:
+        """Set point of the thermostat in use: none when off (0), as on the panel."""
+        return THERMOSTAT_TARGET_KEYS.get(self._thermostat())
+
+    def _current_key(self) -> str:
+        """Probe of the thermostat in use; the room probe when off or unknown."""
+        return {
+            2: "remote_room_temp",
+            3: "remote_room_temp_2",
+        }.get(self._thermostat(), "room_temp")
 
     @property
     def hvac_mode(self):
@@ -149,6 +169,9 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
     async def async_set_temperature(self, **kwargs) -> None:
         temp = kwargs.get("temperature")
         if temp is None:
+            return
+        if self._thermostat() != 1:
+            _LOGGER.warning("Target can only be set on the local thermostat (selector 1)")
             return
         cmd = self.coordinator.api.build_temp_command(temp)
         await self._send_command(cmd, f"set temperature {temp:.1f}C")
