@@ -20,6 +20,8 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
         self._failed_polls = 0
         self._group_last: dict[str, dict] = {}
         self._group_fails: dict[str, int] = {}
+        # Register groups that have an enabled entity. None = poll every group.
+        self.wanted_groups: set[str] | None = None
         super().__init__(
             hass,
             _LOGGER,
@@ -98,6 +100,8 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
                 ("heating_setting", self.api.query_heating_setting),
                 ("live_power", self.api.query_live_power),
             ):
+                if self.wanted_groups is not None and group not in self.wanted_groups:
+                    continue
                 values = await self._fetch(group, query)
                 if values:
                     data.update(values)

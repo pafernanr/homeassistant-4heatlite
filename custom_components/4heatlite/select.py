@@ -124,6 +124,7 @@ class RoomFanSelect(FourHeatLiteEntity, SelectEntity):
 
     _attr_icon = "mdi:fan"
     _attr_translation_key = "fan_setting"
+    _attr_entity_registry_enabled_default = False
     _default_range = (-7, 7)
 
     def __init__(self, coordinator, stove_name):

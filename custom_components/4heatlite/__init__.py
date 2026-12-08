@@ -57,6 +57,20 @@ _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.CLIMATE]
 DATA_PLATFORMS = "platforms"
+# Register groups the coordinator polls, and the entities that need them:
+# (platform domain, unique id suffix, enabled by default). Polled only while one is enabled.
+POLL_GROUP_ENTITIES = {
+    "fans": (
+        ("number", "ducted_fan_1_setting", False),
+        ("number", "ducted_fan_2_setting", False),
+    ),
+    "fan_setting": (
+        ("select", "fan_setting", False),
+        ("sensor", "heating_fan_power", False),
+    ),
+    "heating_setting": (("select", "heating_setting", True),),
+    "live_power": (("sensor", "power_level", True),),
+}
 PROXY_STATE = "proxy_state"
 
 
@@ -90,6 +104,29 @@ def _remove_stale_entities(hass: HomeAssistant, entry: ConfigEntry, api) -> None
         entity_id = registry.async_get_entity_id(domain, DOMAIN, unique_id)
         if entity_id:
             registry.async_remove(entity_id)
+
+
+def _wanted_poll_groups(hass: HomeAssistant, entry: ConfigEntry, api) -> set[str]:
+    """Register groups that an enabled entity needs. Disabled entities are not polled.
+
+    An entity missing from the registry yet takes its default (ducted fans are off by default).
+    """
+    registry = er.async_get(hass)
+    stove_name = entry.data[CONF_NAME]
+    wanted: set[str] = set()
+    for group, entities in POLL_GROUP_ENTITIES.items():
+        for domain, suffix, default_enabled in entities:
+            if group == "heating_setting" and api.automatic_heating:
+                continue
+            entity_id = registry.async_get_entity_id(domain, DOMAIN, f"{stove_name}_{suffix}")
+            if entity_id:
+                enabled = registry.async_get(entity_id).disabled_by is None
+            else:
+                enabled = default_enabled
+            if enabled:
+                wanted.add(group)
+                break
+    return wanted
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -216,6 +253,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data[DOMAIN][entry.entry_id] = entry_data
 
+    if coordinator.api.has_air:
+        coordinator.wanted_groups = _wanted_poll_groups(hass, entry, coordinator.api)
     await coordinator.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, platforms)
 

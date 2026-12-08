@@ -39,7 +39,7 @@ Additional sensors parsed from the module's `POST /api/devices/store` Values arr
 | Remote Room Temperature | `remote_room_temp` | 12/ffe0 | Temp ambiente remota | Shows unavailable when 0 (no probe) |
 | Remote Room Temperature 2 | `remote_room_temp_2` | 12/ffe8 | Temp ambiente remota 2 | Shows unavailable when 0 (no probe) |
 | Airflow | `airflow` | 12/ffed | Flusso aria | Raw value (unit TBD) |
-| Room Fan Power | `heating_fan_power` | Fan setting `0e/038c` (-7..+7) | Potencia ventilador sala | |
+| Room Fan Power | `heating_fan_power` | Fan setting `0e/038c` (-7..+7) | Potencia ventilador sala | Disabled by default |
 | Ducted Fan 1 | `ducted_fan_1` | 0e/0266 | Potencia canalizada 1 | Disabled by default |
 | Ducted Fan 2 | `ducted_fan_2` | 0e/027e | Potencia canalizada 2 | Disabled by default |
 | Cleaning Counter | `cleaning_counter` | 12/ffde | CLEANING 4WEB | Diagnostic |
@@ -180,7 +180,7 @@ The room fan setting of the panel is the register `0e/038c`, found on both Ferlu
 ```
 Values are two's complement (`fff9` = -7). Writing the whole record with the value replaced changed the panel (+5 → +2).
 
-The **Room Fan** select entity (-7..+7, one option per step) is always created on `0e/038c`, with the range the record reports. It only appears when that register reads.
+The **Room Fan** select entity (-7..+7, one option per step) is always created on `0e/038c`, with the range the record reports. It is disabled by default, and so is the Room Fan Power sensor. The register is polled only while one of them is enabled in Home Assistant.
 
 ### Combustion and heating settings
 

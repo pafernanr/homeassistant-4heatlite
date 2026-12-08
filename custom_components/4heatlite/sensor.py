@@ -209,6 +209,7 @@ REGISTER_SENSOR_DEFS = [
         "key": "heating_fan_power",
         "icon": "mdi:fan",
         "state_class": SensorStateClass.MEASUREMENT,
+        "enabled_default": False,
     },
     {
         "key": "ducted_fan_1",
