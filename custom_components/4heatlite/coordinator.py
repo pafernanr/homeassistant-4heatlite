@@ -11,6 +11,10 @@ from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, MAX_STALE_POLLS, PROXY_POLL_IN
 
 _LOGGER = logging.getLogger(__name__)
 
+# Thermostat selector value -> remote zone it points to (1 is the local thermostat).
+REMOTE_ZONE_BY_SELECTOR = {2: "remote1", 3: "remote2"}
+REMOTE_PROBE_BY_ZONE = {"remote1": "remote1_probe", "remote2": "remote2_probe"}
+
 
 class FourHeatLiteCoordinator(DataUpdateCoordinator):
     """Fetch sensor data from the 4HEAT Lite module."""
@@ -79,36 +83,74 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
         self._group_last[group] = result
         return result
 
+    def _wants(self, group: str) -> bool:
+        return self.wanted_groups is None or group in self.wanted_groups
+
     async def _async_update_data(self) -> dict:
-        # Config first: the target register gives the temperature unit that
-        # decoding the sensor block needs.
-        config = await self._fetch("config", self.api.query_config)
-        data = await self.hass.async_add_executor_job(self.api.query_sensors)
-        if data is None:
-            self._failed_polls += 1
-            if self.data and self._failed_polls <= MAX_STALE_POLLS:
-                _LOGGER.debug(
-                    "Poll failed (%d in a row), keeping last data", self._failed_polls
-                )
-                return self.data
-            raise UpdateFailed("Failed to query 4HEAT Lite module")
-        self._failed_polls = 0
+        # Every query below runs only when an enabled entity needs it.
+        data: dict = {}
+        selector = None
+        if self.api.has_air and self._wants("thermostat"):
+            thermostat = await self._fetch("thermostat", self.api.query_thermostat)
+            if thermostat:
+                data.update(thermostat)
+                selector = thermostat["thermostat"]
+        elif not self.api.has_air:
+            selector = 1
+
+        # Local set point. Also gives the temperature unit that decodes the
+        # sensor block, so it is read when a temperature entity is enabled.
+        if self._wants("unit") or (selector == 1 and self._wants("target")):
+            target = await self._fetch("target", self.api.query_target)
+            if target:
+                data.update(target)
+
+        zone = REMOTE_ZONE_BY_SELECTOR.get(selector)
+        if zone and self._wants("target") and self.api.remote_visible.get(zone):
+            zone_target = await self._fetch(
+                f"{zone}_target", lambda: self.api.query_zone_target(zone)
+            )
+            if zone_target:
+                data.update(zone_target)
+
+        if self._wants("sensors"):
+            sensors = await self.hass.async_add_executor_job(self.api.query_sensors)
+            if sensors is None:
+                self._failed_polls += 1
+                if self.data and self._failed_polls <= MAX_STALE_POLLS:
+                    _LOGGER.debug(
+                        "Poll failed (%d in a row), keeping last data", self._failed_polls
+                    )
+                    return self.data
+                raise UpdateFailed("Failed to query 4HEAT Lite module")
+            self._failed_polls = 0
+            data.update(sensors)
+
         if self.api.has_air:
+            if self._wants("power"):
+                values = await self._fetch("power", self.api.query_power)
+                if values:
+                    data.update(values)
             for group, query in (
-                ("thermostat", self.api.query_thermostat),
-                ("zone_targets", self.api.query_zone_targets),
                 ("fans", self.api.query_fans),
                 ("fan_setting", self.api.query_fan_setting),
                 ("heating_setting", self.api.query_heating_setting),
                 ("live_power", self.api.query_live_power),
-                ("remote1_probe", lambda: self.api.query_remote_probe("remote1")),
-                ("remote2_probe", lambda: self.api.query_remote_probe("remote2")),
             ):
-                if self.wanted_groups is not None and group not in self.wanted_groups:
+                if not self._wants(group):
                     continue
                 values = await self._fetch(group, query)
                 if values:
                     data.update(values)
-        if config:
-            data.update(config)
+            for zone, probe_group in REMOTE_PROBE_BY_ZONE.items():
+                if not self.api.remote_visible.get(zone):
+                    continue
+                # Climate shows the probe of the zone the selector points to.
+                climate_shows_probe = self._wants("climate") and zone == REMOTE_ZONE_BY_SELECTOR.get(selector)
+                if self._wants(probe_group) or climate_shows_probe:
+                    values = await self._fetch(
+                        probe_group, lambda zone=zone: self.api.query_remote_probe(zone)
+                    )
+                    if values:
+                        data.update(values)
         return data

@@ -97,3 +97,19 @@ def read_auto_support(filemap: dict) -> tuple[dict[str, bool], dict[str, str]]:
         comando[level] = entry.get("comando_auto", "") or ""
         support[level] = auto == "1" or (auto == "0" and bool(comando[level]))
     return support, comando
+
+
+REMOTE_ZONE_COMMANDS = {"03120058": "remote1", "03120059": "remote2"}
+
+
+def read_remote_visible(filemap: dict) -> dict[str, bool]:
+    """Whether the panel shows each remote zone, from its comandi_menu entry.
+
+    A missing `visible` counts as shown, as the app does. A zone with no entry is not shown.
+    """
+    visible = {zone: False for zone in REMOTE_ZONE_COMMANDS.values()}
+    for entry in filemap.get("comandi_menu", []):
+        zone = REMOTE_ZONE_COMMANDS.get(str(entry.get("comando", "")).upper())
+        if zone:
+            visible[zone] = entry.get("visible", True) is True
+    return visible

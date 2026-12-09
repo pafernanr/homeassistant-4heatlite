@@ -14,7 +14,7 @@ from homeassistant.helpers import entity_registry as er
 
 from .api import FourHeatLiteApi
 from .const_air import DEFAULT_FAN_REGISTER
-from .filemap import FilemapError, async_load_filemap, read_auto_support
+from .filemap import FilemapError, async_load_filemap, read_auto_support, read_remote_visible
 from .const import (
     CONF_ACTIVE_SCHEDULE,
     CONF_CACHED_SCHEDULE,
@@ -60,6 +60,29 @@ DATA_PLATFORMS = "platforms"
 # Register groups the coordinator polls, and the entities that need them:
 # (platform domain, unique id suffix, enabled by default). Polled only while one is enabled.
 POLL_GROUP_ENTITIES = {
+    "thermostat": (
+        ("climate", "climate", True),
+        ("select", "thermostat", False),
+        ("sensor", "target_temp", True),
+    ),
+    # Set point of the thermostat in use. Only the one the selector points to is read.
+    "target": (("climate", "climate", True), ("sensor", "target_temp", True)),
+    # Temperature unit, from the local set point range: needed to decode temperatures.
+    "unit": (
+        ("sensor", "room_temp", True),
+        ("sensor", "remote_room_temp", False),
+        ("sensor", "remote_room_temp_2", False),
+    ),
+    "sensors": (
+        ("climate", "climate", True),
+        ("sensor", "state", True),
+        ("sensor", "error", True),
+        ("sensor", "exhaust_temp", True),
+        ("sensor", "room_temp", True),
+        ("binary_sensor", "running", True),
+    ),
+    "climate": (("climate", "climate", True),),
+    "power": (("select", "combustion_setting", True),),
     "fans": (
         ("number", "ducted_fan_1_setting", False),
         ("number", "ducted_fan_2_setting", False),
@@ -69,12 +92,12 @@ POLL_GROUP_ENTITIES = {
         ("sensor", "heating_fan_power", False),
     ),
     "heating_setting": (("select", "heating_setting", True),),
-    "live_power": (("sensor", "power_level", True),),
+    "live_power": (("sensor", "power_level", True), ("climate", "climate", True)),
     "remote1_probe": (("sensor", "remote_room_temp", False),),
     "remote2_probe": (("sensor", "remote_room_temp_2", False),),
 }
-# Groups every stove needs for Climate: always polled.
-CORE_POLL_GROUPS = {"thermostat", "zone_targets"}
+# Probe group -> remote zone. A probe is polled only when the filemap shows its zone.
+REMOTE_PROBE_GROUPS = {"remote1_probe": "remote1", "remote2_probe": "remote2"}
 PROXY_STATE = "proxy_state"
 
 
@@ -102,6 +125,7 @@ def _remove_stale_entities(hass: HomeAssistant, entry: ConfigEntry, api) -> None
         ("number", f"{stove_name}_fan_setting"),
         ("climate", f"{stove_name}_climate_remote_1"),
         ("climate", f"{stove_name}_climate_remote_2"),
+        ("binary_sensor", f"{stove_name}_error_active"),
     ]
     if api.automatic_heating:
         stale.append(("select", f"{stove_name}_heating_setting"))
@@ -116,11 +140,15 @@ def _wanted_poll_groups(hass: HomeAssistant, entry: ConfigEntry, api) -> set[str
     """Register groups that an enabled entity needs. Disabled entities are not polled.
 
     An entity missing from the registry yet takes its default (ducted fans are off by default).
+    A remote probe is not polled when the filemap does not show its zone.
     """
     registry = er.async_get(hass)
     stove_name = entry.data[CONF_NAME]
-    wanted: set[str] = set(CORE_POLL_GROUPS)
+    wanted: set[str] = set()
     for group, entities in POLL_GROUP_ENTITIES.items():
+        zone = REMOTE_PROBE_GROUPS.get(group)
+        if zone and not api.remote_visible.get(zone):
+            continue
         for domain, suffix, default_enabled in entities:
             if group == "heating_setting" and api.automatic_heating:
                 continue
@@ -182,6 +210,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         api.combustion_auto = support["combustion"]
         api.heating_auto = support["heating"]
         api.comando_auto = comando
+        api.remote_visible = read_remote_visible(filemap)
         steps = await hass.async_add_executor_job(api.query_steps)
         automatic_heating = await hass.async_add_executor_job(api.query_automatic_heating)
         if steps is None or automatic_heating is None:

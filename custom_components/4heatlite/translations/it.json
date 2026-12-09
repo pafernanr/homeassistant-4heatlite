@@ -107,9 +107,6 @@
     "binary_sensor": {
       "running": {
         "name": "In funzione"
-      },
-      "error_active": {
-        "name": "Allarme attivo"
       }
     },
     "sensor": {

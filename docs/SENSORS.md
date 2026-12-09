@@ -16,7 +16,6 @@
 | Entity | Description |
 |--------|-------------|
 | Running | ON when stove is in any active state (ignition, run, modulation, stabilization) |
-| Error Active | ON when an error code is present |
 
 ## Climate Entity
 
@@ -81,7 +80,7 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 
 The integration uses two data sources:
 
-1. **TCP polling** (primary): Direct queries to the module over TCP:80 using the 2WC protocol. Polls every 30 seconds in local mode, every 120 seconds when the proxy is active.
+1. **TCP polling** (primary): Direct queries to the module over TCP:80 using the 2WC protocol. Polls every 30 seconds in local mode, every 120 seconds when the proxy is active. A register is queried only when an enabled entity needs it. Climate and Target Temperature read only the set point of the thermostat in use (selector `0e/02a2`): `12/005a` for local, `12/0058` or `12/0059` for the remote zones. A remote zone is read only when the filemap shows it (`comandi_menu`, `03120058` / `03120059`, `visible`).
 
 2. **Proxy push** (real-time): When the proxy is active, the module pushes sensor data via `POST /api/devices/store` every time values change (typically within seconds of a change) and periodically as a keepalive. This data is injected directly into the coordinator, updating all entities immediately without waiting for the next TCP poll.
 

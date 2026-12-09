@@ -131,7 +131,6 @@ Core sensors (TCP polling, all modes):
 - **Target temperature**: configured target room temperature in °C
 - **Combustion Level**: running combustion level, on the stove's own scale
 - **Running**: binary sensor, ON when stove is in any active state
-- **Error Active**: binary sensor, ON when an error code is present
 
 Additional sensors (proxy store push, cloud_keepalive/local_only modes):
 

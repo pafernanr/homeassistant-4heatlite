@@ -69,6 +69,8 @@ class FourHeatLiteApi:
         self.temp_divisor = 10
         self.temp_range: tuple[int, int] | None = None
         self.power_range: tuple[int, int] | None = None
+        # Remote zones the filemap shows on the panel (03120058 remote1, 03120059 remote2).
+        self.remote_visible: dict[str, bool] = {"remote1": False, "remote2": False}
         # data key -> (min, max) of each fan register the stove answers for
         self.fan_ranges: dict[str, tuple[int, int]] = {}
         # the panel's fan setting, when configured (DEFAULT_FAN_REGISTER); signed
@@ -199,36 +201,39 @@ class FourHeatLiteApi:
                 data["exhaust_temp"] = self._decode_register(hexdata)[0]
         return data
 
-    def query_config(self) -> dict | None:
-        """Query target temp (12/005a) and power (0e/016c).
-
-        The target register's range also gives the stove's temperature unit:
-        100-400 on 0.1 °C stoves, 10-40 on whole-degree ones. None if either
-        register did not answer.
-        """
-        target = self._query(
+    def query_target(self) -> dict | None:
+        """Local set point (12/005a). Its range also gives the stove's temperature unit."""
+        hexdata = self._query(
             QUERY_CONFIG["target_temp"], min_hex_len=18, register=REGISTER_TEMP
         )
-        power = None
-        if self.has_air:
-            power = self._query(
-                QUERY_CONFIG["power"], min_hex_len=18, register=REGISTER_POWER
-            )
-        if not target or (self.has_air and not power):
+        if not hexdata:
             return None
-        result = {}
-        value, low, high = self._decode_register(target)
+        return {"target_temp": self._read_target(hexdata)}
+
+    def query_power(self) -> dict | None:
+        """Combustion setting (0e/016c). Air stoves only."""
+        if not self.has_air:
+            return None
+        hexdata = self._query(
+            QUERY_CONFIG["power"], min_hex_len=18, register=REGISTER_POWER
+        )
+        if not hexdata:
+            return None
+        value, low, high = self._decode_register(hexdata)
+        if high:
+            self.power_range = (low, high)
+        return {"power": value}
+
+    def _read_target(self, hexdata: str) -> float:
+        """Decode a set point record in °C. Its range sets the temperature unit.
+
+        100-400 on 0.1 °C stoves, 10-40 on whole-degree ones.
+        """
+        value, low, high = self._decode_register(hexdata)
         if high:
             self.temp_divisor = 1 if high <= WHOLE_DEGREE_MAX_RAW else 10
             self.temp_range = (low, high)
-        result["target_temp"] = value / self.temp_divisor
-
-        if power:
-            value, low, high = self._decode_register(power)
-            if high:
-                self.power_range = (low, high)
-            result["power"] = value
-        return result
+        return value / self.temp_divisor
 
     def query_fans(self) -> dict | None:
         """Query the fan level registers (ducted fans 1-2).
@@ -350,15 +355,15 @@ class FourHeatLiteApi:
             return None
         return {"thermostat": value}
 
-    def query_zone_targets(self) -> dict | None:
-        """Remote set points (12/0058, 12/0059), read only, in °C."""
-        result = {}
-        for zone, (set_point_reg, _) in REMOTE_ZONE_REGISTERS.items():
-            raw = self._query_value(set_point_reg)
-            if raw is None:
-                return None
-            result[f"{zone}_target"] = raw / self.temp_divisor
-        return result
+    def query_zone_target(self, zone: str) -> dict | None:
+        """Remote set point (12/0058 or 12/0059), read only, in °C."""
+        set_point_reg, _ = REMOTE_ZONE_REGISTERS[zone]
+        hexdata = self._query(
+            f'["2WC","1","03{set_point_reg}"]', min_hex_len=18, register=set_point_reg
+        )
+        if not hexdata:
+            return None
+        return {f"{zone}_target": self._read_target(hexdata)}
 
     def query_remote_probe(self, zone: str) -> dict | None:
         """Remote probe temperature (12/ffe0 or 12/ffe8), in °C, read only."""
