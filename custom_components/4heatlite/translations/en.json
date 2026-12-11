@@ -47,9 +47,11 @@
           "proxy_mode": "Proxy Mode",
           "module_address": "Expected module IP",
           "stove_type": "Stove type",
+          "auto_supported": "Auto power level supported",
           "schedule_type": "Schedule Protocol"
         },
         "data_description": {
+          "auto_supported": "Turn on only if the stove panel or app shows Auto for combustion or heating. Off hides Auto (default).",
           "schedule_type": "Some stoves only support H24, others support both H24 and CCS. [More info]({scheduling_url})",
           "module_address": "Source IP that Home Assistant expects for proxy requests. Set to router IP if the module is behind NAT."
         }

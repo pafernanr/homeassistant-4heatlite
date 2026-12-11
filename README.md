@@ -149,7 +149,7 @@ Sent via [TCP direct](#tcp-direct) — instant response, no polling delay.
 
 - **ON / OFF**: start or stop the stove
 - **Target temperature**: set room target (10-40°C, 0.1°C step)
-- **Combustion** and **Heating** (Level): select entities. The options are the manual steps (Heating also has Off) plus **Auto** when the filemap supports it. Heating is hidden when A04 (`0e/023c`) is 1.
+- **Combustion** and **Heating** (Level): select entities. The options are the manual steps (Heating also has Off) plus **Auto** when the "Auto power level supported" option is on (off by default) and the filemap supports it. Heating is hidden when A04 (`0e/023c`) is 1.
 - **Room Fan**: select (-7..+7), disabled by default
 - **Ducted Fan 1 Setting** / **Ducted Fan 2 Setting**: number entities for the ducted fans (`0e/0266`, `0e/027e`), range read from the stove. Disabled by default; enable them only if the stove has ducted fans
 

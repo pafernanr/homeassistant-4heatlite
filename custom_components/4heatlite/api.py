@@ -463,12 +463,13 @@ class FourHeatLiteApi:
     def build_power_command(self, level: int) -> list:
         """Build write command for combustion power level (register 0e/016c).
 
-        The level is clamped to the range stored at setup (1..max).
+        The level is clamped to the manual range (1..P03, or up to the Auto top value when Auto is on).
         None until the range is known.
         """
-        if self.power_range is None:
+        high = self.power_manual_max()
+        if high is None:
             return None
-        low, high = self.power_range
+        low = self.power_range[0]
         level = max(low, min(high, level))
         frame = self._record_frame(REGISTER_POWER, level)
         if frame:
@@ -476,6 +477,18 @@ class FourHeatLiteApi:
         level_hex = f"{level:04x}"
         data = f"050e016c{level_hex}0001{high:04x}00"
         return ["2WC", "1", data]
+
+    def power_manual_max(self) -> int | None:
+        """Highest combustion level the panel offers: P03 when Auto is off, the range max when on."""
+        if self.power_range is None:
+            return None
+        return self._manual_high(self.power_range, self.power_steps, self.combustion_auto)
+
+    def _manual_high(self, rng, steps, auto_on: bool) -> int:
+        low, high = rng
+        if not auto_on and steps is not None:
+            return min(high, steps)
+        return high
 
     def build_fan_setting_command(self, value: int) -> list | None:
         """Write the panel's fan setting: the whole record, value replaced.
@@ -517,7 +530,8 @@ class FourHeatLiteApi:
         """
         if self.heating_setting_range is None:
             return None
-        low, high = self.heating_setting_range
+        low = self.heating_setting_range[0]
+        high = self._manual_high(self.heating_setting_range, self.heating_steps, self.heating_auto)
         value = max(low, min(high, value))
         return self._whole_record(REGISTER_HEATING, value)
 

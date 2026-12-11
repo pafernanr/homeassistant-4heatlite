@@ -28,6 +28,7 @@ from .const import (
     CONF_POWER_MIN,
     CONF_MODULE_ADDRESS,
     CONF_PROXY_MODE,
+    CONF_AUTO_SUPPORTED,
     CONF_SCHEDULE_ENABLED,
     DATA_COORDINATOR,
     DOMAIN,
@@ -86,6 +87,8 @@ POLL_GROUP_ENTITIES = {
     "fans": (
         ("number", "ducted_fan_1_setting", False),
         ("number", "ducted_fan_2_setting", False),
+        ("sensor", "ducted_fan_1", False),
+        ("sensor", "ducted_fan_2", False),
     ),
     "fan_setting": (
         ("select", "fan_setting", False),
@@ -207,8 +210,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         except FilemapError as err:
             raise ConfigEntryNotReady(str(err)) from err
         support, comando = read_auto_support(filemap)
-        api.combustion_auto = support["combustion"]
-        api.heating_auto = support["heating"]
+        auto_on = entry.options.get(CONF_AUTO_SUPPORTED, False)
+        api.combustion_auto = auto_on and support["combustion"]
+        api.heating_auto = auto_on and support["heating"]
         api.comando_auto = comando
         api.remote_visible = read_remote_visible(filemap)
         steps = await hass.async_add_executor_job(api.query_steps)

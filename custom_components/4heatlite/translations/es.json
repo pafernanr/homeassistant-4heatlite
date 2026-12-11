@@ -47,9 +47,11 @@
           "proxy_mode": "Modo proxy",
           "module_address": "IP esperada del módulo",
           "stove_type": "Tipo de estufa",
+          "auto_supported": "Nivel de potencia Auto compatible",
           "schedule_type": "Protocolo de calendario"
         },
         "data_description": {
+          "auto_supported": "Actívalo solo si el panel o la app de la estufa muestran Auto para combustión o calefacción. Desactivado oculta Auto (predeterminado).",
           "schedule_type": "Algunas estufas solo admiten H24, otras admiten H24 y CCS. [Más info]({scheduling_url})",
           "module_address": "IP de origen que Home Assistant espera para las peticiones proxy. Usa la IP del router si el módulo está detrás de NAT."
         }

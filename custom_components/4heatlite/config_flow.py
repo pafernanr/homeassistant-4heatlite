@@ -23,6 +23,7 @@ from .const import (
     APP_USER_AGENT,
     CONF_DEVICE_ID,
     CONF_DEVICE_KEY,
+    CONF_AUTO_SUPPORTED,
     CONF_HEATING_MAX,
     CONF_HEATING_MIN,
     CONF_POWER_MAX,
@@ -335,6 +336,7 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
             self._module_address = (
                 user_input.get(CONF_MODULE_ADDRESS, "") or ""
             ).strip() or self.config_entry.data.get(CONF_HOST, "")
+            self._auto_supported = bool(user_input.get(CONF_AUTO_SUPPORTED, False))
             self._schedule_type = user_input.get("schedule_type", SCHEDULE_TYPE_OFF)
             if self._schedule_type != SCHEDULE_TYPE_OFF:
                 return await self.async_step_schedule()
@@ -351,6 +353,7 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
             CONF_MODULE_ADDRESS,
             self.config_entry.data.get(CONF_HOST, ""),
         )
+        current_auto = self.config_entry.options.get(CONF_AUTO_SUPPORTED, False)
         if user_input is not None:
             current_type = user_input.get("schedule_type", SCHEDULE_TYPE_OFF)
         else:
@@ -388,6 +391,10 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
                         CONF_MODULE_ADDRESS,
                         default=current_module_addr,
                     ): str,
+                    vol.Optional(
+                        CONF_AUTO_SUPPORTED,
+                        default=current_auto,
+                    ): bool,
                     vol.Optional(
                         "schedule_type",
                         default=current_type,
@@ -491,6 +498,7 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
         return self.async_create_entry(data={
             CONF_PROXY_MODE: self._proxy_mode,
             CONF_MODULE_ADDRESS: self._module_address,
+            CONF_AUTO_SUPPORTED: self._auto_supported,
             CONF_SCHEDULES: schedules_data,
         })
 

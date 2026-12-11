@@ -83,6 +83,7 @@ CONF_POWER_MAX = "power_max"
 CONF_HEATING_MIN = "heating_min"
 CONF_HEATING_MAX = "heating_max"
 CONF_PROXY_MODE = "proxy_mode"
+CONF_AUTO_SUPPORTED = "auto_supported"
 CONF_SCHEDULE_ENABLED = "schedule_enabled"  # v2 migration only
 CONF_CACHED_SCHEDULE = "cached_schedule"  # v2 migration only
 CONF_STOVE_TYPE = "stove_type"

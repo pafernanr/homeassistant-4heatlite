@@ -47,9 +47,11 @@
           "proxy_mode": "Mode proxy",
           "module_address": "IP attendue du module",
           "stove_type": "Type de poêle",
+          "auto_supported": "Niveau de puissance Auto pris en charge",
           "schedule_type": "Protocole de programme"
         },
         "data_description": {
+          "auto_supported": "Activez seulement si le panneau ou l'application du poêle affiche Auto pour la combustion ou le chauffage. Désactivé masque Auto (par défaut).",
           "schedule_type": "Certains poêles ne prennent en charge que H24, d'autres H24 et CCS. [Plus d'infos]({scheduling_url})",
           "module_address": "IP source que Home Assistant attend pour les requêtes proxy. Utilisez l'IP du routeur si le module est derrière un NAT."
         }

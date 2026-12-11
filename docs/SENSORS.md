@@ -189,7 +189,7 @@ The **Room Fan** select entity (-7..+7, one option per step) is always created o
 
 ### Combustion and heating settings
 
-- `0e/016c` (Combustion) and `0e/023f` (Heating): the UI max is P03 (`0e/0171`) plus 1 when Auto is supported, otherwise P03. Auto support comes from the product filemap (`gest_potenze`): `auto` "1" means Auto is the top value; `auto` "0" means it depends on `comando_auto`. The filemap is downloaded at setup into `config/4heatlite/2ways_<code>_<version>.json` and reused. Heating OFF = the register's min (0).
+- `0e/016c` (Combustion) and `0e/023f` (Heating): the UI max is P03 (`0e/0171`) plus 1 when Auto is enabled, otherwise P03. Auto is off by default. The option "Auto power level supported" (options flow, `auto_supported`) enables it per stove: turn it on only if the stove's panel or app shows Auto (Lasian: on; Jollymec: off). The filemap (`gest_potenze`, `auto` "1" = Auto is the top value) is read only when the option is on. The filemap is downloaded at setup into `config/4heatlite/2ways_<code>_<version>.json` and reused. Heating OFF = the register's min (0).
 - A04 (`0e/023c`): when 1, the Heating Level select is not created (and is removed if it existed).
 - Sliders stop at max - 1 and are unavailable while the value equals the max (Auto).
 - The Combustion and Heating Level selects list the manual steps and Auto (Heating also has Off). Selecting a value sends one command, so 5 to 1 is a single write.
