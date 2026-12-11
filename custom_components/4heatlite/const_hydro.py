@@ -1,9 +1,11 @@
-"""Hydro stove constants.
+"""Hydro stove constants: the info registers the stove filemap declares for hydro sensors."""
 
-Placeholder for the hydro register set. Nothing is requested from it yet: no hydro entities exist.
-"""
-
-# Water pressure register, from the app's service menu ("pressione acqua").
-# Not requested yet: the candidate is not verified on a hydro stove.
-QUERY_WATER_PRESSURE = '["2WC","1","030312ffe9"]'
-REGISTER_WATER_PRESSURE = "12ffe9"
+# Hydro info registers, as declared in the stove filemap (comandi_log).
+# Key: sensor key. Value: (query, record prefix, kind).
+# kind "temp" uses the stove's temperature divisor; "mbar" is the raw value.
+HYDRO_REGISTERS = {
+    "boiler_temp": ('["2WC","1","0312fffc"]', "12fffc", "temp"),
+    "flow_temp_1": ('["2WC","1","0312ffe4"]', "12ffe4", "temp"),
+    "dhw_temp": ('["2WC","1","0312ffe2"]', "12ffe2", "temp"),
+    "water_pressure": ('["2WC","1","0312fffb"]', "12fffb", "mbar"),
+}

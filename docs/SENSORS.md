@@ -61,6 +61,10 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `10` | 0310 main block | compound | `_decode_0310()` — 19 bytes | state, error, on_off, exhaust_temp, room_temp |
 | `12ffff` | Exhaust temp | 12 | bytes 3-4, ×1 | exhaust_temp_store (also polled over TCP) |
 | `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp_store (duplicate) |
+| `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | boiler_temp (disabled by default) |
+| `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | flow_temp_1 (disabled by default) |
+| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | dhw_temp (disabled by default) |
+| `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar (assumed, unverified) | water_pressure (disabled by default) |
 | `12ffe0` | Remote room temp | 12 | bytes 3-4, temp unit | remote_room_temp |
 | `12ffe8` | Remote room temp 2 | 12 | bytes 3-4, temp unit | remote_room_temp_2 |
 | `12ffed` | Airflow | 12 | bytes 3-4, ×1 | airflow |

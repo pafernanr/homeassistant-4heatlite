@@ -99,6 +99,16 @@ def read_auto_support(filemap: dict) -> tuple[dict[str, bool], dict[str, str]]:
     return support, comando
 
 
+def read_log_registers(filemap: dict) -> set[str]:
+    """Record prefixes (e.g. "12fffc") of the info registers the filemap declares in comandi_log."""
+    registers = set()
+    for entry in filemap.get("comandi_log", []):
+        command = str(entry.get("comando", "")).lower()
+        if len(command) == 8 and command.startswith("03"):
+            registers.add(command[2:])
+    return registers
+
+
 REMOTE_ZONE_COMMANDS = {"03120058": "remote1", "03120059": "remote2"}
 
 

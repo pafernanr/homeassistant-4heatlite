@@ -14,7 +14,13 @@ from homeassistant.helpers import entity_registry as er
 
 from .api import FourHeatLiteApi
 from .const_air import DEFAULT_FAN_REGISTER
-from .filemap import FilemapError, async_load_filemap, read_auto_support, read_remote_visible
+from .filemap import (
+    FilemapError,
+    async_load_filemap,
+    read_auto_support,
+    read_log_registers,
+    read_remote_visible,
+)
 from .const import (
     CONF_ACTIVE_SCHEDULE,
     CONF_CACHED_SCHEDULE,
@@ -89,6 +95,13 @@ POLL_GROUP_ENTITIES = {
         ("number", "ducted_fan_2_setting", False),
         ("sensor", "ducted_fan_1", False),
         ("sensor", "ducted_fan_2", False),
+    ),
+    # Hydro info registers from the filemap: polled only when one of these sensors is enabled.
+    "hydro": (
+        ("sensor", "boiler_temp", False),
+        ("sensor", "flow_temp_1", False),
+        ("sensor", "dhw_temp", False),
+        ("sensor", "water_pressure", False),
     ),
     "fan_setting": (
         ("select", "fan_setting", False),
@@ -199,7 +212,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry, data={**entry.data, CONF_STOVE_TYPE: STOVE_AIR}
         )
     api.set_stove_type(entry.data[CONF_STOVE_TYPE])
-    if api.has_air:
+    if api.has_air or api.has_water:
         info = await hass.async_add_executor_job(api.query_product_info)
         if not info:
             raise ConfigEntryNotReady("Could not read the product code from the stove")
@@ -209,6 +222,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             )
         except FilemapError as err:
             raise ConfigEntryNotReady(str(err)) from err
+        api.log_registers = read_log_registers(filemap)
+    if api.has_air:
         support, comando = read_auto_support(filemap)
         auto_on = entry.options.get(CONF_AUTO_SUPPORTED, False)
         api.combustion_auto = auto_on and support["combustion"]

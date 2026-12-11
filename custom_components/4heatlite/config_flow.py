@@ -41,7 +41,6 @@ from .const import (
     PROXY_MODE_KEEPALIVE,
     PROXY_MODE_LOCAL,
     STOVE_AIR,
-    STOVE_AIR_HYDRO,
     STOVE_HYDRO,
 )
 from .filemap import filemap_name
@@ -216,7 +215,7 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_HOST, default=default_host): str,
                     vol.Required(CONF_STOVE_TYPE, default=STOVE_AIR): SelectSelector(
                         SelectSelectorConfig(
-                            options=[STOVE_AIR, STOVE_HYDRO, STOVE_AIR_HYDRO],
+                            options=[STOVE_AIR, STOVE_HYDRO],
                             mode=SelectSelectorMode.LIST,
                             translation_key="stove_type",
                         )
@@ -374,7 +373,7 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
                         default=current_stove,
                     ): SelectSelector(
                         SelectSelectorConfig(
-                            options=[STOVE_AIR, STOVE_HYDRO, STOVE_AIR_HYDRO],
+                            options=[STOVE_AIR, STOVE_HYDRO],
                             mode=SelectSelectorMode.LIST,
                             translation_key="stove_type",
                         )

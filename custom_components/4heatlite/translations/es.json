@@ -88,8 +88,7 @@
     "stove_type": {
       "options": {
         "air": "Aire",
-        "hydro": "Hidro",
-        "air_hydro": "Aire + Hidro"
+        "hydro": "Hidro"
       }
     },
     "schedule_type": {
@@ -173,6 +172,18 @@
       },
       "airflow": {
         "name": "Flujo de aire"
+      },
+      "boiler_temp": {
+        "name": "Temperatura de caldera"
+      },
+      "flow_temp_1": {
+        "name": "Temperatura de impulsión 1"
+      },
+      "dhw_temp": {
+        "name": "Temperatura ACS"
+      },
+      "water_pressure": {
+        "name": "Presión de agua"
       },
       "heating_fan_power": {
         "name": "Potencia ventilador calefacción"

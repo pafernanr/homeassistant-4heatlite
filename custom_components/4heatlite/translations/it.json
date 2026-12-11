@@ -88,8 +88,7 @@
     "stove_type": {
       "options": {
         "air": "Aria",
-        "hydro": "Idro",
-        "air_hydro": "Aria + Idro"
+        "hydro": "Idro"
       }
     },
     "schedule_type": {
@@ -173,6 +172,18 @@
       },
       "airflow": {
         "name": "Flusso d'aria"
+      },
+      "boiler_temp": {
+        "name": "Temperatura caldaia"
+      },
+      "flow_temp_1": {
+        "name": "Temperatura mandata 1"
+      },
+      "dhw_temp": {
+        "name": "Temperatura ACS"
+      },
+      "water_pressure": {
+        "name": "Pressione acqua"
       },
       "heating_fan_power": {
         "name": "Potenza ventilatore riscaldamento"

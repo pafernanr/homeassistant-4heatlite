@@ -40,6 +40,7 @@ from .const import (
     WHOLE_DEGREE_MAX_RAW,
     WRITE_FUNCTION,
 )
+from .const_hydro import HYDRO_REGISTERS
 from .const_air import (
     FAN_REGISTERS,
     QUERY_MODULE_INFO,
@@ -85,7 +86,8 @@ class FourHeatLiteApi:
         self.heating_auto = False
         self.automatic_heating = False
         self.comando_auto: dict[str, str] = {}
-        # hydro stove: the water pressure register is a candidate, not yet requested
+        # Info register prefixes the stove filemap declares (hydro reads only these).
+        self.log_registers: set[str] = set()
         # Set from the stove type chosen at setup (see set_stove_type).
         self.has_air: bool = True
         self.has_water: bool = False
@@ -200,6 +202,22 @@ class FourHeatLiteApi:
             if hexdata:
                 data["exhaust_temp"] = self._decode_register(hexdata)[0]
         return data
+
+    def query_hydro(self) -> dict | None:
+        """Hydro info registers: boiler, flow 1 and DHW temperatures, water pressure.
+
+        Only registers the stove filemap declares are requested. None when none answers.
+        """
+        values = {}
+        for key, (query, record, kind) in HYDRO_REGISTERS.items():
+            if record not in self.log_registers:
+                continue
+            hexdata = self._query(query, min_hex_len=18, register=record)
+            if not hexdata:
+                continue
+            raw = self._decode_register(hexdata)[0]
+            values[key] = raw / self.temp_divisor if kind == "temp" else raw
+        return values or None
 
     def query_target(self) -> dict | None:
         """Local set point (12/005a). Its range also gives the stove's temperature unit."""

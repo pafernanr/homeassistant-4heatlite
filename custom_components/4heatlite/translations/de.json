@@ -88,8 +88,7 @@
     "stove_type": {
       "options": {
         "air": "Luft",
-        "hydro": "Wasser (Hydro)",
-        "air_hydro": "Luft + Wasser"
+        "hydro": "Wasser (Hydro)"
       }
     },
     "schedule_type": {
@@ -173,6 +172,18 @@
       },
       "airflow": {
         "name": "Luftdurchsatz"
+      },
+      "boiler_temp": {
+        "name": "Kesseltemperatur"
+      },
+      "flow_temp_1": {
+        "name": "Vorlauftemperatur 1"
+      },
+      "dhw_temp": {
+        "name": "Brauchwassertemperatur"
+      },
+      "water_pressure": {
+        "name": "Wasserdruck"
       },
       "heating_fan_power": {
         "name": "Gebläse Heizen"

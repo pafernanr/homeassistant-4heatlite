@@ -8,7 +8,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_NAME, UnitOfTemperature
+from homeassistant.const import CONF_NAME, UnitOfPressure, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -45,6 +45,9 @@ async def async_setup_entry(
     if coordinator.api.has_air:
         entities += [ExhaustTemperatureSensor(coordinator, name), PowerLevelSensor(coordinator, name)]
         entities += [RegisterSensor(coordinator, name, defn) for defn in REGISTER_SENSOR_DEFS]
+
+    if coordinator.api.has_water:
+        entities += [RegisterSensor(coordinator, name, defn) for defn in HYDRO_SENSOR_DEFS]
 
     async_add_entities(entities)
 
@@ -242,6 +245,41 @@ REGISTER_SENSOR_DEFS = [
         "icon": "mdi:wrench",
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "entity_category": EntityCategory.DIAGNOSTIC,
+        "enabled_default": False,
+    },
+]
+
+HYDRO_SENSOR_DEFS = [
+    {
+        "key": "boiler_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "flow_temp_1",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "dhw_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "water_pressure",
+        "device_class": SensorDeviceClass.PRESSURE,
+        "unit": UnitOfPressure.MBAR,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 0,
         "enabled_default": False,
     },
 ]
