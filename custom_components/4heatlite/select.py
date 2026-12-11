@@ -57,14 +57,10 @@ class LevelSelect(FourHeatLiteEntity, SelectEntity):
 
     _attr_icon = "mdi:fire"
     _data_key: str
-    _range_attr: str
-    _steps_attr: str
-    _auto_attr: str
+    _levels_attr: str
     _command_attr: str
     _unique_suffix: str
     _attr_translation_key: str
-    # lowest manual value (heating has OFF = 0 below it)
-    _manual_low: int = 1
 
     def __init__(self, coordinator, stove_name):
         super().__init__(coordinator, stove_name)
@@ -72,31 +68,26 @@ class LevelSelect(FourHeatLiteEntity, SelectEntity):
 
     @property
     def available(self) -> bool:
-        api = self.coordinator.api
-        return (
-            super().available
-            and getattr(api, self._range_attr) is not None
-            and getattr(api, self._steps_attr) is not None
-        )
+        return super().available and self._limits() is not None
 
-    def _auto_value(self) -> int | None:
-        """Auto is the stored range max (steps + 1), as on the stove."""
-        if not getattr(self.coordinator.api, self._auto_attr):
-            return None
-        return getattr(self.coordinator.api, self._range_attr)[1]
+    def _limits(self):
+        return getattr(self.coordinator.api, self._levels_attr)()
 
     def _value_to_option(self, value: int) -> str:
-        if value == self._auto_value():
+        limits = self._limits()
+        if limits is not None and value == limits.auto_value:
             return OPTION_AUTO
-        if self._manual_low == 0 and value == 0:
+        if limits is not None and limits.low == 0 and value == 0:
             return OPTION_OFF
         return str(value)
 
     @property
     def options(self) -> list[str]:
-        steps = getattr(self.coordinator.api, self._steps_attr) or 0
-        options = [self._value_to_option(v) for v in range(self._manual_low, steps + 1)]
-        if self._auto_value() is not None:
+        limits = self._limits()
+        if limits is None:
+            return []
+        options = [self._value_to_option(v) for v in limits.manual_levels]
+        if limits.auto_value is not None:
             options.append(OPTION_AUTO)
         return options
 
@@ -111,7 +102,7 @@ class LevelSelect(FourHeatLiteEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         if option == OPTION_AUTO:
-            value = self._auto_value()
+            value = self._limits().auto_value
         elif option == OPTION_OFF:
             value = 0
         else:
@@ -160,13 +151,10 @@ class CombustionLevelSelect(LevelSelect):
     """The combustion setting (0e/016c): 1-steps manual, steps + 1 = Auto."""
 
     _data_key = "power"
-    _range_attr = "power_range"
-    _steps_attr = "power_steps"
-    _auto_attr = "combustion_auto"
+    _levels_attr = "power_levels"
     _command_attr = "build_power_command"
     _unique_suffix = "combustion_setting"
     _attr_translation_key = "combustion_setting"
-    _manual_low = 1
 
 
 class HeatingLevelSelect(LevelSelect):
@@ -174,13 +162,10 @@ class HeatingLevelSelect(LevelSelect):
 
     _attr_icon = "mdi:radiator"
     _data_key = "heating_setting"
-    _range_attr = "heating_setting_range"
-    _steps_attr = "heating_steps"
-    _auto_attr = "heating_auto"
+    _levels_attr = "heating_levels"
     _command_attr = "build_heating_setting_command"
     _unique_suffix = "heating_setting"
     _attr_translation_key = "heating_setting"
-    _manual_low = 0
 
 
 THERMOSTAT_OPTIONS = {0: "off", 1: "integrated", 2: "remote1", 3: "remote2"}

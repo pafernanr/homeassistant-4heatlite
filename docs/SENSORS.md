@@ -30,7 +30,7 @@ The climate follows the thermostat in use, read from the selector `0e/02a2` (0 o
 When the proxy is enabled:
 - **HVAC modes**: OFF / HEAT (sends ON/OFF command to the module)
 - **Target temperature**: 10-40°C, 0.1°C step. Written only with selector 1
-- **Preset modes**: Power levels from the combustion range read at setup (1 to the stove's max)
+- **Preset modes**: Power levels 1 to P03 (manual steps). When the Auto power level option is on, an "Auto" preset is added and writes the stove's Auto value (range max)
 - **HVAC action**: OFF, Preheating (ignition), Heating (run/modulation), Idle (extinguishing/standby)
 
 All write commands are queued and delivered to the stove via the proxy within ~60 seconds (module polling interval).

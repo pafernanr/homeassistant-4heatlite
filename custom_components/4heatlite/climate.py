@@ -21,6 +21,8 @@ from .coordinator import FourHeatLiteCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
+PRESET_AUTO = "Auto"
+
 HEATING_STATES = {5, 6, 13}
 PREHEATING_STATES = {1, 2, 3, 4, 10, 30, 31, 32, 33, 34}
 
@@ -61,8 +63,8 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
             "model": "Lite",
         }
 
-    # Step, range and power levels follow what the stove reports: whole °C
-    # and power 1-6 on Jollymec, 0.1 °C and power 1-7 on Lasian.
+    # Step and range follow what the stove reports: whole °C or 0.1 °C.
+    # Power presets are the manual levels, plus Auto when enabled.
     @property
     def target_temperature_step(self):
         return 1.0 if self.coordinator.api.temp_divisor == 1 else 0.1
@@ -79,12 +81,13 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
 
     @property
     def preset_modes(self):
-        api = self.coordinator.api
-        high = api.power_manual_max()
-        if high is None:
+        limits = self.coordinator.api.power_levels()
+        if limits is None:
             return []
-        low = api.power_range[0]
-        return [f"Power {i}" for i in range(low, high + 1)]
+        modes = [f"Power {level}" for level in limits.manual_levels]
+        if limits.auto_value is not None:
+            modes.append(PRESET_AUTO)
+        return modes
 
     @property
     def native_current_temperature(self):
@@ -145,9 +148,12 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         if self.coordinator.data is None:
             return None
         power = self.coordinator.data.get("live_power")
-        if power is not None:
-            return f"Power {power}"
-        return None
+        if power is None:
+            return None
+        limits = self.coordinator.api.power_levels()
+        if limits is not None and power == limits.auto_value:
+            return PRESET_AUTO
+        return f"Power {power}"
 
     async def _send_command(self, cmd: list, desc: str) -> None:
         result = await self.hass.async_add_executor_job(
@@ -178,13 +184,20 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         await self._send_command(cmd, f"set temperature {temp:.1f}C")
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
-        try:
-            level = int(preset_mode.split()[-1])
-        except (ValueError, IndexError):
+        api = self.coordinator.api
+        limits = api.power_levels()
+        if limits is None:
             return
-        await self._send_command(
-            self.coordinator.api.build_power_command(level), f"set power {level}"
-        )
+        if preset_mode == PRESET_AUTO:
+            level = limits.auto_value
+        else:
+            try:
+                level = int(preset_mode.split()[-1])
+            except (ValueError, IndexError):
+                return
+        if level is None:
+            return
+        await self._send_command(api.build_power_command(level), f"set power {level}")
 
     async def async_turn_on(self) -> None:
         await self.async_set_hvac_mode(HVACMode.HEAT)

@@ -5,6 +5,7 @@ import logging
 import socket
 import threading
 import time
+from dataclasses import dataclass
 
 from .const import (
     TEMPERATURE_NAMES,
@@ -55,6 +56,26 @@ from .const_air import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class LevelLimits:
+    """Levels a stove register accepts: manual steps, plus Auto when it is enabled."""
+
+    low: int
+    manual_high: int
+    auto_value: int | None
+
+    @property
+    def manual_levels(self) -> range:
+        return range(self.low, self.manual_high + 1)
+
+    @property
+    def top(self) -> int:
+        return self.auto_value if self.auto_value is not None else self.manual_high
+
+    def clamp(self, value: int) -> int:
+        return max(self.low, min(self.top, value))
 
 
 class FourHeatLiteApi:
@@ -478,35 +499,46 @@ class FourHeatLiteApi:
         data = f"{WRITE_FUNCTION}{REGISTER_TEMP}{temp_hex}{min_hex}{max_hex}{TEMP_WRITE_SUFFIX}"
         return ["2WC", "1", data]
 
-    def build_power_command(self, level: int) -> list:
+    def build_power_command(self, level: int) -> list | None:
         """Build write command for combustion power level (register 0e/016c).
 
-        The level is clamped to the manual range (1..P03, or up to the Auto top value when Auto is on).
+        The level is clamped to the levels the stove accepts (see power_levels).
+        The record's max field keeps the stored range max, as the stove wrote it.
         None until the range is known.
         """
-        high = self.power_manual_max()
-        if high is None:
+        limits = self.power_levels()
+        if limits is None:
             return None
-        low = self.power_range[0]
-        level = max(low, min(high, level))
+        level = limits.clamp(level)
         frame = self._record_frame(REGISTER_POWER, level)
         if frame:
             return frame
-        level_hex = f"{level:04x}"
-        data = f"050e016c{level_hex}0001{high:04x}00"
+        stored_max = self.power_range[1]
+        data = f"050e016c{level:04x}0001{stored_max:04x}00"
         return ["2WC", "1", data]
 
-    def power_manual_max(self) -> int | None:
-        """Highest combustion level the panel offers: P03 when Auto is off, the range max when on."""
-        if self.power_range is None:
-            return None
-        return self._manual_high(self.power_range, self.power_steps, self.combustion_auto)
+    def power_levels(self) -> LevelLimits | None:
+        """Combustion levels: P03 manual steps, plus the range max as Auto when enabled."""
+        return self._level_limits(self.power_range, self.power_steps, self.combustion_auto)
 
-    def _manual_high(self, rng, steps, auto_on: bool) -> int:
+    def heating_levels(self) -> LevelLimits | None:
+        """Heating levels: OFF (the range min) and P03 manual steps, plus Auto when enabled."""
+        return self._level_limits(
+            self.heating_setting_range, self.heating_steps, self.heating_auto
+        )
+
+    @staticmethod
+    def _level_limits(rng, steps, auto_on: bool) -> LevelLimits | None:
+        if rng is None:
+            return None
         low, high = rng
-        if not auto_on and steps is not None:
-            return min(high, steps)
-        return high
+        if steps is None:
+            steps = high - 1 if auto_on else high
+        return LevelLimits(
+            low=low,
+            manual_high=min(high, steps),
+            auto_value=high if auto_on else None,
+        )
 
     def build_fan_setting_command(self, value: int) -> list | None:
         """Write the panel's fan setting: the whole record, value replaced.
@@ -546,12 +578,10 @@ class FourHeatLiteApi:
 
         None until the register has been read.
         """
-        if self.heating_setting_range is None:
+        limits = self.heating_levels()
+        if limits is None:
             return None
-        low = self.heating_setting_range[0]
-        high = self._manual_high(self.heating_setting_range, self.heating_steps, self.heating_auto)
-        value = max(low, min(high, value))
-        return self._whole_record(REGISTER_HEATING, value)
+        return self._whole_record(REGISTER_HEATING, limits.clamp(value))
 
     def decode_echo(self, records: list) -> dict:
         """Decode the register records a write reply carries.
