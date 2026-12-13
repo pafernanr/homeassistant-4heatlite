@@ -177,11 +177,16 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         temp = kwargs.get("temperature")
         if temp is None:
             return
-        if self._thermostat() != 1:
-            _LOGGER.warning("Target can only be set on the local thermostat (selector 1)")
+        selector = self._thermostat()
+        cmd = self.coordinator.api.build_setpoint_command(selector, temp)
+        if cmd is None:
+            _LOGGER.warning(
+                "Set point of thermostat %s not read yet, or no thermostat in use: set %s",
+                selector,
+                temp,
+            )
             return
-        cmd = self.coordinator.api.build_temp_command(temp)
-        await self._send_command(cmd, f"set temperature {temp:.1f}C")
+        await self._send_command(cmd, f"set temperature {temp:.1f}C (thermostat {selector})")
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         api = self.coordinator.api

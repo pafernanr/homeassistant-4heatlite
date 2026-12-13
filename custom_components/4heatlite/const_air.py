@@ -18,11 +18,14 @@ REGISTER_POWER = "0e016c"
 REGISTER_HEATING = "0e023f"
 # Thermostat in use (0e/02a2): 0 off, 1 local, 2 remote1, 3 remote2.
 REGISTER_THERMOSTAT = "0e02a2"
-# Remote zones: set point register and probe register, read only.
+# Remote zones: set point register and probe register. The set point is written
+# only with the zone selected as thermostat in use.
 REMOTE_ZONE_REGISTERS = {
     "remote1": ("120058", "12ffe0"),
     "remote2": ("120059", "12ffe8"),
 }
+# Set point register of each remote thermostat selector (2 remote1, 3 remote2).
+REMOTE_SETPOINT_REGISTERS = {2: "120058", 3: "120059"}
 # Data key of the set point of each thermostat in use (selector value); off (0) has none.
 THERMOSTAT_TARGET_KEYS = {1: "target_temp", 2: "remote1_target", 3: "remote2_target"}
 # Data key of each remote probe, shared with the Remote Room Temperature sensors.

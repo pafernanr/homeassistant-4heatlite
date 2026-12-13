@@ -52,7 +52,9 @@ from .const_air import (
     REGISTER_STEPS,
     REGISTER_THERMOSTAT,
     REMOTE_PROBE_KEYS,
+    REMOTE_SETPOINT_REGISTERS,
     REMOTE_ZONE_REGISTERS,
+    THERMOSTAT_TARGET_KEYS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -499,6 +501,25 @@ class FourHeatLiteApi:
         data = f"{WRITE_FUNCTION}{REGISTER_TEMP}{temp_hex}{min_hex}{max_hex}{TEMP_WRITE_SUFFIX}"
         return ["2WC", "1", data]
 
+    def build_setpoint_command(self, selector: int, temp_c: float) -> list | None:
+        """Write the set point of the thermostat in use.
+
+        Selector 1 (local) uses build_temp_command. Remote 1 and 2 send their
+        set point record as read, with the value replaced and clamped to its
+        range. None until that record has been read.
+        """
+        if selector == 1:
+            return self.build_temp_command(temp_c)
+        register = REMOTE_SETPOINT_REGISTERS.get(selector)
+        if register is None:
+            return None
+        record = self._records.get(register)
+        if not record:
+            return None
+        _, low, high = self._decode_register(record)
+        raw = max(low, min(high, int(round(temp_c * self.temp_divisor))))
+        return self._whole_record(register, raw)
+
     def build_power_command(self, level: int) -> list | None:
         """Build write command for combustion power level (register 0e/016c).
 
@@ -602,6 +623,9 @@ class FourHeatLiteApi:
             elif hexdata.startswith(REGISTER_POWER):
                 result["power"] = value
             else:
+                for selector, register in REMOTE_SETPOINT_REGISTERS.items():
+                    if hexdata.startswith(register):
+                        result[THERMOSTAT_TARGET_KEYS[selector]] = value / self.temp_divisor
                 for key, register in FAN_REGISTERS.items():
                     if hexdata.startswith(register):
                         result[key] = value
