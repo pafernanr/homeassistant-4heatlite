@@ -7,25 +7,30 @@
 | State | Stove operating state (OFF, Check Up, Ignition, Stabilization, Run, Modulation, Extinguishing, etc.) | TCP poll (0310 byte 5) |
 | Error | Active error description (None, Failed Ignition, Exhaust over Temperature, etc.) | TCP poll (0310 byte 1) |
 | Exhaust Temperature | Exhaust gas temperature in °C | TCP poll (0310 byte 4) |
-| Room Temperature | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
-| Target Temperature | Configured target room temperature in °C | TCP poll (12/005a register) |
-| Combustion Level | Running combustion level (1-7), from state_info (0c/81 `liv_pot`) | TCP poll (0c/81 register) |
+| Temperature Integrated | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
+| Target Temperature | Set point of the thermostat in use in °C (local `12/005a`, remote1 `12/0058`, remote2 `12/0059`). Unavailable when off | TCP poll (selector `0e/02a2`) |
+| Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux) | TCP poll (0c/81 register) |
 
 ## Binary Sensor Entities
 
 | Entity | Description |
 |--------|-------------|
 | Running | ON when stove is in any active state (ignition, run, modulation, stabilization) |
-| Error Active | ON when an error code is present |
 
 ## Climate Entity
 
 A climate entity is always created for display (current/target temperature, stove state). Write commands (temperature, ON/OFF, power) require the [cloud API proxy](PROXY_MODES.md) — without it, changes are logged but not sent.
 
+The climate follows the thermostat in use, read from the selector `0e/02a2` (0 off, 1 local, 2 remote1, 3 remote2). The **Thermostat in use** select (disabled by default) writes this selector.
+- **1 local**: target `12/005a`, current temperature from the room probe. Target can be set.
+- **2 remote1**: target `12/0058`, current temperature from `12/ffe0`. Target can be set; the write is the record last read with the value replaced (not yet verified on a stove).
+- **3 remote2**: target `12/0059`, current temperature from `12/ffe8`. Target can be set; same write as remote1 (not yet verified on a stove).
+- **0 off**: no target is shown, as on the panel. Current temperature from the room probe.
+
 When the proxy is enabled:
 - **HVAC modes**: OFF / HEAT (sends ON/OFF command to the module)
-- **Target temperature**: 10-40°C, 0.1°C step
-- **Preset modes**: Power 1-7
+- **Target temperature**: 10-40°C, 0.1°C step. Written to the set point of the thermostat in use (local `12/005a`, remote1 `12/0058`, remote2 `12/0059`)
+- **Preset modes**: Power levels 1 to P03 (manual steps). When the Auto power level option is on, an "Auto" preset is added and writes the stove's Auto value (range max)
 - **HVAC action**: OFF, Preheating (ignition), Heating (run/modulation), Idle (extinguishing/standby)
 
 All write commands are queued and delivered to the stove via the proxy within ~60 seconds (module polling interval).
@@ -36,10 +41,10 @@ Additional sensors parsed from the module's `POST /api/devices/store` Values arr
 
 | Entity | Data key | Register | Source (filemap) | Notes |
 |--------|----------|----------|-----------------|-------|
-| Remote Room Temperature | `remote_room_temp` | 12/ffe0 | Temp ambiente remota | Shows unavailable when 0 (no probe) |
-| Remote Room Temperature 2 | `remote_room_temp_2` | 12/ffe8 | Temp ambiente remota 2 | Shows unavailable when 0 (no probe) |
+| Temperature Remote 1 | `remote_room_temp` | 12/ffe0 | Temp ambiente remota | Disabled by default. Read only while enabled. Shows unavailable when 0 (no probe) |
+| Temperature Remote 2 | `remote_room_temp_2` | 12/ffe8 | Temp ambiente remota 2 | Disabled by default. Read only while enabled. Shows unavailable when 0 (no probe) |
 | Airflow | `airflow` | 12/ffed | Flusso aria | Raw value (unit TBD) |
-| Room Fan Power | `heating_fan_power` | Fan setting `0e/038c` (-7..+7) | Potencia ventilador sala | |
+| Room Fan Power | `heating_fan_power` | Fan setting `0e/038c` (-7..+7) | Potencia ventilador sala | Disabled by default |
 | Ducted Fan 1 | `ducted_fan_1` | 0e/0266 | Potencia canalizada 1 | Disabled by default |
 | Ducted Fan 2 | `ducted_fan_2` | 0e/027e | Potencia canalizada 2 | Disabled by default |
 | Cleaning Counter | `cleaning_counter` | 12/ffde | CLEANING 4WEB | Diagnostic |
@@ -56,6 +61,10 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `10` | 0310 main block | compound | `_decode_0310()` — 19 bytes | state, error, on_off, exhaust_temp, room_temp |
 | `12ffff` | Exhaust temp | 12 | bytes 3-4, ×1 | exhaust_temp_store (also polled over TCP) |
 | `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp_store (duplicate) |
+| `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | boiler_temp (disabled by default) |
+| `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | flow_temp_1 (disabled by default) |
+| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | dhw_temp (disabled by default) |
+| `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar (assumed, unverified) | water_pressure (disabled by default) |
 | `12ffe0` | Remote room temp | 12 | bytes 3-4, temp unit | remote_room_temp |
 | `12ffe8` | Remote room temp 2 | 12 | bytes 3-4, temp unit | remote_room_temp_2 |
 | `12ffed` | Airflow | 12 | bytes 3-4, ×1 | airflow |
@@ -64,10 +73,10 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `12005a` | Target temp | 12 | bytes 3-4, temp unit | target_temp |
 | `120058` | Unknown | 12 | bytes 3-4, ×1 | reg_120058 |
 | `120059` | Unknown | 12 | bytes 3-4, ×1 | reg_120059 |
-| `0e016c` | Combustion setting (1-6 manual, 7 = Auto). Writes; reads the setting, not the live output | 0e | bytes 3-4 | power |
-| `0e023f` | Heating setting (OFF = 0, 1-6 manual, 7 = Auto). Writable | 0e | bytes 3-4 | heating_setting (Heating Level, Heating Auto) |
-| `0e0266` | Ducted fan 1 | 0e | bytes 3-4 | ducted_fan_1 |
-| `0e027e` | Ducted fan 2 | 0e | bytes 3-4 | ducted_fan_2 |
+| `0e016c` | Combustion setting. Range (min, max) from the record. Max = Auto, manual is min to max - 1. Writes; reads the setting, not the live output | 0e | bytes 3-4 | power |
+| `0e023f` | Heating setting. Range (min, max) from the record: min = OFF (0), max = Auto, manual is min+1 to max - 1. Writable | 0e | bytes 3-4 | heating_setting (Heating Level select: Off, 1..P03, Auto) |
+| `0e0266` | Ducted fan 1. Range (min, max) from the record. Writable (number entity, disabled by default) | 0e | bytes 3-4 | ducted_fan_1 |
+| `0e027e` | Ducted fan 2. Range (min, max) from the record. Writable (number entity, disabled by default) | 0e | bytes 3-4 | ducted_fan_2 |
 | `0e0231` | Unknown | 0e | bytes 3-4 | reg_0e0231 |
 | `0c81` | State info: running power level | 0c | byte 3, ASCII digit (`liv_pot`) | live_power (Combustion Level sensor), module_info (raw) |
 
@@ -75,7 +84,7 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 
 The integration uses two data sources:
 
-1. **TCP polling** (primary): Direct queries to the module over TCP:80 using the 2WC protocol. Polls every 30 seconds in local mode, every 120 seconds when the proxy is active.
+1. **TCP polling** (primary): Direct queries to the module over TCP:80 using the 2WC protocol. Polls every 30 seconds in local mode, every 120 seconds when the proxy is active. A register is queried only when an enabled entity needs it. Climate and Target Temperature read only the set point of the thermostat in use (selector `0e/02a2`): `12/005a` for local, `12/0058` or `12/0059` for the remote zones. A remote zone is read only when the filemap shows it (`comandi_menu`, `03120058` / `03120059`, `visible`).
 
 2. **Proxy push** (real-time): When the proxy is active, the module pushes sensor data via `POST /api/devices/store` every time values change (typically within seconds of a change) and periodically as a keepalive. This data is injected directly into the coordinator, updating all entities immediately without waiting for the next TCP poll.
 
@@ -174,23 +183,30 @@ The module answers with the updated register, e.g. `["2WC","1","12005a0019000a00
 
 ### Room fan setting
 
-The room fan setting of the panel is the register `0e/038c`, an offset from -7 to +7 on the speed the board picks. `0e/023f` is the heating setting, not the room fan (it reads 7 in Auto):
+The room fan setting of the panel is the register `0e/038c`, found on both Ferlux and Lasian stoves. It is an offset from -7 to +7 on the speed the board picks. It has no Auto. `0e/023f` is the heating setting, not the room fan:
 ```
 0e038c 0005 fff9 0007 00000001038c0000      +5, min -7, max +7
 ```
 Values are two's complement (`fff9` = -7). Writing the whole record with the value replaced changed the panel (+5 → +2).
 
-The **Room Fan** number entity (-7..+7) is always created on `0e/038c`, with the range the record reports. It only appears when that register reads.
+The **Room Fan** select entity (-7..+7, one option per step) is always created on `0e/038c`, with the range the record reports. It is disabled by default, and so is the Room Fan Power sensor. The register is polled only while one of them is enabled in Home Assistant.
 
 ### Combustion and heating settings
 
-- `0e/016c` (Combustion) and `0e/023f` (Heating): 7 = Auto. Heating OFF = 0. Manual steps 1-6.
-- Sliders stop at 6 and are unavailable while the value is 7.
-- The **Auto** switch per setting: on writes 7, off restores the last manual value.
+- `0e/016c` (Combustion) and `0e/023f` (Heating): the UI max is P03 (`0e/0171`) plus 1 when Auto is enabled, otherwise P03. Auto is off by default. The option "Auto power level supported" (options flow, `auto_supported`) enables it per stove: turn it on only if the stove's panel or app shows Auto (Lasian: on; Jollymec: off). The filemap (`gest_potenze`, `auto` "1" = Auto is the top value) is read only when the option is on. The filemap is downloaded at setup into `config/4heatlite/2ways_<code>_<version>.json` and reused. Heating OFF = the register's min (0).
+- A04 (`0e/023c`): when 1, the Heating Level select is not created (and is removed if it existed).
+- Sliders stop at max - 1 and are unavailable while the value equals the max (Auto).
+- The Combustion and Heating Level selects list the manual steps and Auto (Heating also has Off). Selecting a value sends one command, so 5 to 1 is a single write.
 - Verified: both registers write and read back; combustion and heating were restored to the original values after testing.
 - The **Combustion Level** sensor (`0c/0081`) is the live output. It follows `0e/016c` while the stove runs and reads 0 when off. It does not follow `0e/023f`. No live heating output is mapped yet.
 
 To look for a register on another stove, read the `0e` group one address at a time (`["2WC","1","030e<address>"]`, read-only), change the setting on the panel, read again and compare.
+
+### Stove type
+
+At setup you choose the stove type: **Air**, **Hydro**, or **Air + Hydro** (default Air). It is stored in the entry as `stove_type` and can be changed in the options. Only the registers of the chosen type are requested. Air registers (combustion, heating, fan, live level, flue, airflow, remote probes, counters) are requested for Air and Air + Hydro. Shared registers (`0310` main block, `12005a` target temperature) are requested for every type. Entries created before the type existed are Air. Hydro entities are not created yet.
+
+Air registers live in `custom_components/4heatlite/const_air.py`. Hydro registers live in `const_hydro.py`. Shared constants stay in `const.py`.
 
 ### Temperature unit
 

@@ -1,4 +1,4 @@
-"""Number platform for 4HEAT Lite: the panel settings (fan, combustion, heating)."""
+"""Number platform for 4HEAT Lite: the room fan and the ducted fan settings."""
 
 import logging
 
@@ -21,13 +21,13 @@ async def async_setup_entry(
     coordinator: FourHeatLiteCoordinator = hass.data[DOMAIN][entry.entry_id][
         DATA_COORDINATOR
     ]
-    async_add_entities(
-        [
-            FanSettingNumber(coordinator, entry.data[CONF_NAME]),
-            CombustionSettingNumber(coordinator, entry.data[CONF_NAME]),
-            HeatingSettingNumber(coordinator, entry.data[CONF_NAME]),
-        ]
-    )
+    if not coordinator.api.has_air:
+        return
+    entities = [
+        DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_1", "ducted_fan_1"),
+        DuctedFanNumber(coordinator, entry.data[CONF_NAME], "ducted_fan_2", "ducted_fan_2"),
+    ]
+    async_add_entities(entities)
 
 
 class SettingNumber(FourHeatLiteEntity, NumberEntity):
@@ -40,7 +40,6 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
     _command_attr: str
     _label: str
     _unique_suffix: str
-    _has_auto = False
 
     def __init__(self, coordinator, stove_name):
         super().__init__(coordinator, stove_name)
@@ -49,21 +48,13 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
     def _range(self) -> tuple[int, int]:
         return getattr(self.coordinator.api, self._range_attr)
 
-    def _is_auto(self) -> bool:
-        return (
-            self._has_auto
-            and self.coordinator.data is not None
-            and self.coordinator.data.get(self._data_key) == self._range()[1]
-        )
-
     @property
     def native_min_value(self) -> float:
         return self._range()[0]
 
     @property
     def native_max_value(self) -> float:
-        high = self._range()[1]
-        return high - 1 if self._has_auto else high
+        return self._range()[1]
 
     @property
     def native_value(self):
@@ -76,11 +67,13 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
         return (
             super().available
             and getattr(self.coordinator.api, self._range_attr) is not None
-            and not self._is_auto()
         )
 
+    def _build_command(self, value: int):
+        return getattr(self.coordinator.api, self._command_attr)(value)
+
     async def async_set_native_value(self, value: float) -> None:
-        cmd = getattr(self.coordinator.api, self._command_attr)(int(value))
+        cmd = self._build_command(int(value))
         if cmd is None:
             _LOGGER.warning("%s register not read yet: set %s", self._label, value)
             return
@@ -95,43 +88,28 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
             await self.coordinator.async_request_refresh()
 
 
-class FanSettingNumber(SettingNumber):
-    """The room fan setting (0e/038c), -7..+7 on a Ferlux."""
+class DuctedFanNumber(SettingNumber):
+    """A ducted fan level (0e/0266, 0e/027e), range from its record. Off by default."""
 
     _attr_icon = "mdi:fan"
-    _data_key = "fan_setting"
-    _range_attr = "fan_setting_range"
-    _command_attr = "build_fan_setting_command"
-    _default_range = (-7, 7)
-    _attr_translation_key = "fan_setting"
-    _label = "Room Fan"
-    _unique_suffix = "fan_setting"
+    _attr_entity_registry_enabled_default = False
+    _range_attr = "fan_ranges"
+    _command_attr = "build_ducted_fan_command"
+    _default_range = (0, 7)
+
+    def __init__(self, coordinator, stove_name, key: str, translation_key: str):
+        self._data_key = key
+        self._attr_translation_key = translation_key
+        self._label = translation_key
+        self._unique_suffix = f"{key}_setting"
+        super().__init__(coordinator, stove_name)
 
     def _range(self) -> tuple[int, int]:
-        return self.coordinator.api.fan_setting_range or self._default_range
+        return self.coordinator.api.fan_ranges.get(self._data_key, self._default_range)
 
+    @property
+    def available(self) -> bool:
+        return super().available and self._data_key in self.coordinator.api.fan_ranges
 
-class CombustionSettingNumber(SettingNumber):
-    """The combustion setting (0e/016c): 1-6 manual, 7 = Auto."""
-
-    _attr_icon = "mdi:fire"
-    _data_key = "power"
-    _range_attr = "power_range"
-    _command_attr = "build_power_command"
-    _attr_translation_key = "combustion_setting"
-    _label = "Combustion Level"
-    _unique_suffix = "combustion_setting"
-    _has_auto = True
-
-
-class HeatingSettingNumber(SettingNumber):
-    """The heating setting (0e/023f): OFF (0), 1-6 manual, 7 = Auto."""
-
-    _attr_icon = "mdi:radiator"
-    _data_key = "heating_setting"
-    _range_attr = "heating_setting_range"
-    _command_attr = "build_heating_setting_command"
-    _attr_translation_key = "heating_setting"
-    _label = "Heating Level"
-    _unique_suffix = "heating_setting"
-    _has_auto = True
+    def _build_command(self, value: int):
+        return self.coordinator.api.build_ducted_fan_command(self._data_key, value)

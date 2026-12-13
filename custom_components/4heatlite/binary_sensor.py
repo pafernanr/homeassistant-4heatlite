@@ -23,7 +23,6 @@ async def async_setup_entry(
     name = entry.data[CONF_NAME]
     async_add_entities([
         StoveRunningSensor(coordinator, name),
-        StoveErrorActiveSensor(coordinator, name),
     ])
 
 
@@ -43,33 +42,6 @@ class StoveRunningSensor(CoordinatorEntity, BinarySensorEntity):
         if self.coordinator.data is None:
             return None
         return self.coordinator.data["state"] != 0
-
-    @property
-    def device_info(self):
-        return {
-            "identifiers": {(DOMAIN, self._stove_name)},
-            "name": self._stove_name,
-            "manufacturer": "4HEAT",
-            "model": "Lite",
-        }
-
-
-class StoveErrorActiveSensor(CoordinatorEntity, BinarySensorEntity):
-    _attr_device_class = BinarySensorDeviceClass.PROBLEM
-    _attr_has_entity_name = True
-    _attr_translation_key = "error_active"
-    _attr_icon = "mdi:alert-circle"
-
-    def __init__(self, coordinator, stove_name):
-        super().__init__(coordinator)
-        self._stove_name = stove_name
-        self._attr_unique_id = f"{stove_name}_error_active"
-
-    @property
-    def is_on(self):
-        if self.coordinator.data is None:
-            return None
-        return self.coordinator.data["error"] != 0
 
     @property
     def device_info(self):

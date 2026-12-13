@@ -6,24 +6,35 @@ import socket
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_HOST, Platform
+from homeassistant.const import CONF_HOST, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_registry as er
 
 from .api import FourHeatLiteApi
+from .const_air import DEFAULT_FAN_REGISTER
+from .filemap import (
+    FilemapError,
+    async_load_filemap,
+    read_auto_support,
+    read_log_registers,
+    read_remote_visible,
+)
 from .const import (
     CONF_ACTIVE_SCHEDULE,
     CONF_CACHED_SCHEDULE,
     CONF_CACHED_SCHEDULES,
     CONF_DEVICE_ID,
+    CONF_STOVE_TYPE,
+    STOVE_AIR,
     CONF_HEATING_MAX,
     CONF_HEATING_MIN,
     CONF_POWER_MAX,
     CONF_POWER_MIN,
-    DEFAULT_FAN_REGISTER,
     CONF_MODULE_ADDRESS,
     CONF_PROXY_MODE,
+    CONF_AUTO_SUPPORTED,
     CONF_SCHEDULE_ENABLED,
     DATA_COORDINATOR,
     DOMAIN,
@@ -53,6 +64,56 @@ _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.CLIMATE]
 DATA_PLATFORMS = "platforms"
+# Register groups the coordinator polls, and the entities that need them:
+# (platform domain, unique id suffix, enabled by default). Polled only while one is enabled.
+POLL_GROUP_ENTITIES = {
+    "thermostat": (
+        ("climate", "climate", True),
+        ("select", "thermostat", False),
+        ("sensor", "target_temp", True),
+    ),
+    # Set point of the thermostat in use. Only the one the selector points to is read.
+    "target": (("climate", "climate", True), ("sensor", "target_temp", True)),
+    # Temperature unit, from the local set point range: needed to decode temperatures.
+    "unit": (
+        ("sensor", "room_temp", True),
+        ("sensor", "remote_room_temp", False),
+        ("sensor", "remote_room_temp_2", False),
+    ),
+    "sensors": (
+        ("climate", "climate", True),
+        ("sensor", "state", True),
+        ("sensor", "error", True),
+        ("sensor", "exhaust_temp", True),
+        ("sensor", "room_temp", True),
+        ("binary_sensor", "running", True),
+    ),
+    "climate": (("climate", "climate", True),),
+    "power": (("select", "combustion_setting", True),),
+    "fans": (
+        ("number", "ducted_fan_1_setting", False),
+        ("number", "ducted_fan_2_setting", False),
+        ("sensor", "ducted_fan_1", False),
+        ("sensor", "ducted_fan_2", False),
+    ),
+    # Hydro info registers from the filemap: polled only when one of these sensors is enabled.
+    "hydro": (
+        ("sensor", "boiler_temp", False),
+        ("sensor", "flow_temp_1", False),
+        ("sensor", "dhw_temp", False),
+        ("sensor", "water_pressure", False),
+    ),
+    "fan_setting": (
+        ("select", "fan_setting", False),
+        ("sensor", "heating_fan_power", False),
+    ),
+    "heating_setting": (("select", "heating_setting", True),),
+    "live_power": (("sensor", "power_level", True), ("climate", "climate", True)),
+    "remote1_probe": (("sensor", "remote_room_temp", False),),
+    "remote2_probe": (("sensor", "remote_room_temp_2", False),),
+}
+# Probe group -> remote zone. A probe is polled only when the filemap shows its zone.
+REMOTE_PROBE_GROUPS = {"remote1_probe": "remote1", "remote2_probe": "remote2"}
 PROXY_STATE = "proxy_state"
 
 
@@ -67,6 +128,55 @@ async def _async_resolve_host(hass: HomeAssistant, host: str) -> str:
     except OSError:
         pass
     return host
+
+
+def _remove_stale_entities(hass: HomeAssistant, entry: ConfigEntry, api) -> None:
+    """Drop registry entries left by the old switch and number controls, and the heating level when A04 hides it."""
+    stove_name = entry.data[CONF_NAME]
+    stale = [
+        ("switch", f"{stove_name}_combustion_auto"),
+        ("switch", f"{stove_name}_heating_auto"),
+        ("number", f"{stove_name}_combustion_setting"),
+        ("number", f"{stove_name}_heating_setting"),
+        ("number", f"{stove_name}_fan_setting"),
+        ("climate", f"{stove_name}_climate_remote_1"),
+        ("climate", f"{stove_name}_climate_remote_2"),
+        ("binary_sensor", f"{stove_name}_error_active"),
+    ]
+    if api.automatic_heating:
+        stale.append(("select", f"{stove_name}_heating_setting"))
+    registry = er.async_get(hass)
+    for domain, unique_id in stale:
+        entity_id = registry.async_get_entity_id(domain, DOMAIN, unique_id)
+        if entity_id:
+            registry.async_remove(entity_id)
+
+
+def _wanted_poll_groups(hass: HomeAssistant, entry: ConfigEntry, api) -> set[str]:
+    """Register groups that an enabled entity needs. Disabled entities are not polled.
+
+    An entity missing from the registry yet takes its default (ducted fans are off by default).
+    A remote probe is not polled when the filemap does not show its zone.
+    """
+    registry = er.async_get(hass)
+    stove_name = entry.data[CONF_NAME]
+    wanted: set[str] = set()
+    for group, entities in POLL_GROUP_ENTITIES.items():
+        zone = REMOTE_PROBE_GROUPS.get(group)
+        if zone and not api.remote_visible.get(zone):
+            continue
+        for domain, suffix, default_enabled in entities:
+            if group == "heating_setting" and api.automatic_heating:
+                continue
+            entity_id = registry.async_get_entity_id(domain, DOMAIN, f"{stove_name}_{suffix}")
+            if entity_id:
+                enabled = registry.async_get(entity_id).disabled_by is None
+            else:
+                enabled = default_enabled
+            if enabled:
+                wanted.add(group)
+                break
+    return wanted
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -94,27 +204,59 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         host = await _async_resolve_host(hass, stored_host)
 
     coordinator = FourHeatLiteCoordinator(hass, host)
-    coordinator.api.fan_register = DEFAULT_FAN_REGISTER
-    if CONF_POWER_MIN not in entry.data or CONF_HEATING_MIN not in entry.data:
-        power_range = await hass.async_add_executor_job(coordinator.api.query_power_range)
-        heating_range = await hass.async_add_executor_job(coordinator.api.query_heating_range)
-        if not power_range or not heating_range:
-            raise ConfigEntryNotReady("Could not read the power ranges from the stove")
+    api = coordinator.api
+    api.fan_register = DEFAULT_FAN_REGISTER
+    # Entries set up before the stove type existed are Air-only.
+    if CONF_STOVE_TYPE not in entry.data:
         hass.config_entries.async_update_entry(
-            entry,
-            data={
-                **entry.data,
-                CONF_POWER_MIN: power_range[0],
-                CONF_POWER_MAX: power_range[1],
-                CONF_HEATING_MIN: heating_range[0],
-                CONF_HEATING_MAX: heating_range[1],
-            },
+            entry, data={**entry.data, CONF_STOVE_TYPE: STOVE_AIR}
         )
-    coordinator.api.power_range = (entry.data[CONF_POWER_MIN], entry.data[CONF_POWER_MAX])
-    coordinator.api.heating_setting_range = (
-        entry.data[CONF_HEATING_MIN],
-        entry.data[CONF_HEATING_MAX],
-    )
+    api.set_stove_type(entry.data[CONF_STOVE_TYPE])
+    if api.has_air or api.has_water:
+        info = await hass.async_add_executor_job(api.query_product_info)
+        if not info:
+            raise ConfigEntryNotReady("Could not read the product code from the stove")
+        try:
+            filemap = await async_load_filemap(
+                hass, info["product_code"], info["product_version"]
+            )
+        except FilemapError as err:
+            raise ConfigEntryNotReady(str(err)) from err
+        api.log_registers = read_log_registers(filemap)
+    if api.has_air:
+        support, comando = read_auto_support(filemap)
+        auto_on = entry.options.get(CONF_AUTO_SUPPORTED, False)
+        api.combustion_auto = auto_on and support["combustion"]
+        api.heating_auto = auto_on and support["heating"]
+        api.comando_auto = comando
+        api.remote_visible = read_remote_visible(filemap)
+        steps = await hass.async_add_executor_job(api.query_steps)
+        automatic_heating = await hass.async_add_executor_job(api.query_automatic_heating)
+        if steps is None or automatic_heating is None:
+            raise ConfigEntryNotReady("Could not read the steps or heating mode from the stove")
+        _remove_stale_entities(hass, entry, api)
+    if api.has_air:
+        if CONF_POWER_MIN not in entry.data:
+            power_range = await hass.async_add_executor_job(api.query_power_range)
+            heating_range = await hass.async_add_executor_job(api.query_heating_range)
+            if not power_range or not heating_range:
+                raise ConfigEntryNotReady("Could not read the power ranges from the stove")
+            hass.config_entries.async_update_entry(
+                entry,
+                data={
+                    **entry.data,
+                    CONF_POWER_MIN: power_range[0],
+                    CONF_POWER_MAX: power_range[1],
+                    CONF_HEATING_MIN: heating_range[0],
+                    CONF_HEATING_MAX: heating_range[1],
+                },
+            )
+        api.power_range = (entry.data[CONF_POWER_MIN], entry.data[CONF_POWER_MAX])
+        api.heating_setting_range = (
+            entry.data[CONF_HEATING_MIN],
+            entry.data[CONF_HEATING_MAX],
+        )
+    _LOGGER.info("Stove type: %s", entry.data[CONF_STOVE_TYPE])
 
     hass.data.setdefault(DOMAIN, {})
 
@@ -160,11 +302,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         DATA_COORDINATOR: coordinator,
     }
 
-    platforms = list(PLATFORMS) + [Platform.NUMBER, Platform.SWITCH]
+    platforms = list(PLATFORMS) + [Platform.NUMBER, Platform.SELECT]
     entry_data[DATA_PLATFORMS] = platforms
 
     hass.data[DOMAIN][entry.entry_id] = entry_data
 
+    if coordinator.api.has_air:
+        coordinator.wanted_groups = _wanted_poll_groups(hass, entry, coordinator.api)
     await coordinator.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, platforms)
 

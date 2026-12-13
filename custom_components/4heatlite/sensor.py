@@ -8,7 +8,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_NAME, UnitOfTemperature
+from homeassistant.const import CONF_NAME, UnitOfPressure, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -21,6 +21,7 @@ from .const import (
     STATE_KEYS,
     UNKNOWN_KEY,
 )
+from .const_air import THERMOSTAT_TARGET_KEYS
 from .coordinator import FourHeatLiteCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -37,14 +38,16 @@ async def async_setup_entry(
     entities = [
         StoveStateSensor(coordinator, name),
         StoveErrorSensor(coordinator, name),
-        ExhaustTemperatureSensor(coordinator, name),
         RoomTemperatureSensor(coordinator, name),
         TargetTemperatureSensor(coordinator, name),
-        PowerLevelSensor(coordinator, name),
     ]
 
-    for defn in REGISTER_SENSOR_DEFS:
-        entities.append(RegisterSensor(coordinator, name, defn))
+    if coordinator.api.has_air:
+        entities += [ExhaustTemperatureSensor(coordinator, name), PowerLevelSensor(coordinator, name)]
+        entities += [RegisterSensor(coordinator, name, defn) for defn in REGISTER_SENSOR_DEFS]
+
+    if coordinator.api.has_water:
+        entities += [RegisterSensor(coordinator, name, defn) for defn in HYDRO_SENSOR_DEFS]
 
     async_add_entities(entities)
 
@@ -166,7 +169,10 @@ class TargetTemperatureSensor(FourHeatLiteEntity, SensorEntity):
     def native_value(self):
         if self.coordinator.data is None:
             return None
-        return self.coordinator.data.get("target_temp")
+        key = THERMOSTAT_TARGET_KEYS.get(self.coordinator.data.get("thermostat"))
+        if key is None:
+            return None
+        return self.coordinator.data.get(key)
 
 
 class PowerLevelSensor(FourHeatLiteEntity, SensorEntity):
@@ -192,6 +198,7 @@ REGISTER_SENSOR_DEFS = [
         "state_class": SensorStateClass.MEASUREMENT,
         "precision": 1,
         "zero_means_absent": True,
+        "enabled_default": False,
     },
     {
         "key": "remote_room_temp_2",
@@ -200,6 +207,7 @@ REGISTER_SENSOR_DEFS = [
         "state_class": SensorStateClass.MEASUREMENT,
         "precision": 1,
         "zero_means_absent": True,
+        "enabled_default": False,
     },
     {
         "key": "airflow",
@@ -210,6 +218,7 @@ REGISTER_SENSOR_DEFS = [
         "key": "heating_fan_power",
         "icon": "mdi:fan",
         "state_class": SensorStateClass.MEASUREMENT,
+        "enabled_default": False,
     },
     {
         "key": "ducted_fan_1",
@@ -236,6 +245,41 @@ REGISTER_SENSOR_DEFS = [
         "icon": "mdi:wrench",
         "state_class": SensorStateClass.TOTAL_INCREASING,
         "entity_category": EntityCategory.DIAGNOSTIC,
+        "enabled_default": False,
+    },
+]
+
+HYDRO_SENSOR_DEFS = [
+    {
+        "key": "boiler_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "flow_temp_1",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "dhw_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "water_pressure",
+        "device_class": SensorDeviceClass.PRESSURE,
+        "unit": UnitOfPressure.MBAR,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 0,
         "enabled_default": False,
     },
 ]

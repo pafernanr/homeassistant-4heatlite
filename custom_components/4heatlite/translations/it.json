@@ -24,7 +24,8 @@
           "name": "Nome della stufa",
           "host": "Host (indirizzo IP del modulo 4HEAT)",
           "proxy_mode": "Modalità proxy",
-          "module_address": "IP previsto del modulo"
+          "module_address": "IP previsto del modulo",
+          "stove_type": "Tipo di stufa"
         },
         "data_description": {
           "module_address": "IP di origine che Home Assistant si aspetta per le richieste proxy. Usa l'IP del router se il modulo è dietro NAT."
@@ -41,13 +42,16 @@
   "options": {
     "step": {
       "init": {
-        "description": "Le modalità «Cloud Keepalive» e «Local Only» richiedono la configurazione di DNS/DNAT. Vedi la [documentazione sulle modalità proxy]({proxy_modes_url}).",
+        "description": "Le modalità «Cloud Keepalive» e «Local Only» richiedono la configurazione di DNS/DNAT. Vedi la [documentazione sulle modalità proxy]({proxy_modes_url}).\n\nFile JSON filemap della stufa: [filemap.json]({filemap_url}) (usa «Salva link con nome»)",
         "data": {
           "proxy_mode": "Modalità proxy",
           "module_address": "IP previsto del modulo",
+          "stove_type": "Tipo di stufa",
+          "auto_supported": "Livello di potenza Auto supportato",
           "schedule_type": "Protocollo del programma"
         },
         "data_description": {
+          "auto_supported": "Attivare solo se il pannello o l'app della stufa mostrano Auto per combustione o riscaldamento. Disattivato nasconde Auto (predefinito).",
           "schedule_type": "Alcune stufe supportano solo H24, altre sia H24 che CCS. [Maggiori info]({scheduling_url})",
           "module_address": "IP di origine che Home Assistant si aspetta per le richieste proxy. Usa l'IP del router se il modulo è dietro NAT."
         }
@@ -81,6 +85,12 @@
     }
   },
   "selector": {
+    "stove_type": {
+      "options": {
+        "air": "Aria",
+        "hydro": "Idro"
+      }
+    },
     "schedule_type": {
       "options": {
         "off": "Spento – nessun programma sulla stufa",
@@ -98,9 +108,6 @@
     "binary_sensor": {
       "running": {
         "name": "In funzione"
-      },
-      "error_active": {
-        "name": "Allarme attivo"
       }
     },
     "sensor": {
@@ -117,6 +124,7 @@
           "safety": "Sicurezza",
           "block": "Bloccata",
           "recover_ignition": "Riaccensione",
+          "retry_ignition": "Ritentativo di accensione",
           "standby": "Standby",
           "run_m": "Funzionamento M",
           "unknown": "Sconosciuto"
@@ -137,6 +145,7 @@
           "low_boiler_pressure": "Pressione caldaia bassa",
           "high_boiler_pressure": "Pressione caldaia alta",
           "clock_reset": "Orologio resettato (mancanza di corrente)",
+          "pellet_thermostat_open": "Termostato pellet aperto",
           "failed_ignition": "Accensione fallita",
           "ignition_error": "Errore di accensione",
           "lack_of_voltage": "Mancanza di tensione",
@@ -147,7 +156,7 @@
         "name": "Temperatura fumi"
       },
       "room_temperature": {
-        "name": "Temperatura ambiente"
+        "name": "Temperatura integrata"
       },
       "target_temperature": {
         "name": "Temperatura impostata"
@@ -156,13 +165,25 @@
         "name": "Livello di combustione"
       },
       "remote_room_temp": {
-        "name": "Temperatura ambiente remota"
+        "name": "Temperatura remota 1"
       },
       "remote_room_temp_2": {
-        "name": "Temperatura ambiente remota 2"
+        "name": "Temperatura remota 2"
       },
       "airflow": {
         "name": "Flusso d'aria"
+      },
+      "boiler_temp": {
+        "name": "Temperatura caldaia"
+      },
+      "flow_temp_1": {
+        "name": "Temperatura mandata 1"
+      },
+      "dhw_temp": {
+        "name": "Temperatura ACS"
+      },
+      "water_pressure": {
+        "name": "Pressione acqua"
       },
       "heating_fan_power": {
         "name": "Potenza ventilatore riscaldamento"
@@ -181,22 +202,38 @@
       }
     },
     "number": {
+      "ducted_fan_1": {
+        "name": "Ventilatore canalizzato 1 impostazione"
+      },
+      "ducted_fan_2": {
+        "name": "Ventilatore canalizzato 2 impostazione"
+      }
+    },
+    "select": {
+      "thermostat": {
+        "name": "Termostato in uso",
+        "state": {
+          "off": "Spento",
+          "integrated": "Integrato",
+          "remote1": "Remoto 1",
+          "remote2": "Remoto 2"
+        }
+      },
       "fan_setting": {
         "name": "Ventilatore ambiente"
       },
       "combustion_setting": {
-        "name": "Livello di combustione"
+        "name": "Livello di combustione",
+        "state": {
+          "auto": "Auto"
+        }
       },
       "heating_setting": {
-        "name": "Livello riscaldamento"
-      }
-    },
-    "switch": {
-      "combustion_auto": {
-        "name": "Combustione automatica"
-      },
-      "heating_auto": {
-        "name": "Riscaldamento automatico"
+        "name": "Livello riscaldamento",
+        "state": {
+          "off": "Spento",
+          "auto": "Auto"
+        }
       }
     }
   }

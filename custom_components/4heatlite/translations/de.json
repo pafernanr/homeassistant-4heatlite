@@ -24,7 +24,8 @@
           "name": "Name des Ofens",
           "host": "Host (IP-Adresse des 4HEAT-Moduls)",
           "proxy_mode": "Proxy-Modus",
-          "module_address": "Erwartete Modul-IP"
+          "module_address": "Erwartete Modul-IP",
+          "stove_type": "Ofentyp"
         },
         "data_description": {
           "module_address": "Quell-IP, von der Home Assistant Proxy-Anfragen erwartet. Bei NAT die Router-IP eintragen."
@@ -41,13 +42,16 @@
   "options": {
     "step": {
       "init": {
-        "description": "Die Modi „Cloud Keepalive“ und „Local Only“ erfordern eine DNS-/DNAT-Einrichtung. Siehe [Dokumentation zu den Proxy-Modi]({proxy_modes_url}).",
+        "description": "Die Modi „Cloud Keepalive“ und „Local Only“ erfordern eine DNS-/DNAT-Einrichtung. Siehe [Dokumentation zu den Proxy-Modi]({proxy_modes_url}).\n\nFilemap-JSON-Datei des Ofens: [filemap.json]({filemap_url}) („Link speichern unter“ verwenden)",
         "data": {
           "proxy_mode": "Proxy-Modus",
           "module_address": "Erwartete Modul-IP",
+          "stove_type": "Ofentyp",
+          "auto_supported": "Auto-Leistungsstufe unterstützt",
           "schedule_type": "Zeitplanprotokoll"
         },
         "data_description": {
+          "auto_supported": "Nur einschalten, wenn Bedienfeld oder App des Ofens Auto für Verbrennung oder Heizung zeigen. Aus blendet Auto aus (Standard).",
           "schedule_type": "Manche Öfen unterstützen nur H24, andere sowohl H24 als auch CCS. [Mehr Infos]({scheduling_url})",
           "module_address": "Quell-IP, von der Home Assistant Proxy-Anfragen erwartet. Bei NAT die Router-IP eintragen."
         }
@@ -81,6 +85,12 @@
     }
   },
   "selector": {
+    "stove_type": {
+      "options": {
+        "air": "Luft",
+        "hydro": "Wasser (Hydro)"
+      }
+    },
     "schedule_type": {
       "options": {
         "off": "Aus – kein Zeitplan auf dem Ofen",
@@ -98,9 +108,6 @@
     "binary_sensor": {
       "running": {
         "name": "In Betrieb"
-      },
-      "error_active": {
-        "name": "Störung"
       }
     },
     "sensor": {
@@ -117,6 +124,7 @@
           "safety": "Sicherheitsabschaltung",
           "block": "Gesperrt",
           "recover_ignition": "Neuzündung",
+          "retry_ignition": "Zündwiederholung",
           "standby": "Standby",
           "run_m": "Betrieb M",
           "unknown": "Unbekannt"
@@ -137,6 +145,7 @@
           "low_boiler_pressure": "Kesseldruck zu niedrig",
           "high_boiler_pressure": "Kesseldruck zu hoch",
           "clock_reset": "Uhr zurückgesetzt (Stromausfall)",
+          "pellet_thermostat_open": "Pellet-Thermostat offen",
           "failed_ignition": "Zündung fehlgeschlagen",
           "ignition_error": "Zündfehler",
           "lack_of_voltage": "Unterspannung",
@@ -147,7 +156,7 @@
         "name": "Abgastemperatur"
       },
       "room_temperature": {
-        "name": "Raumtemperatur"
+        "name": "Temperatur integriert"
       },
       "target_temperature": {
         "name": "Solltemperatur"
@@ -156,13 +165,25 @@
         "name": "Verbrennungsstufe"
       },
       "remote_room_temp": {
-        "name": "Raumtemperatur Fernfühler"
+        "name": "Temperatur Fern 1"
       },
       "remote_room_temp_2": {
-        "name": "Raumtemperatur Fernfühler 2"
+        "name": "Temperatur Fern 2"
       },
       "airflow": {
         "name": "Luftdurchsatz"
+      },
+      "boiler_temp": {
+        "name": "Kesseltemperatur"
+      },
+      "flow_temp_1": {
+        "name": "Vorlauftemperatur 1"
+      },
+      "dhw_temp": {
+        "name": "Brauchwassertemperatur"
+      },
+      "water_pressure": {
+        "name": "Wasserdruck"
       },
       "heating_fan_power": {
         "name": "Gebläse Heizen"
@@ -181,22 +202,38 @@
       }
     },
     "number": {
+      "ducted_fan_1": {
+        "name": "Kanalgebläse 1 Einstellung"
+      },
+      "ducted_fan_2": {
+        "name": "Kanalgebläse 2 Einstellung"
+      }
+    },
+    "select": {
+      "thermostat": {
+        "name": "Verwendeter Thermostat",
+        "state": {
+          "off": "Aus",
+          "integrated": "Integriert",
+          "remote1": "Fern 1",
+          "remote2": "Fern 2"
+        }
+      },
       "fan_setting": {
         "name": "Raumlüfter"
       },
       "combustion_setting": {
-        "name": "Verbrennungsstufe"
+        "name": "Verbrennungsstufe",
+        "state": {
+          "auto": "Auto"
+        }
       },
       "heating_setting": {
-        "name": "Heizstufe"
-      }
-    },
-    "switch": {
-      "combustion_auto": {
-        "name": "Verbrennung Auto"
-      },
-      "heating_auto": {
-        "name": "Heizung Auto"
+        "name": "Heizstufe",
+        "state": {
+          "off": "Aus",
+          "auto": "Auto"
+        }
       }
     }
   }

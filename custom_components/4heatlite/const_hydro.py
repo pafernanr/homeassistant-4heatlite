@@ -1,0 +1,11 @@
+"""Hydro stove constants: the info registers the stove filemap declares for hydro sensors."""
+
+# Hydro info registers, as declared in the stove filemap (comandi_log).
+# Key: sensor key. Value: (query, record prefix, kind).
+# kind "temp" uses the stove's temperature divisor; "mbar" is the raw value.
+HYDRO_REGISTERS = {
+    "boiler_temp": ('["2WC","1","0312fffc"]', "12fffc", "temp"),
+    "flow_temp_1": ('["2WC","1","0312ffe4"]', "12ffe4", "temp"),
+    "dhw_temp": ('["2WC","1","0312ffe2"]', "12ffe2", "temp"),
+    "water_pressure": ('["2WC","1","0312fffb"]', "12fffb", "mbar"),
+}

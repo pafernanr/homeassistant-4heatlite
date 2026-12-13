@@ -16,9 +16,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import FourHeatLiteApi
 from .const import DATA_COORDINATOR, DOMAIN
+from .const_air import THERMOSTAT_TARGET_KEYS
 from .coordinator import FourHeatLiteCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+PRESET_AUTO = "Auto"
 
 HEATING_STATES = {5, 6, 13}
 PREHEATING_STATES = {1, 2, 3, 4, 10, 30, 31, 32, 33, 34}
@@ -60,8 +63,8 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
             "model": "Lite",
         }
 
-    # Step, range and power levels follow what the stove reports: whole °C
-    # and power 1-6 on Jollymec, 0.1 °C and power 1-7 on Lasian.
+    # Step and range follow what the stove reports: whole °C or 0.1 °C.
+    # Power presets are the manual levels, plus Auto when enabled.
     @property
     def target_temperature_step(self):
         return 1.0 if self.coordinator.api.temp_divisor == 1 else 0.1
@@ -78,20 +81,44 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
 
     @property
     def preset_modes(self):
-        low, high = self.coordinator.api.power_range
-        return [f"Power {i}" for i in range(low, high + 1)]
+        limits = self.coordinator.api.power_levels()
+        if limits is None:
+            return []
+        modes = [f"Power {level}" for level in limits.manual_levels]
+        if limits.auto_value is not None:
+            modes.append(PRESET_AUTO)
+        return modes
 
     @property
     def native_current_temperature(self):
         if self.coordinator.data is None:
             return None
-        return self.coordinator.data.get("room_temp")
+        return self.coordinator.data.get(self._current_key())
 
     @property
     def native_target_temperature(self):
         if self.coordinator.data is None:
             return None
-        return self.coordinator.data.get("target_temp")
+        target_key = self._target_key()
+        if target_key is None:
+            return None
+        return self.coordinator.data.get(target_key)
+
+    def _thermostat(self) -> int | None:
+        if self.coordinator.data is None:
+            return None
+        return self.coordinator.data.get("thermostat")
+
+    def _target_key(self) -> str | None:
+        """Set point of the thermostat in use: none when off (0), as on the panel."""
+        return THERMOSTAT_TARGET_KEYS.get(self._thermostat())
+
+    def _current_key(self) -> str:
+        """Probe of the thermostat in use; the room probe when off or unknown."""
+        return {
+            2: "remote_room_temp",
+            3: "remote_room_temp_2",
+        }.get(self._thermostat(), "room_temp")
 
     @property
     def hvac_mode(self):
@@ -121,9 +148,12 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         if self.coordinator.data is None:
             return None
         power = self.coordinator.data.get("live_power")
-        if power is not None:
-            return f"Power {power}"
-        return None
+        if power is None:
+            return None
+        limits = self.coordinator.api.power_levels()
+        if limits is not None and power == limits.auto_value:
+            return PRESET_AUTO
+        return f"Power {power}"
 
     async def _send_command(self, cmd: list, desc: str) -> None:
         result = await self.hass.async_add_executor_job(
@@ -147,17 +177,32 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         temp = kwargs.get("temperature")
         if temp is None:
             return
-        cmd = self.coordinator.api.build_temp_command(temp)
-        await self._send_command(cmd, f"set temperature {temp:.1f}C")
+        selector = self._thermostat()
+        cmd = self.coordinator.api.build_setpoint_command(selector, temp)
+        if cmd is None:
+            _LOGGER.warning(
+                "Set point of thermostat %s not read yet, or no thermostat in use: set %s",
+                selector,
+                temp,
+            )
+            return
+        await self._send_command(cmd, f"set temperature {temp:.1f}C (thermostat {selector})")
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
-        try:
-            level = int(preset_mode.split()[-1])
-        except (ValueError, IndexError):
+        api = self.coordinator.api
+        limits = api.power_levels()
+        if limits is None:
             return
-        await self._send_command(
-            self.coordinator.api.build_power_command(level), f"set power {level}"
-        )
+        if preset_mode == PRESET_AUTO:
+            level = limits.auto_value
+        else:
+            try:
+                level = int(preset_mode.split()[-1])
+            except (ValueError, IndexError):
+                return
+        if level is None:
+            return
+        await self._send_command(api.build_power_command(level), f"set power {level}")
 
     async def async_turn_on(self) -> None:
         await self.async_set_hvac_mode(HVACMode.HEAT)

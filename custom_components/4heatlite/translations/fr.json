@@ -24,7 +24,8 @@
           "name": "Nom du poêle",
           "host": "Hôte (adresse IP du module 4HEAT)",
           "proxy_mode": "Mode proxy",
-          "module_address": "IP attendue du module"
+          "module_address": "IP attendue du module",
+          "stove_type": "Type de poêle"
         },
         "data_description": {
           "module_address": "IP source que Home Assistant attend pour les requêtes proxy. Utilisez l'IP du routeur si le module est derrière un NAT."
@@ -41,13 +42,16 @@
   "options": {
     "step": {
       "init": {
-        "description": "Les modes « Cloud Keepalive » et « Local Only » nécessitent une configuration DNS/DNAT. Voir la [documentation des modes proxy]({proxy_modes_url}).",
+        "description": "Les modes « Cloud Keepalive » et « Local Only » nécessitent une configuration DNS/DNAT. Voir la [documentation des modes proxy]({proxy_modes_url}).\n\nFichier JSON filemap du poêle : [filemap.json]({filemap_url}) (utiliser « Enregistrer le lien sous »)",
         "data": {
           "proxy_mode": "Mode proxy",
           "module_address": "IP attendue du module",
+          "stove_type": "Type de poêle",
+          "auto_supported": "Niveau de puissance Auto pris en charge",
           "schedule_type": "Protocole de programme"
         },
         "data_description": {
+          "auto_supported": "Activez seulement si le panneau ou l'application du poêle affiche Auto pour la combustion ou le chauffage. Désactivé masque Auto (par défaut).",
           "schedule_type": "Certains poêles ne prennent en charge que H24, d'autres H24 et CCS. [Plus d'infos]({scheduling_url})",
           "module_address": "IP source que Home Assistant attend pour les requêtes proxy. Utilisez l'IP du routeur si le module est derrière un NAT."
         }
@@ -81,6 +85,12 @@
     }
   },
   "selector": {
+    "stove_type": {
+      "options": {
+        "air": "Air",
+        "hydro": "Hydro"
+      }
+    },
     "schedule_type": {
       "options": {
         "off": "Désactivé – aucun programme sur le poêle",
@@ -98,9 +108,6 @@
     "binary_sensor": {
       "running": {
         "name": "En marche"
-      },
-      "error_active": {
-        "name": "Défaut actif"
       }
     },
     "sensor": {
@@ -117,6 +124,7 @@
           "safety": "Sécurité",
           "block": "Bloqué",
           "recover_ignition": "Réallumage",
+          "retry_ignition": "Nouvelle tentative d'allumage",
           "standby": "Veille",
           "run_m": "Marche M",
           "unknown": "Inconnu"
@@ -137,6 +145,7 @@
           "low_boiler_pressure": "Pression de chaudière basse",
           "high_boiler_pressure": "Pression de chaudière haute",
           "clock_reset": "Horloge réinitialisée (coupure)",
+          "pellet_thermostat_open": "Thermostat pellets ouvert",
           "failed_ignition": "Échec d'allumage",
           "ignition_error": "Erreur d'allumage",
           "lack_of_voltage": "Sous-tension",
@@ -147,7 +156,7 @@
         "name": "Température des fumées"
       },
       "room_temperature": {
-        "name": "Température ambiante"
+        "name": "Température intégrée"
       },
       "target_temperature": {
         "name": "Température de consigne"
@@ -156,13 +165,25 @@
         "name": "Niveau de combustion"
       },
       "remote_room_temp": {
-        "name": "Température ambiante distante"
+        "name": "Température distante 1"
       },
       "remote_room_temp_2": {
-        "name": "Température ambiante distante 2"
+        "name": "Température distante 2"
       },
       "airflow": {
         "name": "Débit d'air"
+      },
+      "boiler_temp": {
+        "name": "Température chaudière"
+      },
+      "flow_temp_1": {
+        "name": "Température départ 1"
+      },
+      "dhw_temp": {
+        "name": "Température ECS"
+      },
+      "water_pressure": {
+        "name": "Pression d'eau"
       },
       "heating_fan_power": {
         "name": "Puissance ventilateur chauffage"
@@ -181,22 +202,38 @@
       }
     },
     "number": {
+      "ducted_fan_1": {
+        "name": "Ventilateur gainé 1 réglage"
+      },
+      "ducted_fan_2": {
+        "name": "Ventilateur gainé 2 réglage"
+      }
+    },
+    "select": {
+      "thermostat": {
+        "name": "Thermostat utilisé",
+        "state": {
+          "off": "Arrêt",
+          "integrated": "Intégré",
+          "remote1": "Distant 1",
+          "remote2": "Distant 2"
+        }
+      },
       "fan_setting": {
         "name": "Ventilateur pièce"
       },
       "combustion_setting": {
-        "name": "Niveau de combustion"
+        "name": "Niveau de combustion",
+        "state": {
+          "auto": "Auto"
+        }
       },
       "heating_setting": {
-        "name": "Niveau de chauffage"
-      }
-    },
-    "switch": {
-      "combustion_auto": {
-        "name": "Combustion auto"
-      },
-      "heating_auto": {
-        "name": "Chauffage auto"
+        "name": "Niveau de chauffage",
+        "state": {
+          "off": "Arrêt",
+          "auto": "Auto"
+        }
       }
     }
   }

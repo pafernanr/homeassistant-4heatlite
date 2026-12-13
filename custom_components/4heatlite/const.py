@@ -15,16 +15,6 @@ QUERY_CONFIG = {
 QUERY_EXHAUST = '["2WC","1","0312ffff"]'
 REGISTER_SENSORS = "10"
 REGISTER_EXHAUST = "12ffff"
-# Fan levels the 4HEAT filemap declares, polled over TCP: data key -> 0e register.
-# On a Ferlux the panel's fan setting is not among them (see DEFAULT_FAN_REGISTER).
-# state_info: byte 3 is the running power level as an ASCII digit (liv_pot).
-# 0e/016c stays at the max on Lasian, so it is the set point only.
-QUERY_MODULE_INFO = '["2WC","1","030c81"]'
-REGISTER_MODULE_INFO = "0c81"
-FAN_REGISTERS = {
-    "ducted_fan_1": "0e0266",
-    "ducted_fan_2": "0e027e",
-}
 
 # The module answers ["ERR","1","4"] now and then while busy
 QUERY_RETRIES = 2
@@ -45,7 +35,7 @@ STATE_KEYS = {
     1: "check_up",
     2: "ignition",
     3: "stabilization",
-    4: "ignition",
+    4: "retry_ignition",
     5: "run",
     6: "modulation",
     7: "extinguishing",
@@ -68,7 +58,7 @@ ERROR_KEYS = {
     3: "exhaust_temp_lowering",
     4: "water_over_temperature",
     5: "exhaust_over_temperature",
-    6: UNKNOWN_KEY,
+    6: "pellet_thermostat_open",
     7: "encoder_no_signal",
     8: "encoder_fan_regulation_failed",
     9: "low_boiler_pressure",
@@ -93,11 +83,14 @@ CONF_POWER_MAX = "power_max"
 CONF_HEATING_MIN = "heating_min"
 CONF_HEATING_MAX = "heating_max"
 CONF_PROXY_MODE = "proxy_mode"
+CONF_AUTO_SUPPORTED = "auto_supported"
 CONF_SCHEDULE_ENABLED = "schedule_enabled"  # v2 migration only
 CONF_CACHED_SCHEDULE = "cached_schedule"  # v2 migration only
-# The register the panel's fan setting lives in: 0e038c (-7..+7) on a Ferlux
-# SYEVO0000559, whose 0e023f never moves. The number entity is created on it.
-DEFAULT_FAN_REGISTER = "0e038c"
+CONF_STOVE_TYPE = "stove_type"
+STOVE_AIR = "air"
+STOVE_HYDRO = "hydro"
+STOVE_AIR_HYDRO = "air_hydro"
+STOVE_TYPES = [STOVE_AIR, STOVE_HYDRO, STOVE_AIR_HYDRO]
 CONF_ACTIVE_SCHEDULE = "active_schedule"  # migration only
 CONF_CACHED_SCHEDULES = "cached_schedules"  # migration only
 # {"protocol": "h24"|"ccs", "h24": [entries], "ccs": [entries]}
@@ -108,6 +101,10 @@ PROXY_MODE_LOCAL = "local_only"
 PROXY_MODE_KEEPALIVE = "cloud_keepalive"
 
 AZURE_HTTPS_BASE = "https://wifi4heat.azurewebsites.net"
+# User-Agent of the 4HEAT module (requests it makes: register, store, commands, cron).
+MODULE_USER_AGENT = "esp-idf/1.0 esp32"
+# User-Agent of the Lasian mobile app (cordova-plugin-http on okhttp 3.10.0, no override in the APK).
+APP_USER_AGENT = "okhttp/3.10.0"
 CONF_PROXY_LOG_LEVEL = "proxy_log_level"
 CONF_PROXY_DEBUG = "proxy_debug"  # v0.9.92 migration only
 LOG_LEVEL_WARNING = "warning"
@@ -157,8 +154,6 @@ SERVICE_SET_SCHEDULE = "set_schedule"
 # Write command constants
 WRITE_FUNCTION = "05"
 REGISTER_TEMP = "12005a"
-REGISTER_POWER = "0e016c"
-REGISTER_HEATING = "0e023f"
 
 TEMP_MIN_RAW = 0x0064
 TEMP_MAX_RAW = 0x0190

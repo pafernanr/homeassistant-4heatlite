@@ -7,6 +7,11 @@ Home Assistant custom integration for pellet stoves equipped with a **4HEAT Lite
 
 <a href="https://www.buymeacoffee.com/pafernanr" target="_blank"><img height="41px" width="167px" src="https://cdn.buymeacoffee.com/buttons/default-blue.png" alt="Buy Me A Coffee"></a>
 
+## Known Limitations
+
+- **Air stoves only** (for now): At setup you choose the stove type: Air, Hydro, or Air + Hydro. Only the registers of the chosen type are requested.
+- **Hydro stoves WiP** Please help me to add [Hydro support](https://github.com/pafernanr/homeassistant-4heatlite/issues/13)
+
 ## Compatibility
 
 This integration works with the **4HEAT Lite** WiFi module, which uses the `wifi4heat.azurewebsites.net` backend. Other Tiemme-based modules or other brands may use different endpoints and are not supported. It does NOT work with the older 4HEAT module that uses the SEL/SEC protocol — for that, see [homeassistant-4heat](https://github.com/zaubererty/homeassistant-4heat).
@@ -31,10 +36,6 @@ echo -n 'SEL' | nc -w 3 <MODULE_IP> 80
 - **Original 4HEAT**: responds with `SEC` plain text
 
 Tested with a Lasian Eriste air pellet stove. Stoves whose module uses the `wifi4heat.azurewebsites.net` backend are expected to work. Other stoves and modules are untested.
-
-## Known Limitations
-
-- **Air stoves only** (for now): tested with an air stove. Hydro (water) stoves are untested. They may use a different cloud backend and expose additional registers (boiler pressure, water temperature) that are not mapped. Using this integration on a hydro stove may have unexpected results. Continue only if you know what you are doing. The maintainers are not responsible for any damage.
 
 ## Installation
 
@@ -66,7 +67,7 @@ With manual installation you will not receive update notifications.
 1. Go to Settings > Devices & Services > Add Integration
 2. Search for "4HEAT Lite Stove"
 3. Enter your 4HEAT account email and password (used once to retrieve the device key from the 4HEAT cloud)
-4. Enter the Device ID (printed on the module label), a name for your stove, and the module's IP address
+4. Enter the Device ID (printed on the module label), a name for your stove, the module's IP address, and the stove type (Air, Hydro, or Air + Hydro)
 5. Select a **Proxy Mode** (Direct, Cloud Keepalive, or Local Only — see [Proxy Modes](docs/PROXY_MODES.md))
 6. The integration will verify connectivity before completing setup
 
@@ -80,6 +81,7 @@ After setup, go to the integration's options to change:
 - **Proxy Mode**: Direct, Cloud Keepalive, or Local Only (see [Proxy Modes](docs/PROXY_MODES.md))
 - **Fan setting**: number entity (-7..+7)
 - **Heating Schedules**: YAML editor with multiple named schedules. Set `active: true` on one to send it to the stove. See the [schedule example](#schedule-management) below.
+- **Module product** (read-only): the product code and version read locally from the module (`CF5`), with a link to download the stove's filemap (communication type assumed `2ways`).
 
 To enable debug logging, use HA's built-in toggle: go to the integration page, click the three-dot menu, and select "Enable debug logging".
 
@@ -125,17 +127,17 @@ Core sensors (TCP polling, all modes):
 - **State**: operating state (OFF, Ignition, Run, Modulation, Extinguishing, etc.)
 - **Error**: active error description (None, Failed Ignition, Exhaust over Temperature, etc.)
 - **Exhaust temperature**: exhaust gas temperature in °C
-- **Room temperature**: room temperature in °C (0.1° precision)
+- **Temperature Integrated**: room temperature in °C (0.1° precision)
 - **Target temperature**: configured target room temperature in °C
-- **Combustion Level**: running combustion level (1-6, Auto)
+- **Combustion Level**: running combustion level, on the stove's own scale
 - **Running**: binary sensor, ON when stove is in any active state
-- **Error Active**: binary sensor, ON when an error code is present
 
 Additional sensors (proxy store push, cloud_keepalive/local_only modes):
 
-- **Remote Room Temperature** / **Remote Room Temperature 2**: remote temperature probes (°C, shows unavailable when no probe connected)
+- **Temperature Remote 1** / **Temperature Remote 2**: remote temperature probes (°C, disabled by default, shows unavailable when no probe connected)
+- **Thermostat in use** (select, disabled by default): active thermostat `0e/02a2` (Off, Integrated, Remote 1, Remote 2). The climate entity follows it: target and current temperature come from the selected thermostat
 - **Airflow**: combustion airflow (raw value)
-- **Room Fan Power**: room fan setting (`0e/038c`), not the heating fan
+- **Room Fan**: room fan setting (`0e/038c`), not the heating fan. Select (-7..+7)
 - **Ducted Fan 1** / **Ducted Fan 2**: ducted fan speed levels (disabled by default)
 - **Cleaning Counter** / **Service Counter**: maintenance counters (diagnostic)
 
@@ -147,8 +149,9 @@ Sent via [TCP direct](#tcp-direct) — instant response, no polling delay.
 
 - **ON / OFF**: start or stop the stove
 - **Target temperature**: set room target (10-40°C, 0.1°C step)
-- **Combustion** and **Heating** (Level): number entities (1-6 manual, 7 = Auto; heating also OFF = 0) and an **Auto** switch per setting (on = Auto, off = last manual value)
-- **Room Fan**: number entity (-7..+7)
+- **Combustion** and **Heating** (Level): select entities. The options are the manual steps (Heating also has Off) plus **Auto** when the "Auto power level supported" option is on (off by default) and the filemap supports it. Heating is hidden when A04 (`0e/023c`) is 1.
+- **Room Fan**: select (-7..+7), disabled by default
+- **Ducted Fan 1 Setting** / **Ducted Fan 2 Setting**: number entities for the ducted fans (`0e/0266`, `0e/027e`), range read from the stove. Disabled by default; enable them only if the stove has ducted fans
 
 All write commands are available via the [climate entity](docs/SENSORS.md#climate-entity) (HVAC modes, temperature slider, power presets).
 

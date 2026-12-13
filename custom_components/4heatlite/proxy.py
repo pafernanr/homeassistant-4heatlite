@@ -23,6 +23,7 @@ from homeassistant.components.http import HomeAssistantView
 from .api import FourHeatLiteApi
 from .const import (
     AZURE_HTTPS_BASE,
+    MODULE_USER_AGENT,
     PROXY_MODE_DIRECT,
     PROXY_MODE_KEEPALIVE,
     STORE_REGISTERS,
@@ -40,7 +41,7 @@ async def _mirror_to_azure(method: str, path: str, body: dict | None = None,
     """
     url = f"{AZURE_HTTPS_BASE}{path}"
     try:
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(headers={"User-Agent": MODULE_USER_AGENT}) as session:
             if method == "POST":
                 async with session.post(url, json=body, timeout=aiohttp.ClientTimeout(total=10)) as resp:
                     resp_text = await resp.text()

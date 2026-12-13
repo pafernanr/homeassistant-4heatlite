@@ -20,16 +20,18 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    APP_USER_AGENT,
     CONF_DEVICE_ID,
     CONF_DEVICE_KEY,
+    CONF_AUTO_SUPPORTED,
     CONF_HEATING_MAX,
     CONF_HEATING_MIN,
     CONF_POWER_MAX,
     CONF_POWER_MIN,
-    DEFAULT_FAN_REGISTER,
     CONF_MODULE_ADDRESS,
     CONF_PROXY_MODE,
     CONF_SCHEDULES,
+    CONF_STOVE_TYPE,
     DATA_COORDINATOR,
     DOMAIN,
     PROTOCOL_CCS,
@@ -38,7 +40,10 @@ from .const import (
     SCHEDULE_TYPE_OFF,
     PROXY_MODE_KEEPALIVE,
     PROXY_MODE_LOCAL,
+    STOVE_AIR,
+    STOVE_HYDRO,
 )
+from .filemap import filemap_name
 from .proxy import enqueue_command
 
 _LOGGER = logging.getLogger(__name__)
@@ -137,9 +142,11 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     break
 
             power_range = heating_range = None
+            stove_type = user_input.get(CONF_STOVE_TYPE, STOVE_AIR)
             if not errors:
                 resolved = await self._async_resolve_host(host)
                 api = FourHeatLiteApi(resolved)
+                api.set_stove_type(stove_type)
                 can_connect = await self.hass.async_add_executor_job(
                     api.test_connection
                 )
@@ -147,14 +154,15 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     errors[CONF_HOST] = "cannot_connect"
                 else:
                     host = resolved
-                    power_range = await self.hass.async_add_executor_job(
-                        api.query_power_range
-                    )
-                    heating_range = await self.hass.async_add_executor_job(
-                        api.query_heating_range
-                    )
-                    if power_range is None or heating_range is None:
-                        errors[CONF_HOST] = "cannot_connect"
+                    if api.has_air:
+                        power_range = await self.hass.async_add_executor_job(
+                            api.query_power_range
+                        )
+                        heating_range = await self.hass.async_add_executor_job(
+                            api.query_heating_range
+                        )
+                        if power_range is None or heating_range is None:
+                            errors[CONF_HOST] = "cannot_connect"
 
             device_key = ""
             if not errors:
@@ -171,6 +179,14 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 module_address = user_input.get(
                     CONF_MODULE_ADDRESS, ""
                 ).strip() or host
+                air_ranges = {}
+                if api.has_air:
+                    air_ranges = {
+                        CONF_POWER_MIN: power_range[0],
+                        CONF_POWER_MAX: power_range[1],
+                        CONF_HEATING_MIN: heating_range[0],
+                        CONF_HEATING_MAX: heating_range[1],
+                    }
                 return self.async_create_entry(
                     title=user_input[CONF_NAME],
                     data={
@@ -178,10 +194,8 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_NAME: user_input[CONF_NAME],
                         CONF_HOST: host,
                         CONF_DEVICE_KEY: device_key,
-                        CONF_POWER_MIN: power_range[0],
-                        CONF_POWER_MAX: power_range[1],
-                        CONF_HEATING_MIN: heating_range[0],
-                        CONF_HEATING_MAX: heating_range[1],
+                        CONF_STOVE_TYPE: stove_type,
+                        **air_ranges,
                     },
                     options={
                         CONF_PROXY_MODE: proxy_mode,
@@ -199,6 +213,13 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_DEVICE_ID, default=default_id): str,
                     vol.Required(CONF_NAME, default="Pellet Stove"): str,
                     vol.Required(CONF_HOST, default=default_host): str,
+                    vol.Required(CONF_STOVE_TYPE, default=STOVE_AIR): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[STOVE_AIR, STOVE_HYDRO],
+                            mode=SelectSelectorMode.LIST,
+                            translation_key="stove_type",
+                        )
+                    ),
                     vol.Optional(
                         CONF_PROXY_MODE, default=PROXY_MODE_DIRECT
                     ): vol.In({
@@ -237,6 +258,7 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         "username": email,
                         "password": password,
                     },
+                    headers={"User-Agent": APP_USER_AGENT},
                 ) as resp:
                     if resp.status != 200:
                         _LOGGER.warning("4HEAT auth failed: HTTP %s", resp.status)
@@ -256,7 +278,10 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 async with session.get(
                     AZURE_DETAILS_URL,
                     params={"id": device_id},
-                    headers={"Authorization": f"Bearer {self._token}"},
+                    headers={
+                        "Authorization": f"Bearer {self._token}",
+                        "User-Agent": APP_USER_AGENT,
+                    },
                 ) as resp:
                     if resp.status != 200:
                         _LOGGER.warning(
@@ -300,10 +325,17 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
             await self._refresh_schedules_from_stove(errors)
 
         if user_input is not None:
+            errors.update(
+                await self._async_apply_stove_type(
+                    user_input.get(CONF_STOVE_TYPE, STOVE_AIR)
+                )
+            )
+        if user_input is not None and not errors:
             self._proxy_mode = user_input.get(CONF_PROXY_MODE, PROXY_MODE_DIRECT)
             self._module_address = (
                 user_input.get(CONF_MODULE_ADDRESS, "") or ""
             ).strip() or self.config_entry.data.get(CONF_HOST, "")
+            self._auto_supported = bool(user_input.get(CONF_AUTO_SUPPORTED, False))
             self._schedule_type = user_input.get("schedule_type", SCHEDULE_TYPE_OFF)
             if self._schedule_type != SCHEDULE_TYPE_OFF:
                 return await self.async_step_schedule()
@@ -320,6 +352,7 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
             CONF_MODULE_ADDRESS,
             self.config_entry.data.get(CONF_HOST, ""),
         )
+        current_auto = self.config_entry.options.get(CONF_AUTO_SUPPORTED, False)
         if user_input is not None:
             current_type = user_input.get("schedule_type", SCHEDULE_TYPE_OFF)
         else:
@@ -330,10 +363,21 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
                 else SCHEDULE_TYPE_OFF
             )
 
+        current_stove = self.config_entry.data.get(CONF_STOVE_TYPE, STOVE_AIR)
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
+                    vol.Optional(
+                        CONF_STOVE_TYPE,
+                        default=current_stove,
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[STOVE_AIR, STOVE_HYDRO],
+                            mode=SelectSelectorMode.LIST,
+                            translation_key="stove_type",
+                        )
+                    ),
                     vol.Optional(
                         CONF_PROXY_MODE,
                         default=current_mode,
@@ -346,6 +390,10 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
                         CONF_MODULE_ADDRESS,
                         default=current_module_addr,
                     ): str,
+                    vol.Optional(
+                        CONF_AUTO_SUPPORTED,
+                        default=current_auto,
+                    ): bool,
                     vol.Optional(
                         "schedule_type",
                         default=current_type,
@@ -362,8 +410,44 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
             description_placeholders={
                 "proxy_modes_url": "https://github.com/pafernanr/homeassistant-4heatlite/blob/main/docs/PROXY_MODES.md",
                 "scheduling_url": "https://github.com/pafernanr/homeassistant-4heatlite/blob/main/README.md#schedule-management",
+                **await self._async_product_placeholders(),
             },
         )
+
+    async def _async_product_placeholders(self) -> dict:
+        """Read-only product identity (CF5 from the module) and the local filemap link."""
+        api = FourHeatLiteApi(self.config_entry.data[CONF_HOST])
+        info = await self.hass.async_add_executor_job(api.query_product_info) or {}
+        code = info.get("product_code", "")
+        version = info.get("product_version", "")
+        filemap_url = ""
+        if code and version:
+            filemap_url = f"/local/{DOMAIN}/{filemap_name(code, version)}"
+        return {
+            "filemap_url": filemap_url or "-",
+        }
+
+    async def _async_apply_stove_type(self, new_type: str) -> dict:
+        """Save a changed stove type. Reads the air ranges if the new type needs them."""
+        data = dict(self.config_entry.data)
+        if new_type == data.get(CONF_STOVE_TYPE, STOVE_AIR):
+            return {}
+        api = FourHeatLiteApi(data[CONF_HOST])
+        api.set_stove_type(new_type)
+        if api.has_air and CONF_POWER_MIN not in data:
+            power_range = await self.hass.async_add_executor_job(api.query_power_range)
+            heating_range = await self.hass.async_add_executor_job(api.query_heating_range)
+            if power_range is None or heating_range is None:
+                return {"base": "cannot_connect"}
+            data.update({
+                CONF_POWER_MIN: power_range[0],
+                CONF_POWER_MAX: power_range[1],
+                CONF_HEATING_MIN: heating_range[0],
+                CONF_HEATING_MAX: heating_range[1],
+            })
+        data[CONF_STOVE_TYPE] = new_type
+        self.hass.config_entries.async_update_entry(self.config_entry, data=data)
+        return {}
 
     async def async_step_schedule(self, user_input=None):
         """Second step: edit the schedule list of the selected protocol."""
@@ -413,6 +497,7 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
         return self.async_create_entry(data={
             CONF_PROXY_MODE: self._proxy_mode,
             CONF_MODULE_ADDRESS: self._module_address,
+            CONF_AUTO_SUPPORTED: self._auto_supported,
             CONF_SCHEDULES: schedules_data,
         })
 

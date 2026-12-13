@@ -24,7 +24,8 @@
           "name": "Stove name",
           "host": "Host (IP address of 4HEAT module)",
           "proxy_mode": "Proxy Mode",
-          "module_address": "Expected module IP"
+          "module_address": "Expected module IP",
+          "stove_type": "Stove type"
         },
         "data_description": {
           "module_address": "Source IP that Home Assistant expects for proxy requests. Set to router IP if the module is behind NAT."
@@ -41,13 +42,16 @@
   "options": {
     "step": {
       "init": {
-        "description": "Cloud Keepalive and Local Only modes require DNS/DNAT setup. See [Proxy Modes documentation]({proxy_modes_url}).",
+        "description": "Cloud Keepalive and Local Only modes require DNS/DNAT setup. See [Proxy Modes documentation]({proxy_modes_url}).\n\nStove's filemap json file: [filemap.json]({filemap_url}) (use 'Save link as')",
         "data": {
           "proxy_mode": "Proxy Mode",
           "module_address": "Expected module IP",
+          "stove_type": "Stove type",
+          "auto_supported": "Auto power level supported",
           "schedule_type": "Schedule Protocol"
         },
         "data_description": {
+          "auto_supported": "Turn on only if the stove panel or app shows Auto for combustion or heating. Off hides Auto (default).",
           "schedule_type": "Some stoves only support H24, others support both H24 and CCS. [More info]({scheduling_url})",
           "module_address": "Source IP that Home Assistant expects for proxy requests. Set to router IP if the module is behind NAT."
         }
@@ -81,6 +85,12 @@
     }
   },
   "selector": {
+    "stove_type": {
+      "options": {
+        "air": "Air",
+        "hydro": "Hydro"
+      }
+    },
     "schedule_type": {
       "options": {
         "off": "Off – no schedule on the stove",
@@ -98,9 +108,6 @@
     "binary_sensor": {
       "running": {
         "name": "Running"
-      },
-      "error_active": {
-        "name": "Error Active"
       }
     },
     "sensor": {
@@ -117,6 +124,7 @@
           "safety": "Safety",
           "block": "Block",
           "recover_ignition": "Recover Ignition",
+          "retry_ignition": "Retry ignition",
           "standby": "Standby",
           "run_m": "Run M",
           "unknown": "Unknown"
@@ -137,6 +145,7 @@
           "low_boiler_pressure": "Low boiler pressure",
           "high_boiler_pressure": "High boiler pressure",
           "clock_reset": "Clock reset (power loss)",
+          "pellet_thermostat_open": "Pellet thermostat open",
           "failed_ignition": "Failed Ignition",
           "ignition_error": "Ignition error",
           "lack_of_voltage": "Lack of Voltage",
@@ -147,7 +156,7 @@
         "name": "Exhaust Temperature"
       },
       "room_temperature": {
-        "name": "Room Temperature"
+        "name": "Temperature Integrated"
       },
       "target_temperature": {
         "name": "Target Temperature"
@@ -156,13 +165,25 @@
         "name": "Combustion Level"
       },
       "remote_room_temp": {
-        "name": "Remote Room Temperature"
+        "name": "Temperature Remote 1"
       },
       "remote_room_temp_2": {
-        "name": "Remote Room Temperature 2"
+        "name": "Temperature Remote 2"
       },
       "airflow": {
         "name": "Airflow"
+      },
+      "boiler_temp": {
+        "name": "Boiler Temperature"
+      },
+      "flow_temp_1": {
+        "name": "Flow Temperature 1"
+      },
+      "dhw_temp": {
+        "name": "DHW Temperature"
+      },
+      "water_pressure": {
+        "name": "Water Pressure"
       },
       "heating_fan_power": {
         "name": "Room Fan Power"
@@ -181,22 +202,38 @@
       }
     },
     "number": {
+      "ducted_fan_1": {
+        "name": "Ducted Fan 1 Setting"
+      },
+      "ducted_fan_2": {
+        "name": "Ducted Fan 2 Setting"
+      }
+    },
+    "select": {
+      "thermostat": {
+        "name": "Thermostat in use",
+        "state": {
+          "off": "Off",
+          "integrated": "Integrated",
+          "remote1": "Remote 1",
+          "remote2": "Remote 2"
+        }
+      },
       "fan_setting": {
         "name": "Room Fan"
       },
       "combustion_setting": {
-        "name": "Combustion Level"
+        "name": "Combustion Level",
+        "state": {
+          "auto": "Auto"
+        }
       },
       "heating_setting": {
-        "name": "Heating Level"
-      }
-    },
-    "switch": {
-      "combustion_auto": {
-        "name": "Combustion Auto"
-      },
-      "heating_auto": {
-        "name": "Heating Auto"
+        "name": "Heating Level",
+        "state": {
+          "off": "Off",
+          "auto": "Auto"
+        }
       }
     }
   }

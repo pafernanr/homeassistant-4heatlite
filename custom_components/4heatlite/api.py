@@ -5,6 +5,7 @@ import logging
 import socket
 import threading
 import time
+from dataclasses import dataclass
 
 from .const import (
     TEMPERATURE_NAMES,
@@ -14,26 +15,24 @@ from .const import (
     CCS_WEEKEND_DAYS,
     DAY_NAMES,
     DAY_OFFSETS,
-    FAN_REGISTERS,
     MINUTES_PER_DAY,
     PROTOCOL_CCS,
     PROTOCOL_H24,
     QUERY_CONFIG,
     QUERY_EXHAUST,
-    QUERY_MODULE_INFO,
     QUERY_RETRIES,
     QUERY_RETRY_DELAY,
     QUERY_SCHEDULE,
     QUERY_SENSORS,
     REGISTER_EXHAUST,
-    REGISTER_HEATING,
-    REGISTER_MODULE_INFO,
-    REGISTER_POWER,
     REGISTER_SENSORS,
     REGISTER_TEMP,
     SCHEDULE_PROTOCOLS,
     SOCKET_BUFFER,
     SOCKET_TIMEOUT,
+    STOVE_AIR,
+    STOVE_AIR_HYDRO,
+    STOVE_HYDRO,
     TCP_PORT,
     TEMP_MAX_RAW,
     TEMP_MIN_RAW,
@@ -42,8 +41,43 @@ from .const import (
     WHOLE_DEGREE_MAX_RAW,
     WRITE_FUNCTION,
 )
+from .const_hydro import HYDRO_REGISTERS
+from .const_air import (
+    FAN_REGISTERS,
+    QUERY_MODULE_INFO,
+    REGISTER_AUTOMATIC_HEATING,
+    REGISTER_HEATING,
+    REGISTER_MODULE_INFO,
+    REGISTER_POWER,
+    REGISTER_STEPS,
+    REGISTER_THERMOSTAT,
+    REMOTE_PROBE_KEYS,
+    REMOTE_SETPOINT_REGISTERS,
+    REMOTE_ZONE_REGISTERS,
+    THERMOSTAT_TARGET_KEYS,
+)
 
 _LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class LevelLimits:
+    """Levels a stove register accepts: manual steps, plus Auto when it is enabled."""
+
+    low: int
+    manual_high: int
+    auto_value: int | None
+
+    @property
+    def manual_levels(self) -> range:
+        return range(self.low, self.manual_high + 1)
+
+    @property
+    def top(self) -> int:
+        return self.auto_value if self.auto_value is not None else self.manual_high
+
+    def clamp(self, value: int) -> int:
+        return max(self.low, min(self.top, value))
 
 
 class FourHeatLiteApi:
@@ -59,6 +93,8 @@ class FourHeatLiteApi:
         self.temp_divisor = 10
         self.temp_range: tuple[int, int] | None = None
         self.power_range: tuple[int, int] | None = None
+        # Remote zones the filemap shows on the panel (03120058 remote1, 03120059 remote2).
+        self.remote_visible: dict[str, bool] = {"remote1": False, "remote2": False}
         # data key -> (min, max) of each fan register the stove answers for
         self.fan_ranges: dict[str, tuple[int, int]] = {}
         # the panel's fan setting, when configured (DEFAULT_FAN_REGISTER); signed
@@ -66,6 +102,18 @@ class FourHeatLiteApi:
         self.fan_setting_range: tuple[int, int] | None = None
         # heating setting (0e/023f): OFF..7, 7 = Auto
         self.heating_setting_range: tuple[int, int] | None = None
+        # Read at setup (see __init__.async_setup_entry)
+        self.power_steps: int | None = None
+        self.heating_steps: int | None = None
+        self.combustion_auto = False
+        self.heating_auto = False
+        self.automatic_heating = False
+        self.comando_auto: dict[str, str] = {}
+        # Info register prefixes the stove filemap declares (hydro reads only these).
+        self.log_registers: set[str] = set()
+        # Set from the stove type chosen at setup (see set_stove_type).
+        self.has_air: bool = True
+        self.has_water: bool = False
         # last record read per register: on whole-degree stoves a write must send
         # the record back whole, or the module keeps it and the board never sees it
         self._records: dict[str, str] = {}
@@ -172,38 +220,61 @@ class FourHeatLiteApi:
 
         # 0310 byte 4 stays 0 on some stoves (Jollymec); 12/ffff carries the
         # exhaust temperature on every stove seen so far, on two bytes.
-        hexdata = self._query(QUERY_EXHAUST, min_hex_len=18, register=REGISTER_EXHAUST)
-        if hexdata:
-            data["exhaust_temp"] = self._decode_register(hexdata)[0]
+        if self.has_air:
+            hexdata = self._query(QUERY_EXHAUST, min_hex_len=18, register=REGISTER_EXHAUST)
+            if hexdata:
+                data["exhaust_temp"] = self._decode_register(hexdata)[0]
         return data
 
-    def query_config(self) -> dict | None:
-        """Query target temp (12/005a) and power (0e/016c).
+    def query_hydro(self) -> dict | None:
+        """Hydro info registers: boiler, flow 1 and DHW temperatures, water pressure.
 
-        The target register's range also gives the stove's temperature unit:
-        100-400 on 0.1 °C stoves, 10-40 on whole-degree ones. None if either
-        register did not answer.
+        Only registers the stove filemap declares are requested. None when none answers.
         """
-        target = self._query(
+        values = {}
+        for key, (query, record, kind) in HYDRO_REGISTERS.items():
+            if record not in self.log_registers:
+                continue
+            hexdata = self._query(query, min_hex_len=18, register=record)
+            if not hexdata:
+                continue
+            raw = self._decode_register(hexdata)[0]
+            values[key] = raw / self.temp_divisor if kind == "temp" else raw
+        return values or None
+
+    def query_target(self) -> dict | None:
+        """Local set point (12/005a). Its range also gives the stove's temperature unit."""
+        hexdata = self._query(
             QUERY_CONFIG["target_temp"], min_hex_len=18, register=REGISTER_TEMP
         )
-        power = self._query(
+        if not hexdata:
+            return None
+        return {"target_temp": self._read_target(hexdata)}
+
+    def query_power(self) -> dict | None:
+        """Combustion setting (0e/016c). Air stoves only."""
+        if not self.has_air:
+            return None
+        hexdata = self._query(
             QUERY_CONFIG["power"], min_hex_len=18, register=REGISTER_POWER
         )
-        if not target or not power:
+        if not hexdata:
             return None
-        result = {}
-        value, low, high = self._decode_register(target)
+        value, low, high = self._decode_register(hexdata)
+        if high:
+            self.power_range = (low, high)
+        return {"power": value}
+
+    def _read_target(self, hexdata: str) -> float:
+        """Decode a set point record in °C. Its range sets the temperature unit.
+
+        100-400 on 0.1 °C stoves, 10-40 on whole-degree ones.
+        """
+        value, low, high = self._decode_register(hexdata)
         if high:
             self.temp_divisor = 1 if high <= WHOLE_DEGREE_MAX_RAW else 10
             self.temp_range = (low, high)
-        result["target_temp"] = value / self.temp_divisor
-
-        value, low, high = self._decode_register(power)
-        if high:
-            self.power_range = (low, high)
-        result["power"] = value
-        return result
+        return value / self.temp_divisor
 
     def query_fans(self) -> dict | None:
         """Query the fan level registers (ducted fans 1-2).
@@ -211,6 +282,8 @@ class FourHeatLiteApi:
         Each is a 0e record with its own range. None if any did not answer.
         """
         result = {}
+        if not self.has_air:
+            return result
         for key, register in FAN_REGISTERS.items():
             hexdata = self._query(f'["2WC","1","03{register}"]', min_hex_len=18, register=register)
             if not hexdata:
@@ -225,8 +298,10 @@ class FourHeatLiteApi:
         """Query the running power level from state_info (0c81), liv_pot.
 
         Byte 3 is an ASCII digit: 0x32 is power 2. None if the reply is missing
-        or not a digit.
+        or not a digit, or the stove has no air side.
         """
+        if not self.has_air:
+            return None
         hexdata = self._query(
             QUERY_MODULE_INFO, min_hex_len=8, register=REGISTER_MODULE_INFO
         )
@@ -243,7 +318,7 @@ class FourHeatLiteApi:
         Signed, with the range the record carries (-7..+7 on a Ferlux).
         {} when no register is configured, None when the read failed.
         """
-        if not self.fan_register:
+        if not self.has_air or not self.fan_register:
             return {}
         register = self.fan_register
         hexdata = self._query(f'["2WC","1","03{register}"]', min_hex_len=18, register=register)
@@ -257,6 +332,8 @@ class FourHeatLiteApi:
 
     def query_heating_setting(self) -> dict | None:
         """Query the heating setting (0e/023f): unsigned, OFF..7, 7 = Auto. None on failure."""
+        if not self.has_air:
+            return None
         hexdata = self._query(
             f'["2WC","1","03{REGISTER_HEATING}"]', min_hex_len=18, register=REGISTER_HEATING
         )
@@ -271,6 +348,15 @@ class FourHeatLiteApi:
         """Test if the module responds to a 2WC query."""
         result = self.query_sensors()
         return result is not None
+
+    def query_product_info(self) -> dict | None:
+        """CF5 read: product code (index 2) and product version (index 3)."""
+        reply = self.send_command(
+            ["CF5", "3", "C10000000000000000", "E10001000000000000", "G10000000000000000"]
+        )
+        if not isinstance(reply, list) or len(reply) < 4 or reply[0] != "CF5":
+            return None
+        return {"product_code": reply[2], "product_version": reply[3]}
 
     def _query_range(self, register: str) -> tuple[int, int] | None:
         """Read a setting register and return its (min, max) from the record. None if no answer."""
@@ -293,6 +379,61 @@ class FourHeatLiteApi:
         """Heating setting range (0e/023f). Stored in the config entry at setup."""
         self.heating_setting_range = self._query_range(REGISTER_HEATING)
         return self.heating_setting_range
+
+    def _query_value(self, register: str) -> int | None:
+        hexdata = self._query(
+            f'["2WC","1","03{register}"]', min_hex_len=18, register=register
+        )
+        if not hexdata:
+            return None
+        value, _, _ = self._decode_register(hexdata)
+        return value
+
+    def query_thermostat(self) -> dict | None:
+        """Thermostat in use (0e/02a2): 0 off, 1 local, 2 remote1, 3 remote2."""
+        value = self._query_value(REGISTER_THERMOSTAT)
+        if value is None:
+            return None
+        return {"thermostat": value}
+
+    def query_zone_target(self, zone: str) -> dict | None:
+        """Remote set point (12/0058 or 12/0059), read only, in °C."""
+        set_point_reg, _ = REMOTE_ZONE_REGISTERS[zone]
+        hexdata = self._query(
+            f'["2WC","1","03{set_point_reg}"]', min_hex_len=18, register=set_point_reg
+        )
+        if not hexdata:
+            return None
+        return {f"{zone}_target": self._read_target(hexdata)}
+
+    def query_remote_probe(self, zone: str) -> dict | None:
+        """Remote probe temperature (12/ffe0 or 12/ffe8), in °C, read only."""
+        _, probe_reg = REMOTE_ZONE_REGISTERS[zone]
+        raw = self._query_value(probe_reg)
+        if raw is None:
+            return None
+        return {REMOTE_PROBE_KEYS[zone]: raw / self.temp_divisor}
+
+    def query_steps(self) -> int | None:
+        """Manual combustion steps (P03, 0e/0171). Used for both combustion and heating."""
+        steps = self._query_value(REGISTER_STEPS)
+        if steps is None:
+            return None
+        self.power_steps = self.heating_steps = steps
+        return steps
+
+    def query_automatic_heating(self) -> bool | None:
+        """A04 (0e/023c): True when heating is automatic only."""
+        value = self._query_value(REGISTER_AUTOMATIC_HEATING)
+        if value is None:
+            return None
+        self.automatic_heating = value == 1
+        return self.automatic_heating
+
+    def set_stove_type(self, stove_type: str) -> None:
+        """Set which registers this stove uses. Only those are ever requested."""
+        self.has_air = stove_type in (STOVE_AIR, STOVE_AIR_HYDRO)
+        self.has_water = stove_type in (STOVE_HYDRO, STOVE_AIR_HYDRO)
 
     @staticmethod
     def _decode_0310(hexdata: str, temp_divisor: int = 10) -> dict:
@@ -360,27 +501,71 @@ class FourHeatLiteApi:
         data = f"{WRITE_FUNCTION}{REGISTER_TEMP}{temp_hex}{min_hex}{max_hex}{TEMP_WRITE_SUFFIX}"
         return ["2WC", "1", data]
 
-    def build_power_command(self, level: int) -> list:
+    def build_setpoint_command(self, selector: int, temp_c: float) -> list | None:
+        """Write the set point of the thermostat in use.
+
+        Selector 1 (local) uses build_temp_command. Remote 1 and 2 send their
+        set point record as read, with the value replaced and clamped to its
+        range. None until that record has been read.
+        """
+        if selector == 1:
+            return self.build_temp_command(temp_c)
+        register = REMOTE_SETPOINT_REGISTERS.get(selector)
+        if register is None:
+            return None
+        record = self._records.get(register)
+        if not record:
+            return None
+        _, low, high = self._decode_register(record)
+        raw = max(low, min(high, int(round(temp_c * self.temp_divisor))))
+        return self._whole_record(register, raw)
+
+    def build_power_command(self, level: int) -> list | None:
         """Build write command for combustion power level (register 0e/016c).
 
-        The level is clamped to the range stored at setup (1..max).
+        The level is clamped to the levels the stove accepts (see power_levels).
+        The record's max field keeps the stored range max, as the stove wrote it.
         None until the range is known.
         """
-        if self.power_range is None:
+        limits = self.power_levels()
+        if limits is None:
             return None
-        low, high = self.power_range
-        level = max(low, min(high, level))
+        level = limits.clamp(level)
         frame = self._record_frame(REGISTER_POWER, level)
         if frame:
             return frame
-        level_hex = f"{level:04x}"
-        data = f"050e016c{level_hex}0001{high:04x}00"
+        stored_max = self.power_range[1]
+        data = f"050e016c{level:04x}0001{stored_max:04x}00"
         return ["2WC", "1", data]
+
+    def power_levels(self) -> LevelLimits | None:
+        """Combustion levels: P03 manual steps, plus the range max as Auto when enabled."""
+        return self._level_limits(self.power_range, self.power_steps, self.combustion_auto)
+
+    def heating_levels(self) -> LevelLimits | None:
+        """Heating levels: OFF (the range min) and P03 manual steps, plus Auto when enabled."""
+        return self._level_limits(
+            self.heating_setting_range, self.heating_steps, self.heating_auto
+        )
+
+    @staticmethod
+    def _level_limits(rng, steps, auto_on: bool) -> LevelLimits | None:
+        if rng is None:
+            return None
+        low, high = rng
+        if steps is None:
+            steps = high - 1 if auto_on else high
+        return LevelLimits(
+            low=low,
+            manual_high=min(high, steps),
+            auto_value=high if auto_on else None,
+        )
 
     def build_fan_setting_command(self, value: int) -> list | None:
         """Write the panel's fan setting: the whole record, value replaced.
 
-        Verified on a Ferlux (0e038c): +5 -> +2 changed on the panel. None
+        0e038c exists on Ferlux and Lasian stoves. Write verified on a Ferlux:
+        +5 -> +2 changed on the panel. None
         until the register has been read.
         """
         if not self.fan_register:
@@ -390,16 +575,34 @@ class FourHeatLiteApi:
             value = max(low, min(high, value))
         return self._whole_record(self.fan_register, value)
 
+    def build_ducted_fan_command(self, key: str, value: int) -> list | None:
+        """Write a ducted fan level (0e/0266, 0e/027e): the whole record, value replaced.
+
+        Clamped to the range read from the record. None until the register has been read.
+        """
+        if key not in self.fan_ranges:
+            return None
+        low, high = self.fan_ranges[key]
+        value = max(low, min(high, value))
+        return self._whole_record(FAN_REGISTERS[key], value)
+
+    def build_thermostat_command(self, value: int) -> list | None:
+        """Write the thermostat in use (0e/02a2): 0 off, 1 integrated, 2 remote 1, 3 remote 2.
+
+        None until the register has been read.
+        """
+        value = max(0, min(3, value))
+        return self._whole_record(REGISTER_THERMOSTAT, value)
+
     def build_heating_setting_command(self, value: int) -> list | None:
         """Write the heating setting (0e/023f): the whole record, value replaced.
 
         None until the register has been read.
         """
-        if self.heating_setting_range is None:
+        limits = self.heating_levels()
+        if limits is None:
             return None
-        low, high = self.heating_setting_range
-        value = max(low, min(high, value))
-        return self._whole_record(REGISTER_HEATING, value)
+        return self._whole_record(REGISTER_HEATING, limits.clamp(value))
 
     def decode_echo(self, records: list) -> dict:
         """Decode the register records a write reply carries.
@@ -420,6 +623,9 @@ class FourHeatLiteApi:
             elif hexdata.startswith(REGISTER_POWER):
                 result["power"] = value
             else:
+                for selector, register in REMOTE_SETPOINT_REGISTERS.items():
+                    if hexdata.startswith(register):
+                        result[THERMOSTAT_TARGET_KEYS[selector]] = value / self.temp_divisor
                 for key, register in FAN_REGISTERS.items():
                     if hexdata.startswith(register):
                         result[key] = value
