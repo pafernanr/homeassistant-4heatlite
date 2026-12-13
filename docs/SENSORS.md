@@ -23,8 +23,8 @@ A climate entity is always created for display (current/target temperature, stov
 
 The climate follows the thermostat in use, read from the selector `0e/02a2` (0 off, 1 local, 2 remote1, 3 remote2). The **Thermostat in use** select (disabled by default) writes this selector.
 - **1 local**: target `12/005a`, current temperature from the room probe. Target can be set.
-- **2 remote1**: target `12/0058`, current temperature from `12/ffe0`. Target can be set; the write is the record last read with the value replaced (not yet verified on a stove).
-- **3 remote2**: target `12/0059`, current temperature from `12/ffe8`. Target can be set; same write as remote1 (not yet verified on a stove).
+- **2 remote1**: target `12/0058`, current temperature from `12/ffe0`. Target can be set; the write is the record last read with the value replaced.
+- **3 remote2**: target `12/0059`, current temperature from `12/ffe8`. Target can be set; same write as remote1.
 - **0 off**: no target is shown, as on the panel. Current temperature from the room probe.
 
 When the proxy is enabled:
