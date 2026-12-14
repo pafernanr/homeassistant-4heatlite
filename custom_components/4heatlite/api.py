@@ -226,13 +226,14 @@ class FourHeatLiteApi:
                 data["exhaust_temp"] = self._decode_register(hexdata)[0]
         return data
 
-    def query_hydro(self) -> dict | None:
-        """Hydro info registers: boiler, flow 1 and DHW temperatures, water pressure.
+    def query_hydro(self, keys: tuple[str, ...]) -> dict | None:
+        """Hydro info registers for the given keys (see HYDRO_REGISTERS).
 
         Only registers the stove filemap declares are requested. None when none answers.
         """
         values = {}
-        for key, (query, record, kind) in HYDRO_REGISTERS.items():
+        for key in keys:
+            query, record, kind = HYDRO_REGISTERS[key]
             if record not in self.log_registers:
                 continue
             hexdata = self._query(query, min_hex_len=18, register=record)

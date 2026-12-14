@@ -24,8 +24,7 @@
           "name": "Nombre de la estufa",
           "host": "Host (dirección IP del módulo 4HEAT)",
           "proxy_mode": "Modo proxy",
-          "module_address": "IP esperada del módulo",
-          "stove_type": "Tipo de estufa"
+          "module_address": "IP esperada del módulo"
         },
         "data_description": {
           "module_address": "IP de origen que Home Assistant espera para las peticiones proxy. Usa la IP del router si el módulo está detrás de NAT."
@@ -36,17 +35,18 @@
       "auth_failed": "Error de autenticación. Revisa el correo y la contraseña.",
       "cannot_connect": "No se puede conectar al módulo. Verifica la IP y que la estufa esté encendida.",
       "already_configured": "Este dispositivo ya está configurado.",
-      "device_key_failed": "No se pudo obtener la clave del dispositivo de la nube 4HEAT. Revisa el ID del dispositivo."
+      "device_key_failed": "No se pudo obtener la clave del dispositivo de la nube 4HEAT. Revisa el ID del dispositivo.",
+      "filemap_failed": "No se pudo descargar la filemap de la estufa desde la nube 4HEAT.",
+      "unknown_stove_type": "La filemap de la estufa no muestra registros de Aire ni de Hidro. Configuración detenida."
     }
   },
   "options": {
     "step": {
       "init": {
-        "description": "Los modos «Cloud Keepalive» y «Local Only» requieren configurar DNS/DNAT. Consulta la [documentación de los modos proxy]({proxy_modes_url}).\n\nArchivo JSON filemap de la estufa: [filemap.json]({filemap_url}) (usa «Guardar enlace como»)",
+        "description": "Los modos «Cloud Keepalive» y «Local Only» requieren configurar DNS/DNAT. Consulta la [documentación de los modos proxy]({proxy_modes_url}).\n\nLa estufa es {stove_type} según su [filemap.json]({filemap_url}) (usa «Guardar como»)",
         "data": {
           "proxy_mode": "Modo proxy",
           "module_address": "IP esperada del módulo",
-          "stove_type": "Tipo de estufa",
           "auto_supported": "Nivel de potencia Auto compatible",
           "schedule_type": "Protocolo de calendario"
         },
@@ -88,7 +88,8 @@
     "stove_type": {
       "options": {
         "air": "Aire",
-        "hydro": "Hidro"
+        "hydro": "Hidro",
+        "air_hydro": "Aire + Hidro"
       }
     },
     "schedule_type": {

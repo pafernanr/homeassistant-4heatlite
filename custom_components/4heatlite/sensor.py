@@ -187,7 +187,14 @@ class PowerLevelSensor(FourHeatLiteEntity, SensorEntity):
     def native_value(self):
         if self.coordinator.data is None:
             return None
-        return self.coordinator.data.get("live_power")
+        live = self.coordinator.data.get("live_power")
+        if live is None:
+            return None
+        limits = self.coordinator.api.power_levels()
+        setpoint = self.coordinator.data.get("power")
+        if limits is not None and limits.auto_value is not None and setpoint == limits.auto_value:
+            return f"{live}A"
+        return live
 
 
 REGISTER_SENSOR_DEFS = [

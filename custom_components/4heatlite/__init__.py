@@ -8,7 +8,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_NAME, Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 
@@ -20,6 +20,7 @@ from .filemap import (
     read_auto_support,
     read_log_registers,
     read_remote_visible,
+    read_stove_type,
 )
 from .const import (
     CONF_ACTIVE_SCHEDULE,
@@ -27,7 +28,6 @@ from .const import (
     CONF_CACHED_SCHEDULES,
     CONF_DEVICE_ID,
     CONF_STOVE_TYPE,
-    STOVE_AIR,
     CONF_HEATING_MAX,
     CONF_HEATING_MIN,
     CONF_POWER_MAX,
@@ -100,9 +100,10 @@ POLL_GROUP_ENTITIES = {
     "hydro": (
         ("sensor", "boiler_temp", False),
         ("sensor", "flow_temp_1", False),
-        ("sensor", "dhw_temp", False),
         ("sensor", "water_pressure", False),
     ),
+    # DHW register is kept apart: stoves without a DHW circuit can stop answering when it is read.
+    "dhw": (("sensor", "dhw_temp", False),),
     "fan_setting": (
         ("select", "fan_setting", False),
         ("sensor", "heating_fan_power", False),
@@ -206,23 +207,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = FourHeatLiteCoordinator(hass, host)
     api = coordinator.api
     api.fan_register = DEFAULT_FAN_REGISTER
-    # Entries set up before the stove type existed are Air-only.
-    if CONF_STOVE_TYPE not in entry.data:
+    info = await hass.async_add_executor_job(api.query_product_info)
+    if not info:
+        raise ConfigEntryNotReady("Could not read the product code from the stove")
+    try:
+        filemap = await async_load_filemap(hass, info["product_code"], info["product_version"])
+    except FilemapError as err:
+        raise ConfigEntryNotReady(str(err)) from err
+    stove_type = read_stove_type(filemap)
+    if stove_type is None:
+        raise ConfigEntryError("The stove filemap shows neither Air nor Hydro registers")
+    if entry.data.get(CONF_STOVE_TYPE) != stove_type:
         hass.config_entries.async_update_entry(
-            entry, data={**entry.data, CONF_STOVE_TYPE: STOVE_AIR}
+            entry, data={**entry.data, CONF_STOVE_TYPE: stove_type}
         )
-    api.set_stove_type(entry.data[CONF_STOVE_TYPE])
-    if api.has_air or api.has_water:
-        info = await hass.async_add_executor_job(api.query_product_info)
-        if not info:
-            raise ConfigEntryNotReady("Could not read the product code from the stove")
-        try:
-            filemap = await async_load_filemap(
-                hass, info["product_code"], info["product_version"]
-            )
-        except FilemapError as err:
-            raise ConfigEntryNotReady(str(err)) from err
-        api.log_registers = read_log_registers(filemap)
+    api.set_stove_type(stove_type)
+    api.log_registers = read_log_registers(filemap)
     if api.has_air:
         support, comando = read_auto_support(filemap)
         auto_on = entry.options.get(CONF_AUTO_SUPPORTED, False)
@@ -307,8 +307,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     hass.data[DOMAIN][entry.entry_id] = entry_data
 
-    if coordinator.api.has_air:
-        coordinator.wanted_groups = _wanted_poll_groups(hass, entry, coordinator.api)
+    coordinator.wanted_groups = _wanted_poll_groups(hass, entry, coordinator.api)
     await coordinator.async_config_entry_first_refresh()
     await hass.config_entries.async_forward_entry_setups(entry, platforms)
 

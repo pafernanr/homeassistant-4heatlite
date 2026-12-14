@@ -9,7 +9,7 @@
 | Exhaust Temperature | Exhaust gas temperature in °C | TCP poll (0310 byte 4) |
 | Temperature Integrated | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
 | Target Temperature | Set point of the thermostat in use in °C (local `12/005a`, remote1 `12/0058`, remote2 `12/0059`). Unavailable when off | TCP poll (selector `0e/02a2`) |
-| Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux) | TCP poll (0c/81 register) |
+| Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux). Shows `A` suffix (e.g. `1A`) when the Combustion Level setpoint is Auto | TCP poll (0c/81 register) |
 
 ## Binary Sensor Entities
 
@@ -63,7 +63,7 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp_store (duplicate) |
 | `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | boiler_temp (disabled by default) |
 | `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | flow_temp_1 (disabled by default) |
-| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | dhw_temp (disabled by default) |
+| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | dhw_temp (disabled by default). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read (issue #13) |
 | `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar (assumed, unverified) | water_pressure (disabled by default) |
 | `12ffe0` | Remote room temp | 12 | bytes 3-4, temp unit | remote_room_temp |
 | `12ffe8` | Remote room temp 2 | 12 | bytes 3-4, temp unit | remote_room_temp_2 |
@@ -204,7 +204,7 @@ To look for a register on another stove, read the `0e` group one address at a ti
 
 ### Stove type
 
-At setup you choose the stove type: **Air**, **Hydro**, or **Air + Hydro** (default Air). It is stored in the entry as `stove_type` and can be changed in the options. Only the registers of the chosen type are requested. Air registers (combustion, heating, fan, live level, flue, airflow, remote probes, counters) are requested for Air and Air + Hydro. Shared registers (`0310` main block, `12005a` target temperature) are requested for every type. Entries created before the type existed are Air. Hydro entities are not created yet.
+The stove type is detected from the stove's filemap at setup: **Air**, **Hydro**, or **Air + Hydro**. Air registers are the heating setting `0e/023f` and `0e/0231`. Hydro registers are the boiler, flow 1, water pressure and DHW temperatures (`0312fffc`, `0312ffe4`, `0312fffb`, `0312ffe2`). Setup stops if the filemap has neither set. The type is stored in the entry as `stove_type` and shown read-only in the options. Only the registers of the detected type are requested. Air registers (combustion, heating, fan, live level, flue, airflow, remote probes, counters) are requested for Air and Air + Hydro. Shared registers (`0310` main block, `12005a` target temperature) are requested for every type. Air + Hydro is detected when both sets are present; no filemap of that type has been seen yet.
 
 Air registers live in `custom_components/4heatlite/const_air.py`. Hydro registers live in `const_hydro.py`. Shared constants stay in `const.py`.
 

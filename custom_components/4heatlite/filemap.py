@@ -6,7 +6,7 @@ from pathlib import Path
 
 import aiohttp
 
-from .const import AZURE_HTTPS_BASE, APP_USER_AGENT, DOMAIN
+from .const import AZURE_HTTPS_BASE, APP_USER_AGENT, DOMAIN, STOVE_AIR, STOVE_AIR_HYDRO, STOVE_HYDRO
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -107,6 +107,26 @@ def read_log_registers(filemap: dict) -> set[str]:
         if len(command) == 8 and command.startswith("03"):
             registers.add(command[2:])
     return registers
+
+
+# Info registers only Hydro filemaps declare: boiler, flow 1, water pressure, DHW.
+HYDRO_MARKERS = {"12fffc", "12ffe4", "12fffb", "12ffe2"}
+# Heating setting and its companion register, declared by the Air filemaps seen so far.
+AIR_MARKERS = {"0e023f", "0e0231"}
+
+
+def read_stove_type(filemap: dict) -> str | None:
+    """Stove type from the registers the filemap declares. None when neither marker set is present."""
+    registers = read_log_registers(filemap)
+    air = bool(registers & AIR_MARKERS)
+    hydro = bool(registers & HYDRO_MARKERS)
+    if air and hydro:
+        return STOVE_AIR_HYDRO
+    if hydro:
+        return STOVE_HYDRO
+    if air:
+        return STOVE_AIR
+    return None
 
 
 REMOTE_ZONE_COMMANDS = {"03120058": "remote1", "03120059": "remote2"}
