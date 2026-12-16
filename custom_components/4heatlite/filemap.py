@@ -109,17 +109,42 @@ def read_log_registers(filemap: dict) -> set[str]:
     return registers
 
 
-# Info registers only Hydro filemaps declare: boiler, flow 1, water pressure, DHW.
-HYDRO_MARKERS = {"12fffc", "12ffe4", "12fffb", "12ffe2"}
 # Heating setting and its companion register, declared by the Air filemaps seen so far.
 AIR_MARKERS = {"0e023f", "0e0231"}
 
 
+def read_main_thermostat(filemap: dict) -> tuple[str, bool] | None:
+    """Main thermostat record prefix (e.g. "12005a") and whether it is a boiler.
+
+    The register is comandi_term_princ.comando, which the app writes to. None when it is missing.
+    """
+    command = str(filemap.get("comandi_term_princ", {}).get("comando", "")).lower()
+    if len(command) != 8 or not command.startswith("03"):
+        return None
+    register = command[2:]
+    is_boiler = any(
+        str(entry.get("lett_term", "")).lower() == command
+        and str(entry.get("descrizione_en", "")).lower() == "boiler"
+        for entry in filemap.get("gest_termostati", [])
+    )
+    return register, is_boiler
+
+
+def has_boiler_thermostat(filemap: dict) -> bool:
+    """A boiler thermostat anywhere in gest_termostati: the stove is Hydro."""
+    return any(
+        str(entry.get("descrizione_en", "")).lower() == "boiler"
+        for entry in filemap.get("gest_termostati", [])
+    )
+
+
 def read_stove_type(filemap: dict) -> str | None:
-    """Stove type from the registers the filemap declares. None when neither marker set is present."""
-    registers = read_log_registers(filemap)
-    air = bool(registers & AIR_MARKERS)
-    hydro = bool(registers & HYDRO_MARKERS)
+    """Stove type: Hydro when the filemap has a boiler thermostat, Air when it has the heating setting.
+
+    None when neither is present.
+    """
+    air = bool(read_log_registers(filemap) & AIR_MARKERS)
+    hydro = has_boiler_thermostat(filemap)
     if air and hydro:
         return STOVE_AIR_HYDRO
     if hydro:

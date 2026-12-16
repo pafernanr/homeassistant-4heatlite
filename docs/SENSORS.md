@@ -8,7 +8,7 @@
 | Error | Active error description (None, Failed Ignition, Exhaust over Temperature, etc.) | TCP poll (0310 byte 1) |
 | Exhaust Temperature | Exhaust gas temperature in °C | TCP poll (0310 byte 4) |
 | Temperature Integrated | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
-| Target Temperature | Set point of the thermostat in use in °C (local `12/005a`, remote1 `12/0058`, remote2 `12/0059`). Unavailable when off | TCP poll (selector `0e/02a2`) |
+| Target Temperature | Set point of the thermostat in use in °C (main thermostat from the filemap, `comandi_term_princ`: `12/005a` on Lasian and Jollymec, `12/0069` on Dielle; remote1 `12/0058`, remote2 `12/0059`). Unavailable when off, or on a boiler | TCP poll (selector `0e/02a2`) |
 | Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux). Shows `A` suffix (e.g. `1A`) when the Combustion Level setpoint is Auto | TCP poll (0c/81 register) |
 
 ## Binary Sensor Entities
@@ -22,7 +22,8 @@
 A climate entity is always created for display (current/target temperature, stove state). Write commands (temperature, ON/OFF, power) require the [cloud API proxy](PROXY_MODES.md) — without it, changes are logged but not sent.
 
 The climate follows the thermostat in use, read from the selector `0e/02a2` (0 off, 1 local, 2 remote1, 3 remote2). The **Thermostat in use** select (disabled by default) writes this selector.
-- **1 local**: target `12/005a`, current temperature from the room probe. Target can be set.
+- **1 local**: target is the main thermostat's register from the filemap, current temperature from the room probe. Target can be set. The selector is polled only while the **Thermostat in use** select is enabled; otherwise the climate uses local.
+- **Boiler main thermostat** (Hydro, e.g. Moretti): no set point. Climate shows the boiler temperature (`12/fffc`) and cannot set the target.
 - **2 remote1**: target `12/0058`, current temperature from `12/ffe0`. Target can be set; the write is the record last read with the value replaced.
 - **3 remote2**: target `12/0059`, current temperature from `12/ffe8`. Target can be set; same write as remote1.
 - **0 off**: no target is shown, as on the panel. Current temperature from the room probe.
@@ -84,7 +85,7 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 
 The integration uses two data sources:
 
-1. **TCP polling** (primary): Direct queries to the module over TCP:80 using the 2WC protocol. Polls every 30 seconds in local mode, every 120 seconds when the proxy is active. A register is queried only when an enabled entity needs it. Climate and Target Temperature read only the set point of the thermostat in use (selector `0e/02a2`): `12/005a` for local, `12/0058` or `12/0059` for the remote zones. A remote zone is read only when the filemap shows it (`comandi_menu`, `03120058` / `03120059`, `visible`).
+1. **TCP polling** (primary): Direct queries to the module over TCP:80 using the 2WC protocol. Polls every 30 seconds in local mode, every 120 seconds when the proxy is active. A register is queried only when an enabled entity needs it. Climate and Target Temperature read only the set point of the thermostat in use. Local is the main thermostat's filemap register (`12/005a` on Lasian and Jollymec, `12/0069` on Dielle). The selector (`0e/02a2`) is polled only while the **Thermostat in use** select is enabled; otherwise the local thermostat is used. Remote zones are `12/0058` or `12/0059`. A remote zone is read only when the filemap shows it (`comandi_menu`, `03120058` / `03120059`, `visible`).
 
 2. **Proxy push** (real-time): When the proxy is active, the module pushes sensor data via `POST /api/devices/store` every time values change (typically within seconds of a change) and periodically as a keepalive. This data is injected directly into the coordinator, updating all entities immediately without waiting for the next TCP poll.
 
@@ -204,13 +205,13 @@ To look for a register on another stove, read the `0e` group one address at a ti
 
 ### Stove type
 
-The stove type is detected from the stove's filemap at setup: **Air**, **Hydro**, or **Air + Hydro**. Air registers are the heating setting `0e/023f` and `0e/0231`. Hydro registers are the boiler, flow 1, water pressure and DHW temperatures (`0312fffc`, `0312ffe4`, `0312fffb`, `0312ffe2`). Setup stops if the filemap has neither set. The type is stored in the entry as `stove_type` and shown read-only in the options. Only the registers of the detected type are requested. Air registers (combustion, heating, fan, live level, flue, airflow, remote probes, counters) are requested for Air and Air + Hydro. Shared registers (`0310` main block, `12005a` target temperature) are requested for every type. Air + Hydro is detected when both sets are present; no filemap of that type has been seen yet.
+The stove type is detected from the stove's filemap at setup: **Air**, **Hydro**, or **Air + Hydro**. **Hydro** means the filemap declares a boiler thermostat (`gest_termostati`, e.g. Moretti `030E00C7`). **Air** means it declares the heating setting `0e/023f` or `0e/0231`. Setup stops if the filemap has neither, or if it has no main thermostat (`comandi_term_princ`). Hydro info registers (boiler, flow 1, water pressure and DHW temperatures, `0312fffc`, `0312ffe4`, `0312fffb`, `0312ffe2`) are the ones `comandi_log` declares. The type is stored in the entry as `stove_type` and shown read-only in the options. Only the registers of the detected type are requested. Air registers (combustion, heating, fan, live level, flue, airflow, remote probes, counters) are requested for Air and Air + Hydro. Shared registers (`0310` main block, and the main thermostat set point from `comandi_term_princ`, `12/005a` on Lasian and Jollymec, `12/0069` on Dielle) are requested for every type. Air + Hydro is a stove with both: Dielle is Air, and a Hydro stove shows its boiler temperature in climate.
 
 Air registers live in `custom_components/4heatlite/const_air.py`. Hydro registers live in `const_hydro.py`. Shared constants stay in `const.py`.
 
 ### Temperature unit
 
-Stoves report temperatures either in 0.1 °C (Lasian Eriste) or in whole °C (Jollymec and others). The integration tells them apart from the range of the target register 12/005a, read on every poll before the sensor block:
+Stoves report temperatures either in 0.1 °C (Lasian Eriste) or in whole °C (Jollymec and others). The integration tells them apart from the range of the main thermostat register (`12/005a` on Lasian), read on every poll before the sensor block:
 
 | Target register range | Unit | Example |
 |---|---|---|

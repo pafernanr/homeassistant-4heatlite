@@ -26,7 +26,6 @@ from .const import (
     QUERY_SENSORS,
     REGISTER_EXHAUST,
     REGISTER_SENSORS,
-    REGISTER_TEMP,
     SCHEDULE_PROTOCOLS,
     SOCKET_BUFFER,
     SOCKET_TIMEOUT,
@@ -114,6 +113,10 @@ class FourHeatLiteApi:
         # Set from the stove type chosen at setup (see set_stove_type).
         self.has_air: bool = True
         self.has_water: bool = False
+        # Main thermostat record (from the filemap comandi_term_princ) and whether it is a boiler.
+        # A boiler has no set point: climate shows the boiler temperature instead.
+        self.temp_register: str | None = None
+        self.main_is_boiler = False
         # last record read per register: on whole-degree stoves a write must send
         # the record back whole, or the module keeps it and the board never sees it
         self._records: dict[str, str] = {}
@@ -244,9 +247,13 @@ class FourHeatLiteApi:
         return values or None
 
     def query_target(self) -> dict | None:
-        """Local set point (12/005a). Its range also gives the stove's temperature unit."""
+        """Main set point: the record of the main thermostat (filemap). Its range gives the temperature unit."""
+        if self.temp_register is None:
+            return None
         hexdata = self._query(
-            QUERY_CONFIG["target_temp"], min_hex_len=18, register=REGISTER_TEMP
+            f'["2WC","1","03{self.temp_register}"]',
+            min_hex_len=18,
+            register=self.temp_register,
         )
         if not hexdata:
             return None
@@ -436,6 +443,11 @@ class FourHeatLiteApi:
         self.has_air = stove_type in (STOVE_AIR, STOVE_AIR_HYDRO)
         self.has_water = stove_type in (STOVE_HYDRO, STOVE_AIR_HYDRO)
 
+    def set_main_thermostat(self, register: str, is_boiler: bool) -> None:
+        """Set the main set point record from the filemap. A boiler has none: its register is a selector."""
+        self.temp_register = None if is_boiler else register
+        self.main_is_boiler = is_boiler
+
     @staticmethod
     def _decode_0310(hexdata: str, temp_divisor: int = 10) -> dict:
         """Decode the 0310 sensor response (19 bytes / 38 hex chars).
@@ -479,19 +491,23 @@ class FourHeatLiteApi:
             return None
         return ["2WC", "1", f"{WRITE_FUNCTION}{record[:6]}{value & 0xFFFF:04x}{record[10:]}"]
 
-    def build_temp_command(self, temp_c: float) -> list:
-        """Build write command for target temperature register (12/005a).
+    def build_temp_command(self, temp_c: float) -> list | None:
+        """Build write command for the main set point register (filemap comandi_term_princ).
 
         Whole-degree stoves get the frame verified on a Jollymec, with the
         range read back from the register; 0.1 °C stoves keep the Lasian frame.
+        None when the main thermostat is a boiler or not known.
         """
+        register = self.temp_register
+        if register is None:
+            return None
         if self.temp_divisor == 1 and self.temp_range:
             low, high = self.temp_range
             raw = max(low, min(high, int(round(temp_c))))
-            frame = self._record_frame(REGISTER_TEMP, raw)
+            frame = self._record_frame(register, raw)
             if frame:
                 return frame
-            data = f"{WRITE_FUNCTION}{REGISTER_TEMP}{raw:04x}{low:04x}{high:04x}0000"
+            data = f"{WRITE_FUNCTION}{register}{raw:04x}{low:04x}{high:04x}0000"
             return ["2WC", "1", data]
 
         raw = int(round(temp_c * 10))
@@ -499,7 +515,7 @@ class FourHeatLiteApi:
         temp_hex = f"{raw:04x}"
         min_hex = f"{TEMP_MIN_RAW:04x}"
         max_hex = f"{TEMP_MAX_RAW:04x}"
-        data = f"{WRITE_FUNCTION}{REGISTER_TEMP}{temp_hex}{min_hex}{max_hex}{TEMP_WRITE_SUFFIX}"
+        data = f"{WRITE_FUNCTION}{register}{temp_hex}{min_hex}{max_hex}{TEMP_WRITE_SUFFIX}"
         return ["2WC", "1", data]
 
     def build_setpoint_command(self, selector: int, temp_c: float) -> list | None:
@@ -619,7 +635,7 @@ class FourHeatLiteApi:
             value = self._decode_register(hexdata)[0]
             if self.fan_register and hexdata.startswith(self.fan_register):
                 result["fan_setting"] = self._decode_signed(hexdata)[0]
-            elif hexdata.startswith(REGISTER_TEMP):
+            elif self.temp_register and hexdata.startswith(self.temp_register):
                 result["target_temp"] = value / self.temp_divisor
             elif hexdata.startswith(REGISTER_POWER):
                 result["power"] = value

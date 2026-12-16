@@ -19,6 +19,7 @@ from .filemap import (
     async_load_filemap,
     read_auto_support,
     read_log_registers,
+    read_main_thermostat,
     read_remote_visible,
     read_stove_type,
 )
@@ -67,12 +68,9 @@ DATA_PLATFORMS = "platforms"
 # Register groups the coordinator polls, and the entities that need them:
 # (platform domain, unique id suffix, enabled by default). Polled only while one is enabled.
 POLL_GROUP_ENTITIES = {
-    "thermostat": (
-        ("climate", "climate", True),
-        ("select", "thermostat", False),
-        ("sensor", "target_temp", True),
-    ),
-    # Set point of the thermostat in use. Only the one the selector points to is read.
+    # Thermostat selector (0e/02a2): polled only while the select is enabled.
+    "thermostat": (("select", "thermostat", False),),
+    # Set point of the main thermostat (filemap). Climate and its sensor need it.
     "target": (("climate", "climate", True), ("sensor", "target_temp", True)),
     # Temperature unit, from the local set point range: needed to decode temperatures.
     "unit": (
@@ -97,7 +95,9 @@ POLL_GROUP_ENTITIES = {
         ("sensor", "ducted_fan_2", False),
     ),
     # Hydro info registers from the filemap: polled only when one of these sensors is enabled.
+    # Climate shows the boiler temperature when the main thermostat is a boiler.
     "hydro": (
+        ("climate", "climate", True),
         ("sensor", "boiler_temp", False),
         ("sensor", "flow_temp_1", False),
         ("sensor", "water_pressure", False),
@@ -217,11 +217,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     stove_type = read_stove_type(filemap)
     if stove_type is None:
         raise ConfigEntryError("The stove filemap shows neither Air nor Hydro registers")
+    main_thermostat = read_main_thermostat(filemap)
+    if main_thermostat is None:
+        raise ConfigEntryError("The stove filemap declares no main thermostat")
     if entry.data.get(CONF_STOVE_TYPE) != stove_type:
         hass.config_entries.async_update_entry(
             entry, data={**entry.data, CONF_STOVE_TYPE: stove_type}
         )
     api.set_stove_type(stove_type)
+    api.set_main_thermostat(*main_thermostat)
     api.log_registers = read_log_registers(filemap)
     if api.has_air:
         support, comando = read_auto_support(filemap)
@@ -230,10 +234,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         api.heating_auto = auto_on and support["heating"]
         api.comando_auto = comando
         api.remote_visible = read_remote_visible(filemap)
+        # Read once. A stove that does not answer keeps the defaults: steps follow the power range.
         steps = await hass.async_add_executor_job(api.query_steps)
         automatic_heating = await hass.async_add_executor_job(api.query_automatic_heating)
         if steps is None or automatic_heating is None:
-            raise ConfigEntryNotReady("Could not read the steps or heating mode from the stove")
+            _LOGGER.info(
+                "Stove did not answer manual steps (0e/0171) or heating mode (0e/023c): using defaults"
+            )
         _remove_stale_entities(hass, entry, api)
     if api.has_air:
         if CONF_POWER_MIN not in entry.data:
