@@ -1,0 +1,18 @@
+# Copy to tools/config.ini and fill in. tools/config.ini is gitignored.
+
+[stove]
+host = stove.example.lan
+port = 80
+
+[router]
+host = router.example.lan
+cloud_host = cloud.example.com
+
+[phone]
+host = phone.example.lan
+
+[ha]
+ssh_host = ha.example.com
+url = https://ha.example.com:8123
+# long-lived access token, Bearer auth
+token =

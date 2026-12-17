@@ -9,9 +9,7 @@ body:
         Fill in what you can; every field is optional.
 
         - Read one register at a time.
-        - Reading some registers may freeze the module:
-          - If `echo -n '["2WC","1","0310"]' | nc -w 3 <module-ip> 80` does not respond just reboot the module.
-        - Redact your module IP and device ID before posting.
+        - Reading some registers may freeze the module, you may need to reboot if it does not recover by itself.
   - type: input
     id: ha_version
     attributes:
@@ -41,15 +39,16 @@ body:
       label: Model
       placeholder: e.g. Clessidra Idro
   - type: textarea
-    id: product_code
+    id: module_details
     attributes:
-      label: Product code and Version
+      label: Module details
       description: |
 
         ```
         echo -n '["CF5","3","C10000000000000000","E10001000000000000","G10000000000000000"]' | nc -w 3 <module-ip> 80 | python3 -m json.tool
+        echo -n '["2WC","1","0310"]' | nc -w 3 <module-ip> 80 | python3 -m json.tool
         ```
-        Paste the raw reply.
+        Paste each command and its raw reply.
       render: text
   - type: textarea
     id: filemap
@@ -85,7 +84,6 @@ body:
     attributes:
       label: TCP read commands and raw replies
       description: |
-        Read-only example, one register at a time:
 
         ```
         echo -n '["2WC","1","0312fffc"]' | nc -w 3 <module-ip> 80 | python3 -m json.tool

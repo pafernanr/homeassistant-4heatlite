@@ -205,7 +205,7 @@ The **Room Fan** select entity (-7..+7, one option per step) is always created o
 - Verified: both registers write and read back; combustion and heating were restored to the original values after testing.
 - The **Combustion Level** sensor (`0c/0081`) is the live output. It follows `0e/016c` while the stove runs and reads 0 when off. It does not follow `0e/023f`. No live heating output is mapped yet.
 
-To look for a register on another stove, read the `0e` group one address at a time (`["2WC","1","030e<address>"]`, read-only), change the setting on the panel, read again and compare.
+To look for a register on another stove, read the `0e` group one address at a time (`["2WC","1","030e<address>"]`, read-only), change the setting on the panel, read again and compare. The full procedure is in [REGISTER_INVESTIGATION.md](REGISTER_INVESTIGATION.md).
 
 ### Stove type
 
