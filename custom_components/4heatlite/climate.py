@@ -73,17 +73,17 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
     # Power presets are the manual levels, plus Auto when enabled.
     @property
     def target_temperature_step(self):
-        return 1.0 if self.coordinator.api.temp_divisor == 1 else 0.1
+        return 1.0 if self.coordinator.api.setpoint_divisor == 1 else 0.1
 
     @property
     def min_temp(self):
         api = self.coordinator.api
-        return api.temp_range[0] / api.temp_divisor if api.temp_range else 10.0
+        return api.temp_range[0] / api.setpoint_divisor if api.temp_range else 10.0
 
     @property
     def max_temp(self):
         api = self.coordinator.api
-        return api.temp_range[1] / api.temp_divisor if api.temp_range else 40.0
+        return api.temp_range[1] / api.setpoint_divisor if api.temp_range else 40.0
 
     @property
     def preset_modes(self):
