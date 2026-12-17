@@ -1,5 +1,5 @@
 name: Stove support report
-description: Report a stove (new brand, model, Hydro or Air register) with the details needed to add support.
+description: Request stove support.
 title: "[Stove]: "
 labels: ["stove-support"]
 body:
