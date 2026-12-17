@@ -289,6 +289,38 @@ HYDRO_SENSOR_DEFS = [
         "precision": 0,
         "enabled_default": False,
     },
+    {
+        "key": "buffer_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "bottom_buffer_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "collector_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "external_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
 ]
 
 
@@ -315,6 +347,8 @@ class RegisterSensor(FourHeatLiteEntity, SensorEntity):
             self._attr_entity_category = definition["entity_category"]
         if not definition.get("enabled_default", True):
             self._attr_entity_registry_enabled_default = False
+        if definition["key"] in coordinator.api.info_defaults:
+            self._attr_entity_registry_enabled_default = coordinator.api.info_defaults[definition["key"]]
 
     @property
     def native_value(self):

@@ -109,6 +109,20 @@ def read_log_registers(filemap: dict) -> set[str]:
     return registers
 
 
+def read_info_defaults(filemap: dict, sensor_records: dict[str, str]) -> dict[str, bool]:
+    """Default on/off per sensor key, from visible_info of its info register (sensor_records: key -> record prefix).
+
+    The app shows an info register by default only when its visible_info is true. A missing value counts as shown.
+    A sensor whose register the filemap does not declare keeps its static default.
+    """
+    visible = {}
+    for entry in filemap.get("comandi_log", []):
+        command = str(entry.get("comando", "")).lower()
+        if entry.get("flag_info") and len(command) == 8 and command.startswith("03"):
+            visible[command[2:]] = entry.get("visible_info", True) is True
+    return {key: visible[record] for key, record in sensor_records.items() if record in visible}
+
+
 # Heating setting and its companion register, declared by the Air filemaps seen so far.
 AIR_MARKERS = {"0e023f", "0e0231"}
 

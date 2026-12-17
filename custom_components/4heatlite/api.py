@@ -110,6 +110,8 @@ class FourHeatLiteApi:
         self.comando_auto: dict[str, str] = {}
         # Info register prefixes the stove filemap declares (hydro reads only these).
         self.log_registers: set[str] = set()
+        # Default on/off of each info sensor, from the filemap visible_info (see read_info_defaults).
+        self.info_defaults: dict[str, bool] = {}
         # Set from the stove type chosen at setup (see set_stove_type).
         self.has_air: bool = True
         self.has_water: bool = False

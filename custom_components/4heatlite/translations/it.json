@@ -186,6 +186,18 @@
       "water_pressure": {
         "name": "Pressione acqua"
       },
+      "buffer_temp": {
+        "name": "Temperatura puffer"
+      },
+      "bottom_buffer_temp": {
+        "name": "Sonda puffer basso"
+      },
+      "collector_temp": {
+        "name": "Temperatura collettore"
+      },
+      "external_temp": {
+        "name": "Temperatura esterna"
+      },
       "heating_fan_power": {
         "name": "Potenza ventilatore riscaldamento"
       },

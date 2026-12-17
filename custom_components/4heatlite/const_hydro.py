@@ -8,4 +8,8 @@ HYDRO_REGISTERS = {
     "flow_temp_1": ('["2WC","1","0312ffe4"]', "12ffe4", "temp"),
     "dhw_temp": ('["2WC","1","0312ffe2"]', "12ffe2", "temp"),
     "water_pressure": ('["2WC","1","0312fffb"]', "12fffb", "mbar"),
+    "buffer_temp": ('["2WC","1","0312fffa"]', "12fffa", "temp"),
+    "bottom_buffer_temp": ('["2WC","1","0312fff8"]', "12fff8", "temp"),
+    "collector_temp": ('["2WC","1","0312fff9"]', "12fff9", "temp"),
+    "external_temp": ('["2WC","1","0312fff6"]', "12fff6", "temp"),
 }

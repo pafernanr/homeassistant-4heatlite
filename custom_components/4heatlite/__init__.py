@@ -14,10 +14,12 @@ from homeassistant.helpers import entity_registry as er
 
 from .api import FourHeatLiteApi
 from .const_air import DEFAULT_FAN_REGISTER
+from .const_hydro import HYDRO_REGISTERS
 from .filemap import (
     FilemapError,
     async_load_filemap,
     read_auto_support,
+    read_info_defaults,
     read_log_registers,
     read_main_thermostat,
     read_remote_visible,
@@ -104,6 +106,13 @@ POLL_GROUP_ENTITIES = {
     ),
     # DHW register is kept apart: stoves without a DHW circuit can stop answering when it is read.
     "dhw": (("sensor", "dhw_temp", False),),
+    # Buffer tank and outdoor info registers (filemap comandi_log), read only while enabled.
+    "buffer": (
+        ("sensor", "buffer_temp", False),
+        ("sensor", "bottom_buffer_temp", False),
+        ("sensor", "collector_temp", False),
+        ("sensor", "external_temp", False),
+    ),
     "fan_setting": (
         ("select", "fan_setting", False),
         ("sensor", "heating_fan_power", False),
@@ -116,6 +125,8 @@ POLL_GROUP_ENTITIES = {
 # Probe group -> remote zone. A probe is polled only when the filemap shows its zone.
 REMOTE_PROBE_GROUPS = {"remote1_probe": "remote1", "remote2_probe": "remote2"}
 PROXY_STATE = "proxy_state"
+# Info sensor key -> record prefix in the filemap comandi_log. Sets the default on/off of each sensor.
+INFO_SENSOR_RECORDS = {key: record for key, (_, record, _) in HYDRO_REGISTERS.items()} | {"airflow": "12ffed"}
 
 
 async def _async_resolve_host(hass: HomeAssistant, host: str) -> str:
@@ -173,7 +184,7 @@ def _wanted_poll_groups(hass: HomeAssistant, entry: ConfigEntry, api) -> set[str
             if entity_id:
                 enabled = registry.async_get(entity_id).disabled_by is None
             else:
-                enabled = default_enabled
+                enabled = api.info_defaults.get(suffix, default_enabled)
             if enabled:
                 wanted.add(group)
                 break
@@ -227,6 +238,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     api.set_stove_type(stove_type)
     api.set_main_thermostat(*main_thermostat)
     api.log_registers = read_log_registers(filemap)
+    api.info_defaults = read_info_defaults(filemap, INFO_SENSOR_RECORDS)
     if api.has_air:
         support, comando = read_auto_support(filemap)
         auto_on = entry.options.get(CONF_AUTO_SUPPORTED, False)

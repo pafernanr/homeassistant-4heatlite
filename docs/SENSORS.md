@@ -62,10 +62,14 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `10` | 0310 main block | compound | `_decode_0310()` — 19 bytes | state, error, on_off, exhaust_temp, room_temp |
 | `12ffff` | Exhaust temp | 12 | bytes 3-4, ×1 | exhaust_temp_store (also polled over TCP) |
 | `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp_store (duplicate) |
-| `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | boiler_temp (disabled by default) |
-| `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | flow_temp_1 (disabled by default) |
-| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | dhw_temp (disabled by default). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read (issue #13) |
-| `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar (assumed, unverified) | water_pressure (disabled by default) |
+| `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | boiler_temp (default from filemap visible_info) |
+| `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | flow_temp_1 (default from filemap visible_info) |
+| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | dhw_temp (default from filemap visible_info). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read (issue #13) |
+| `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar (assumed, unverified) | water_pressure (default from filemap visible_info) |
+| `12fffa` | Buffer temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | buffer_temp (default from filemap visible_info). Read only when a buffer sensor is enabled (`buffer` poll group) |
+| `12fff8` | Bottom buffer probe temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | bottom_buffer_temp (default from filemap visible_info). `buffer` poll group |
+| `12fff9` | Collector temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | collector_temp (default from filemap visible_info). `buffer` poll group |
+| `12fff6` | External temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | external_temp (default from filemap visible_info). `buffer` poll group |
 | `12ffe0` | Remote room temp | 12 | bytes 3-4, temp unit | remote_room_temp |
 | `12ffe8` | Remote room temp 2 | 12 | bytes 3-4, temp unit | remote_room_temp_2 |
 | `12ffed` | Airflow | 12 | bytes 3-4, ×1 | airflow |
@@ -206,6 +210,8 @@ To look for a register on another stove, read the `0e` group one address at a ti
 ### Stove type
 
 The stove type is detected from the stove's filemap at setup: **Air**, **Hydro**, or **Air + Hydro**. **Hydro** means the filemap declares a boiler thermostat (`gest_termostati`, e.g. Moretti `030E00C7`). **Air** means it declares the heating setting `0e/023f` or `0e/0231`. Setup stops if the filemap has neither, or if it has no main thermostat (`comandi_term_princ`). Hydro info registers (boiler, flow 1, water pressure and DHW temperatures, `0312fffc`, `0312ffe4`, `0312fffb`, `0312ffe2`) are the ones `comandi_log` declares. The type is stored in the entry as `stove_type` and shown read-only in the options. Only the registers of the detected type are requested. Air registers (combustion, heating, fan, live level, flue, airflow, remote probes, counters) are requested for Air and Air + Hydro. Shared registers (`0310` main block, and the main thermostat set point from `comandi_term_princ`, `12/005a` on Lasian and Jollymec, `12/0069` on Dielle) are requested for every type. Air + Hydro is a stove with both: Dielle is Air, and a Hydro stove shows its boiler temperature in climate.
+
+**Default on/off of info sensors.** Each info sensor (`airflow`, boiler, flow 1, DHW, water pressure, buffer, bottom buffer probe, collector, external) takes its default from the filemap `comandi_log` entry `visible_info` of its register (`read_info_defaults` in `filemap.py`). `visible_info: true` means enabled by default; `false` means disabled. Same rule for Air and Hydro. A register missing from the filemap keeps its static default. A disabled sensor is not polled. The default applies only to new entities; existing entities keep their enabled state.
 
 Air registers live in `custom_components/4heatlite/const_air.py`. Hydro registers live in `const_hydro.py`. Shared constants stay in `const.py`.
 

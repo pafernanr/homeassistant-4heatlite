@@ -186,6 +186,18 @@
       "water_pressure": {
         "name": "Wasserdruck"
       },
+      "buffer_temp": {
+        "name": "Puffertemperatur"
+      },
+      "bottom_buffer_temp": {
+        "name": "Puffer-Fühler unten"
+      },
+      "collector_temp": {
+        "name": "Kollektortemperatur"
+      },
+      "external_temp": {
+        "name": "Außentemperatur"
+      },
       "heating_fan_power": {
         "name": "Gebläse Heizen"
       },

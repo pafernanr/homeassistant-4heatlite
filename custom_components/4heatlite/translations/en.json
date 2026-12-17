@@ -186,6 +186,18 @@
       "water_pressure": {
         "name": "Water Pressure"
       },
+      "buffer_temp": {
+        "name": "Buffer Temperature"
+      },
+      "bottom_buffer_temp": {
+        "name": "Bottom Buffer Probe Temperature"
+      },
+      "collector_temp": {
+        "name": "Collector Temperature"
+      },
+      "external_temp": {
+        "name": "External Temperature"
+      },
       "heating_fan_power": {
         "name": "Room Fan Power"
       },
