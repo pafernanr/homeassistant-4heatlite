@@ -97,4 +97,3 @@ body:
     attributes:
       label: Panel or app value for each read
       description: The value shown on the stove panel or in the app, taken at the same time as each read.
-
