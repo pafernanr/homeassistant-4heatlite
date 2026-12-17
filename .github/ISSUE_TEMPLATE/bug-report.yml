@@ -1,0 +1,77 @@
+name: Bug report
+description: Something in the 4HEAT Lite integration does not work as expected.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in what you can; every field is optional.
+
+        - Redact your module IP and device ID before posting.
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+  - type: input
+    id: integration_version
+    attributes:
+      label: 4heatlite integration version
+      placeholder: e.g. 2.2.3b12      
+  - type: input
+    id: brand
+    attributes:
+      label: Brand
+      placeholder: e.g. Moretti Design, Lasian, Jollymec
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: e.g. Clessidra Idro
+  - type: dropdown
+    id: stove_type
+    attributes:
+      label: Stove type
+      options:
+        - Air
+        - Hydro
+        - Air + Hydro
+        - Not sure
+  - type: textarea
+    id: product_code
+    attributes:
+      label: Product code and Version
+      description: |
+
+        ```
+        echo -n '["CF5","3","C10000000000000000","E10001000000000000","G10000000000000000"]' | nc -w 3 <module-ip> 80 | python3 -m json.tool
+        ```
+        Paste the raw reply.
+      render: text
+  - type: textarea
+    id: filemap
+    attributes:
+      label: Filemap
+      description: |
+        Check first whether your filemap is already listed in [docs/filemaps](https://github.com/pafernanr/homeassistant-4heatlite/tree/pre/docs/filemaps).
+
+        If not, open the 4HEAT Lite stove options, use "Save as" on the filemap.json link, and attach the file here.
+  - type: dropdown
+    id: proxy_mode
+    attributes:
+      label: Proxy mode
+      options:
+        - Direct
+        - Cloud Keepalive
+        - Local Only
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Home Assistant log lines for 4heatlite, with your IP and device ID redacted.
+      render: text
