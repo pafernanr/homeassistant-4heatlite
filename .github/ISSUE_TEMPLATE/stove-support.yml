@@ -1,0 +1,102 @@
+name: Stove support report
+description: Report a stove (new brand, model, Hydro or Air register) with the details needed to add support.
+title: "[Stove]: "
+labels: ["stove-support"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in what you can; every field is optional.
+
+        - Read one register at a time.
+        - Reading some registers may freeze the module:
+          - If `echo -n '["2WC","1","0310"]' | nc -w 3 <module-ip> 80` does not respond just reboot the module.
+        - Redact your module IP and device ID before posting.
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant version
+  - type: input
+    id: integration_version
+    attributes:
+      label: 4heatlite integration version
+      placeholder: e.g. 2.2.3b12
+  - type: dropdown
+    id: stove_type
+    attributes:
+      label: Stove type
+      options:
+        - Air
+        - Hydro
+        - Air + Hydro
+        - Not sure
+  - type: input
+    id: brand
+    attributes:
+      label: Brand
+      placeholder: e.g. Moretti Design, Lasian, Jollymec
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: e.g. Clessidra Idro
+  - type: textarea
+    id: product_code
+    attributes:
+      label: Product code and Version
+      description: |
+
+        ```
+        echo -n '["CF5","3","C10000000000000000","E10001000000000000","G10000000000000000"]' | nc -w 3 <module-ip> 80 | python3 -m json.tool
+        ```
+        Paste the raw reply.
+      render: text
+  - type: textarea
+    id: filemap
+    attributes:
+      label: Filemap
+      description: |
+        Check first whether your filemap is already listed in [docs/filemaps](https://github.com/pafernanr/homeassistant-4heatlite/tree/docs/filemaps).
+
+        If not, open the 4HEAT Lite stove options, use "Save as" on the filemap.json link, and attach the file here.
+  - type: dropdown
+    id: proxy_mode
+    attributes:
+      label: Proxy mode
+      options:
+        - Direct
+        - Cloud Keepalive
+        - Local Only
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you need
+      description: The problem this would solve.
+  - type: textarea
+    id: related_registers
+    attributes:
+      label: Related registers
+      description: One per line, with the panel or app label and the register.
+      placeholder: |
+        0312FFFC Boiler temperature
+        0312FFE4 Flow temperature 1
+  - type: textarea
+    id: tcp_reads
+    attributes:
+      label: TCP read commands and raw replies
+      description: |
+        Read-only example, one register at a time:
+
+        ```
+        echo -n '["2WC","1","0312fffc"]' | nc -w 3 <module-ip> 80 | python3 -m json.tool
+        echo -n '["2WC","1","0310"]' | nc -w 3 <module-ip> 80 | python3 -m json.tool
+        ```
+
+        Paste each command and its raw reply.
+      render: text
+  - type: textarea
+    id: panel_values
+    attributes:
+      label: Panel or app value for each read
+      description: The value shown on the stove panel or in the app, taken at the same time as each read.
+
