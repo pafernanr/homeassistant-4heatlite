@@ -55,8 +55,8 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
             | ClimateEntityFeature.TURN_ON
             | ClimateEntityFeature.TURN_OFF
         )
-        # A boiler main thermostat has no set point to write.
-        if not self.coordinator.api.main_is_boiler:
+        # A boiler main thermostat has no set point to write: on a boiler stove the room set point is used.
+        if self.coordinator.api.temp_register is not None:
             features |= ClimateEntityFeature.TARGET_TEMPERATURE
         return features
 
@@ -103,7 +103,7 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
 
     @property
     def native_target_temperature(self):
-        if self.coordinator.data is None or self.coordinator.api.main_is_boiler:
+        if self.coordinator.data is None:
             return None
         target_key = self._target_key()
         if target_key is None:
@@ -120,10 +120,7 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         return THERMOSTAT_TARGET_KEYS.get(self._thermostat())
 
     def _current_key(self) -> str:
-        """Boiler temperature for a boiler stove. Otherwise the probe of the thermostat in use,
-        the room probe when off or unknown."""
-        if self.coordinator.api.main_is_boiler:
-            return "boiler_temp"
+        """The probe of the thermostat in use: the room probe when off or unknown."""
         return {
             2: "remote_room_temp",
             3: "remote_room_temp_2",

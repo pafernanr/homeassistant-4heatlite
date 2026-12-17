@@ -114,10 +114,9 @@ class FourHeatLiteApi:
         # Set from the stove type chosen at setup (see set_stove_type).
         self.has_air: bool = True
         self.has_water: bool = False
-        # Main thermostat record (from the filemap comandi_term_princ) and whether it is a boiler.
-        # A boiler has no set point: climate shows the boiler temperature instead.
+        # Local set point record: the filemap main thermostat, or the room thermostat on a boiler stove.
+        # The boiler temperature is a separate sensor.
         self.temp_register: str | None = None
-        self.main_is_boiler = False
         # last record read per register: on whole-degree stoves a write must send
         # the record back whole, or the module keeps it and the board never sees it
         self._records: dict[str, str] = {}
@@ -450,10 +449,10 @@ class FourHeatLiteApi:
         self.has_air = stove_type in (STOVE_AIR, STOVE_AIR_HYDRO)
         self.has_water = stove_type in (STOVE_HYDRO, STOVE_AIR_HYDRO)
 
-    def set_main_thermostat(self, register: str, is_boiler: bool) -> None:
-        """Set the main set point record from the filemap. A boiler has none: its register is a selector."""
-        self.temp_register = None if is_boiler else register
-        self.main_is_boiler = is_boiler
+    def set_main_thermostat(self, register: str, is_boiler: bool, room_register: str | None = None) -> None:
+        """Set the local set point record from the filemap. A boiler has none in its main thermostat
+        (its register is a selector), so the room set point is used instead."""
+        self.temp_register = room_register if is_boiler else register
 
     @staticmethod
     def _decode_0310(hexdata: str, temp_divisor: int = 10) -> dict:
@@ -499,11 +498,12 @@ class FourHeatLiteApi:
         return ["2WC", "1", f"{WRITE_FUNCTION}{record[:6]}{value & 0xFFFF:04x}{record[10:]}"]
 
     def build_temp_command(self, temp_c: float) -> list | None:
-        """Build write command for the main set point register (filemap comandi_term_princ).
+        """Build write command for the local set point register (filemap comandi_term_princ, or the
+        room thermostat on a boiler stove).
 
         Whole-degree stoves get the frame verified on a Jollymec, with the
         range read back from the register; 0.1 °C stoves keep the Lasian frame.
-        None when the main thermostat is a boiler or not known.
+        None when no set point register is known.
         """
         register = self.temp_register
         if register is None:
