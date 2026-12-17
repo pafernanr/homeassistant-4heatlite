@@ -62,14 +62,14 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `10` | 0310 main block | compound | `_decode_0310()` — 19 bytes | state, error, on_off, exhaust_temp, room_temp |
 | `12ffff` | Exhaust temp | 12 | bytes 3-4, ×1 | exhaust_temp_store (also polled over TCP) |
 | `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp_store (duplicate) |
-| `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | boiler_temp (default from filemap visible_info) |
-| `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | flow_temp_1 (default from filemap visible_info) |
-| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | dhw_temp (default from filemap visible_info). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read (issue #13) |
-| `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar (assumed, unverified) | water_pressure (default from filemap visible_info) |
-| `12fffa` | Buffer temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | buffer_temp (default from filemap visible_info). Read only when a buffer sensor is enabled (`buffer` poll group) |
-| `12fff8` | Bottom buffer probe temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | bottom_buffer_temp (default from filemap visible_info). `buffer` poll group |
-| `12fff9` | Collector temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | collector_temp (default from filemap visible_info). `buffer` poll group |
-| `12fff6` | External temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | external_temp (default from filemap visible_info). `buffer` poll group |
+| `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (0310 byte 18) | boiler_temp (default from filemap visible_info) |
+| `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | flow_temp_1 (default from filemap visible_info) |
+| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | dhw_temp (default from filemap visible_info). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read (issue #13) |
+| `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar, shown in bar (÷1000) | water_pressure (default from filemap visible_info) |
+| `12fffa` | Buffer temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (0310 byte 18) | buffer_temp (default from filemap visible_info). Read only when a buffer sensor is enabled (`buffer` poll group) |
+| `12fff8` | Bottom buffer probe temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | bottom_buffer_temp (default from filemap visible_info). `buffer` poll group |
+| `12fff9` | Collector temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | collector_temp (default from filemap visible_info). `buffer` poll group |
+| `12fff6` | External temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | external_temp (default from filemap visible_info). `buffer` poll group |
 | `12ffe0` | Remote room temp | 12 | bytes 3-4, temp unit | remote_room_temp |
 | `12ffe8` | Remote room temp 2 | 12 | bytes 3-4, temp unit | remote_room_temp_2 |
 | `12ffed` | Airflow | 12 | bytes 3-4, ×1 | airflow |
@@ -217,14 +217,9 @@ Air registers live in `custom_components/4heatlite/const_air.py`. Hydro register
 
 ### Temperature unit
 
-Stoves report temperatures either in 0.1 °C (Lasian Eriste) or in whole °C (Jollymec and others). The integration tells them apart from the range of the main thermostat register (`12/005a` on Lasian), read on every poll before the sensor block:
+Byte 18 of the 0310 reply (`pos_punto`, the decimal position) sets the scale of every temperature: divisor = 10 ** byte 18. `0` means whole °C (Moretti Hydro, Jollymec), `1` means 0.1 °C (Lasian). Verified on the Lasian (room 17.4 °C at byte 18 = 1, info `12/fff7` agrees) and the Moretti Tecnika (boiler 76 °C at byte 18 = 0, info `12/fffc` agrees). The range of the set point (`12/005a`) is not used. A Hydro stove has no `12/005a`.
 
-| Target register range | Unit | Example |
-|---|---|---|
-| `0064`–`0190` (100–400) | 0.1 °C | `12005a00e600640190…` = 23.0 °C |
-| `000a`–`0028` (10–40) | whole °C | `12005a001a000a0028…` = 26 °C |
-
-The unit applies to the room temperature (0310 bytes 10-11, 12/fff7), the remote probes and the target temperature; the climate entity's step and range follow it. The weekly schedule (H24) still uses 0.1 °C and has not been tested on whole-degree stoves.
+The unit applies to 0310 temperatures, info temperatures (boiler, flow 1, buffer, collector, bottom probe, external, room on Hydro, `12/fff7`), remote probes and the target temperature; the climate entity's step and range follow it. On Hydro, the room temperature comes from `12/fff7` because 0310 carries the boiler water temperature. The weekly schedule (H24) still uses 0.1 °C and has not been tested on whole-degree stoves.
 
 ### Module quirks
 

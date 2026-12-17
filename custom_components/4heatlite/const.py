@@ -21,9 +21,6 @@ QUERY_RETRY_DELAY = 1.5
 # Failed polls that keep the last data before entities go unavailable
 MAX_STALE_POLLS = 2
 
-# Target register max at or below this = whole-degree stove (10-40 vs 100-400)
-WHOLE_DEGREE_MAX_RAW = 100
-
 DEFAULT_SCAN_INTERVAL = 30
 
 # Sensor state values are translation keys (entity.sensor.*.state.*).

@@ -284,9 +284,9 @@ HYDRO_SENSOR_DEFS = [
     {
         "key": "water_pressure",
         "device_class": SensorDeviceClass.PRESSURE,
-        "unit": UnitOfPressure.MBAR,
+        "unit": UnitOfPressure.BAR,
         "state_class": SensorStateClass.MEASUREMENT,
-        "precision": 0,
+        "precision": 2,
         "enabled_default": False,
     },
     {

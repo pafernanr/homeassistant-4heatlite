@@ -126,7 +126,10 @@ POLL_GROUP_ENTITIES = {
 REMOTE_PROBE_GROUPS = {"remote1_probe": "remote1", "remote2_probe": "remote2"}
 PROXY_STATE = "proxy_state"
 # Info sensor key -> record prefix in the filemap comandi_log. Sets the default on/off of each sensor.
-INFO_SENSOR_RECORDS = {key: record for key, (_, record, _) in HYDRO_REGISTERS.items()} | {"airflow": "12ffed"}
+# Room (Hydro) is excluded: the room sensor keeps its own default.
+INFO_SENSOR_RECORDS = {
+    key: record for key, (_, record, _) in HYDRO_REGISTERS.items() if key != "room_temp"
+} | {"airflow": "12ffed"}
 
 
 async def _async_resolve_host(hass: HomeAssistant, host: str) -> str:
@@ -237,6 +240,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
     api.set_stove_type(stove_type)
     api.set_main_thermostat(*main_thermostat)
+    # The temperature scale (0310 byte 18) is needed before the first temperature decode.
+    await hass.async_add_executor_job(api.query_sensors)
     api.log_registers = read_log_registers(filemap)
     api.info_defaults = read_info_defaults(filemap, INFO_SENSOR_RECORDS)
     if api.has_air:

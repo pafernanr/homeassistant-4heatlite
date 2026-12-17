@@ -37,7 +37,6 @@ from .const import (
     TEMP_MIN_RAW,
     TEMP_SCALE,
     TEMP_WRITE_SUFFIX,
-    WHOLE_DEGREE_MAX_RAW,
     WRITE_FUNCTION,
 )
 from .const_hydro import HYDRO_REGISTERS
@@ -221,7 +220,12 @@ class FourHeatLiteApi:
         hexdata = self._query(QUERY_SENSORS, min_hex_len=38, register=REGISTER_SENSORS)
         if hexdata is None:
             return None
+        # Byte 18 of 0310 is the decimal position of every temperature: 0 whole degrees, 1 tenths.
+        self.temp_divisor = 10 ** int(hexdata[36:38], 16)
         data = self._decode_0310(hexdata, self.temp_divisor)
+        if self.has_water and not self.has_air:
+            # On Hydro, 0310 carries the boiler water temperature. The room comes from 12/fff7.
+            data.pop("room_temp", None)
 
         # 0310 byte 4 stays 0 on some stoves (Jollymec); 12/ffff carries the
         # exhaust temperature on every stove seen so far, on two bytes.
@@ -245,7 +249,12 @@ class FourHeatLiteApi:
             if not hexdata:
                 continue
             raw = self._decode_register(hexdata)[0]
-            values[key] = raw / self.temp_divisor if kind == "temp" else raw
+            if kind == "temp":
+                values[key] = raw / self.temp_divisor
+            elif kind == "mbar":
+                values[key] = raw / 1000
+            else:
+                values[key] = raw
         return values or None
 
     def query_target(self) -> dict | None:
@@ -276,13 +285,9 @@ class FourHeatLiteApi:
         return {"power": value}
 
     def _read_target(self, hexdata: str) -> float:
-        """Decode a set point record in °C. Its range sets the temperature unit.
-
-        100-400 on 0.1 °C stoves, 10-40 on whole-degree ones.
-        """
+        """Decode a set point record in °C with the stove's temperature divisor (set by query_sensors)."""
         value, low, high = self._decode_register(hexdata)
         if high:
-            self.temp_divisor = 1 if high <= WHOLE_DEGREE_MAX_RAW else 10
             self.temp_range = (low, high)
         return value / self.temp_divisor
 

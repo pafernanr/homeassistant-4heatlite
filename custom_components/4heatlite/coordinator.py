@@ -156,6 +156,10 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
                     )
                     if values:
                         data.update(values)
+        if self.api.has_water and self._wants("sensors") and not self.api.has_air:
+            values = await self._fetch("hydro_room", lambda: self.api.query_hydro(("room_temp",)))
+            if values:
+                data.update(values)
         if self.api.has_water and self._wants("hydro"):
             values = await self._fetch(
                 "hydro",
