@@ -224,7 +224,7 @@ The `Values` array in `/store` contains hex-encoded register data. Each string i
 | Prefix | Register | Parsed Fields | Decoding |
 |--------|----------|---------------|----------|
 | `10` (38 chars) | 0310 — main sensors | state, error, exhaust_temp, room_temp, on_off | See [register map](SENSORS.md#register-map-0310-response) |
-| `12005a` | Target temp | target_temp | bytes 3-4, big-endian, /10 = °C |
+| main thermostat register (`12005a` on Lasian, `120069` on Dielle; from the filemap) | Target temp | target_temp | bytes 3-4, big-endian, /10 = °C |
 | `0e016c` | Combustion setting (manual up to max - 1, max = Auto; range read at setup) | power | bytes 3-4, big-endian |
 | `0e023f` | Heating setting (OFF = min, manual up to max - 1, max = Auto; range read at setup) | heating_setting | bytes 3-4, big-endian |
 | `0c81` | Combustion live value (running) | live_power | byte 3, ASCII digit (`liv_pot`) |

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import aiohttp
 
-from .const import AZURE_HTTPS_BASE, APP_USER_AGENT, DOMAIN
+from .const import AZURE_HTTPS_BASE, APP_USER_AGENT, DOMAIN, STOVE_AIR, STOVE_AIR_HYDRO, STOVE_HYDRO
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -107,6 +107,65 @@ def read_log_registers(filemap: dict) -> set[str]:
         if len(command) == 8 and command.startswith("03"):
             registers.add(command[2:])
     return registers
+
+
+def read_info_defaults(filemap: dict, sensor_records: dict[str, str]) -> dict[str, bool]:
+    """Default on/off per sensor key, from visible_info of its info register (sensor_records: key -> record prefix).
+
+    The app shows an info register by default only when its visible_info is true. A missing value counts as shown.
+    A sensor whose register the filemap does not declare keeps its static default.
+    """
+    visible = {}
+    for entry in filemap.get("comandi_log", []):
+        command = str(entry.get("comando", "")).lower()
+        if entry.get("flag_info") and len(command) == 8 and command.startswith("03"):
+            visible[command[2:]] = entry.get("visible_info", True) is True
+    return {key: visible[record] for key, record in sensor_records.items() if record in visible}
+
+
+# Heating setting and its companion register, declared by the Air filemaps seen so far.
+AIR_MARKERS = {"0e023f", "0e0231"}
+
+
+def read_main_thermostat(filemap: dict) -> tuple[str, bool] | None:
+    """Main thermostat record prefix (e.g. "12005a") and whether it is a boiler.
+
+    The register is comandi_term_princ.comando, which the app writes to. None when it is missing.
+    """
+    command = str(filemap.get("comandi_term_princ", {}).get("comando", "")).lower()
+    if len(command) != 8 or not command.startswith("03"):
+        return None
+    register = command[2:]
+    is_boiler = any(
+        str(entry.get("lett_term", "")).lower() == command
+        and str(entry.get("descrizione_en", "")).lower() == "boiler"
+        for entry in filemap.get("gest_termostati", [])
+    )
+    return register, is_boiler
+
+
+def has_boiler_thermostat(filemap: dict) -> bool:
+    """A boiler thermostat anywhere in gest_termostati: the stove is Hydro."""
+    return any(
+        str(entry.get("descrizione_en", "")).lower() == "boiler"
+        for entry in filemap.get("gest_termostati", [])
+    )
+
+
+def read_stove_type(filemap: dict) -> str | None:
+    """Stove type: Hydro when the filemap has a boiler thermostat, Air when it has the heating setting.
+
+    None when neither is present.
+    """
+    air = bool(read_log_registers(filemap) & AIR_MARKERS)
+    hydro = has_boiler_thermostat(filemap)
+    if air and hydro:
+        return STOVE_AIR_HYDRO
+    if hydro:
+        return STOVE_HYDRO
+    if air:
+        return STOVE_AIR
+    return None
 
 
 REMOTE_ZONE_COMMANDS = {"03120058": "remote1", "03120059": "remote2"}

@@ -9,7 +9,7 @@ Home Assistant custom integration for pellet stoves equipped with a **4HEAT Lite
 
 ## Known Limitations
 
-**Air stoves only** (for now): At setup you choose the stove type: Air, Hydro, or Air + Hydro. Only the registers of the chosen type are requested.
+**Air stoves only** (for now): At setup the stove type (Air, Hydro, or Air + Hydro) is detected from the stove's filemap: Hydro when it declares a boiler thermostat, Air when it declares the heating setting. Only the registers of the detected type are requested.
 - **Hydro stoves WiP** Please help me to add [Hydro support](https://github.com/pafernanr/homeassistant-4heatlite/issues/13)
 
 ## Compatibility

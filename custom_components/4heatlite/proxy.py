@@ -324,7 +324,9 @@ class StoveStoreView(HomeAssistantView):
         if values and entry:
             coordinator = entry.get("coordinator")
             if coordinator:
-                data = self._parse_values(values, coordinator.api.temp_divisor)
+                data = self._parse_values(
+                    values, coordinator.api.temp_divisor, coordinator.api.temp_register
+                )
                 if data:
                     _LOGGER.info(
                         "Store: parsed from %s (device %s): %s",
@@ -345,7 +347,14 @@ class StoveStoreView(HomeAssistantView):
         return self.json(ok_response)
 
     @staticmethod
-    def _parse_values(values, temp_divisor=10):
+    def _parse_values(values, temp_divisor=10, temp_register=None):
+        """Decode pushed records. temp_register is the main set point from the filemap, if any."""
+        registers = STORE_REGISTERS
+        if temp_register:
+            registers = {
+                **STORE_REGISTERS,
+                temp_register: {"key": "target_temp", "group": "12", "temp": True},
+            }
         result = {}
         for hexdata in values:
             if not isinstance(hexdata, str) or len(hexdata) < 4:
@@ -354,7 +363,7 @@ class StoveStoreView(HomeAssistantView):
                 result.update(FourHeatLiteApi._decode_0310(hexdata, temp_divisor))
                 continue
             matched = False
-            for prefix, meta in STORE_REGISTERS.items():
+            for prefix, meta in registers.items():
                 if not hexdata.startswith(prefix):
                     continue
                 matched = True

@@ -41,18 +41,24 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
     _attr_has_entity_name = True
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
-    _attr_supported_features = (
-        ClimateEntityFeature.TARGET_TEMPERATURE
-        | ClimateEntityFeature.PRESET_MODE
-        | ClimateEntityFeature.TURN_ON
-        | ClimateEntityFeature.TURN_OFF
-    )
 
     def __init__(self, coordinator: FourHeatLiteCoordinator, stove_name: str):
         super().__init__(coordinator)
         self._stove_name = stove_name
         self._attr_translation_key = "climate"
         self._attr_unique_id = f"{stove_name}_climate"
+
+    @property
+    def supported_features(self):
+        features = (
+            ClimateEntityFeature.PRESET_MODE
+            | ClimateEntityFeature.TURN_ON
+            | ClimateEntityFeature.TURN_OFF
+        )
+        # A boiler main thermostat has no set point to write.
+        if not self.coordinator.api.main_is_boiler:
+            features |= ClimateEntityFeature.TARGET_TEMPERATURE
+        return features
 
     @property
     def device_info(self):
@@ -97,7 +103,7 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
 
     @property
     def native_target_temperature(self):
-        if self.coordinator.data is None:
+        if self.coordinator.data is None or self.coordinator.api.main_is_boiler:
             return None
         target_key = self._target_key()
         if target_key is None:
@@ -114,7 +120,10 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         return THERMOSTAT_TARGET_KEYS.get(self._thermostat())
 
     def _current_key(self) -> str:
-        """Probe of the thermostat in use; the room probe when off or unknown."""
+        """Boiler temperature for a boiler stove. Otherwise the probe of the thermostat in use,
+        the room probe when off or unknown."""
+        if self.coordinator.api.main_is_boiler:
+            return "boiler_temp"
         return {
             2: "remote_room_temp",
             3: "remote_room_temp_2",

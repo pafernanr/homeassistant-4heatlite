@@ -24,8 +24,7 @@
           "name": "Nom du poêle",
           "host": "Hôte (adresse IP du module 4HEAT)",
           "proxy_mode": "Mode proxy",
-          "module_address": "IP attendue du module",
-          "stove_type": "Type de poêle"
+          "module_address": "IP attendue du module"
         },
         "data_description": {
           "module_address": "IP source que Home Assistant attend pour les requêtes proxy. Utilisez l'IP du routeur si le module est derrière un NAT."
@@ -36,17 +35,18 @@
       "auth_failed": "Échec de l'authentification. Vérifiez l'e-mail et le mot de passe.",
       "cannot_connect": "Impossible de se connecter au module. Vérifiez l'IP et que le poêle est sous tension.",
       "already_configured": "Cet appareil est déjà configuré.",
-      "device_key_failed": "Impossible de récupérer la clé de l'appareil depuis le cloud 4HEAT. Vérifiez l'ID de l'appareil."
+      "device_key_failed": "Impossible de récupérer la clé de l'appareil depuis le cloud 4HEAT. Vérifiez l'ID de l'appareil.",
+      "filemap_failed": "Impossible de télécharger le filemap du poêle depuis le cloud 4HEAT.",
+      "unknown_stove_type": "Le filemap du poêle n'affiche ni registres Air ni Hydro. Configuration arrêtée."
     }
   },
   "options": {
     "step": {
       "init": {
-        "description": "Les modes « Cloud Keepalive » et « Local Only » nécessitent une configuration DNS/DNAT. Voir la [documentation des modes proxy]({proxy_modes_url}).\n\nFichier JSON filemap du poêle : [filemap.json]({filemap_url}) (utiliser « Enregistrer le lien sous »)",
+        "description": "Les modes « Cloud Keepalive » et « Local Only » nécessitent une configuration DNS/DNAT. Voir la [documentation des modes proxy]({proxy_modes_url}).\n\nLe poêle est de type {stove_type} selon son [filemap.json]({filemap_url}) (utiliser « Enregistrer sous »)",
         "data": {
           "proxy_mode": "Mode proxy",
           "module_address": "IP attendue du module",
-          "stove_type": "Type de poêle",
           "auto_supported": "Niveau de puissance Auto pris en charge",
           "schedule_type": "Protocole de programme"
         },
@@ -88,7 +88,8 @@
     "stove_type": {
       "options": {
         "air": "Air",
-        "hydro": "Hydro"
+        "hydro": "Hydro",
+        "air_hydro": "Air + Hydro"
       }
     },
     "schedule_type": {
@@ -184,6 +185,18 @@
       },
       "water_pressure": {
         "name": "Pression d'eau"
+      },
+      "buffer_temp": {
+        "name": "Température tampon"
+      },
+      "bottom_buffer_temp": {
+        "name": "Sonde tampon basse"
+      },
+      "collector_temp": {
+        "name": "Température capteur"
+      },
+      "external_temp": {
+        "name": "Température extérieure"
       },
       "heating_fan_power": {
         "name": "Puissance ventilateur chauffage"

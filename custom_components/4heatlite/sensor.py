@@ -187,7 +187,14 @@ class PowerLevelSensor(FourHeatLiteEntity, SensorEntity):
     def native_value(self):
         if self.coordinator.data is None:
             return None
-        return self.coordinator.data.get("live_power")
+        live = self.coordinator.data.get("live_power")
+        if live is None:
+            return None
+        limits = self.coordinator.api.power_levels()
+        setpoint = self.coordinator.data.get("power")
+        if limits is not None and limits.auto_value is not None and setpoint == limits.auto_value:
+            return f"{live}A"
+        return live
 
 
 REGISTER_SENSOR_DEFS = [
@@ -277,9 +284,41 @@ HYDRO_SENSOR_DEFS = [
     {
         "key": "water_pressure",
         "device_class": SensorDeviceClass.PRESSURE,
-        "unit": UnitOfPressure.MBAR,
+        "unit": UnitOfPressure.BAR,
         "state_class": SensorStateClass.MEASUREMENT,
-        "precision": 0,
+        "precision": 2,
+        "enabled_default": False,
+    },
+    {
+        "key": "buffer_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "bottom_buffer_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "collector_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
+        "enabled_default": False,
+    },
+    {
+        "key": "external_temp",
+        "device_class": SensorDeviceClass.TEMPERATURE,
+        "unit": UnitOfTemperature.CELSIUS,
+        "state_class": SensorStateClass.MEASUREMENT,
+        "precision": 1,
         "enabled_default": False,
     },
 ]
@@ -308,6 +347,8 @@ class RegisterSensor(FourHeatLiteEntity, SensorEntity):
             self._attr_entity_category = definition["entity_category"]
         if not definition.get("enabled_default", True):
             self._attr_entity_registry_enabled_default = False
+        if definition["key"] in coordinator.api.info_defaults:
+            self._attr_entity_registry_enabled_default = coordinator.api.info_defaults[definition["key"]]
 
     @property
     def native_value(self):

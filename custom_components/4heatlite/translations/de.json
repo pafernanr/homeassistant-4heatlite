@@ -24,8 +24,7 @@
           "name": "Name des Ofens",
           "host": "Host (IP-Adresse des 4HEAT-Moduls)",
           "proxy_mode": "Proxy-Modus",
-          "module_address": "Erwartete Modul-IP",
-          "stove_type": "Ofentyp"
+          "module_address": "Erwartete Modul-IP"
         },
         "data_description": {
           "module_address": "Quell-IP, von der Home Assistant Proxy-Anfragen erwartet. Bei NAT die Router-IP eintragen."
@@ -36,17 +35,18 @@
       "auth_failed": "Anmeldung fehlgeschlagen. E-Mail und Passwort prüfen.",
       "cannot_connect": "Keine Verbindung zum Modul. IP-Adresse prüfen und ob der Ofen eingeschaltet ist.",
       "already_configured": "Dieses Gerät ist bereits eingerichtet.",
-      "device_key_failed": "Geräteschlüssel konnte nicht aus der 4HEAT-Cloud abgerufen werden. Geräte-ID prüfen."
+      "device_key_failed": "Geräteschlüssel konnte nicht aus der 4HEAT-Cloud abgerufen werden. Geräte-ID prüfen.",
+      "filemap_failed": "Die Filemap des Ofens konnte nicht aus der 4HEAT-Cloud geladen werden.",
+      "unknown_stove_type": "Die Filemap des Ofens zeigt weder Luft- noch Wasser-Register. Einrichtung abgebrochen."
     }
   },
   "options": {
     "step": {
       "init": {
-        "description": "Die Modi „Cloud Keepalive“ und „Local Only“ erfordern eine DNS-/DNAT-Einrichtung. Siehe [Dokumentation zu den Proxy-Modi]({proxy_modes_url}).\n\nFilemap-JSON-Datei des Ofens: [filemap.json]({filemap_url}) („Link speichern unter“ verwenden)",
+        "description": "Die Modi „Cloud Keepalive“ und „Local Only“ erfordern eine DNS-/DNAT-Einrichtung. Siehe [Dokumentation zu den Proxy-Modi]({proxy_modes_url}).\n\nDer Ofen ist {stove_type} laut seiner [filemap.json]({filemap_url}) („Speichern unter“ verwenden)",
         "data": {
           "proxy_mode": "Proxy-Modus",
           "module_address": "Erwartete Modul-IP",
-          "stove_type": "Ofentyp",
           "auto_supported": "Auto-Leistungsstufe unterstützt",
           "schedule_type": "Zeitplanprotokoll"
         },
@@ -88,7 +88,8 @@
     "stove_type": {
       "options": {
         "air": "Luft",
-        "hydro": "Wasser (Hydro)"
+        "hydro": "Wasser (Hydro)",
+        "air_hydro": "Luft + Wasser (Hydro)"
       }
     },
     "schedule_type": {
@@ -184,6 +185,18 @@
       },
       "water_pressure": {
         "name": "Wasserdruck"
+      },
+      "buffer_temp": {
+        "name": "Puffertemperatur"
+      },
+      "bottom_buffer_temp": {
+        "name": "Puffer-Fühler unten"
+      },
+      "collector_temp": {
+        "name": "Kollektortemperatur"
+      },
+      "external_temp": {
+        "name": "Außentemperatur"
       },
       "heating_fan_power": {
         "name": "Gebläse Heizen"

@@ -9,7 +9,6 @@ SOCKET_BUFFER = 1024
 
 QUERY_SENSORS = '["2WC","1","0310"]'
 QUERY_CONFIG = {
-    "target_temp": '["2WC","1","0312005a"]',
     "power": '["2WC","1","030e016c"]',
 }
 QUERY_EXHAUST = '["2WC","1","0312ffff"]'
@@ -21,9 +20,6 @@ QUERY_RETRIES = 2
 QUERY_RETRY_DELAY = 1.5
 # Failed polls that keep the last data before entities go unavailable
 MAX_STALE_POLLS = 2
-
-# Target register max at or below this = whole-degree stove (10-40 vs 100-400)
-WHOLE_DEGREE_MAX_RAW = 100
 
 DEFAULT_SCAN_INTERVAL = 30
 
@@ -120,7 +116,6 @@ STORE_REGISTERS = {
     "12ffed": {"key": "airflow", "group": "12", "scale": 1},
     "12ffde": {"key": "cleaning_counter", "group": "12", "scale": 1},
     "12ffdf": {"key": "service_counter", "group": "12", "scale": 1},
-    "12005a": {"key": "target_temp", "group": "12", "temp": True},
     "120058": {"key": "reg_120058", "group": "12", "scale": 1},
     "120059": {"key": "reg_120059", "group": "12", "scale": 1},
     "0e016c": {"key": "power", "group": "0e"},
@@ -153,7 +148,6 @@ SERVICE_SET_SCHEDULE = "set_schedule"
 
 # Write command constants
 WRITE_FUNCTION = "05"
-REGISTER_TEMP = "12005a"
 
 TEMP_MIN_RAW = 0x0064
 TEMP_MAX_RAW = 0x0190

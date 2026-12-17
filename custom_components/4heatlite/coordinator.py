@@ -88,15 +88,18 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self) -> dict:
         # Every query below runs only when an enabled entity needs it.
+        # Data is polled per group; the selector is read only while its select is enabled.
+        # Without it the local thermostat (1) is in use.
         data: dict = {}
-        selector = None
+        selector = 1
         if self.api.has_air and self._wants("thermostat"):
+            selector = None
             thermostat = await self._fetch("thermostat", self.api.query_thermostat)
             if thermostat:
                 data.update(thermostat)
                 selector = thermostat["thermostat"]
-        elif not self.api.has_air:
-            selector = 1
+        else:
+            data["thermostat"] = selector
 
         # Local set point. Also gives the temperature unit that decodes the
         # sensor block, so it is read when a temperature entity is enabled.
@@ -153,8 +156,24 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
                     )
                     if values:
                         data.update(values)
+        if self.api.has_water and self._wants("sensors") and not self.api.has_air:
+            values = await self._fetch("hydro_room", lambda: self.api.query_hydro(("room_temp",)))
+            if values:
+                data.update(values)
         if self.api.has_water and self._wants("hydro"):
-            values = await self._fetch("hydro", self.api.query_hydro)
+            values = await self._fetch(
+                "hydro",
+                lambda: self.api.query_hydro(("boiler_temp", "flow_temp_1", "water_pressure")),
+            )
+            if values:
+                data.update(values)
+        if self.api.has_water and self._wants("dhw"):
+            values = await self._fetch("dhw", lambda: self.api.query_hydro(("dhw_temp",)))
+            if values:
+                data.update(values)
+        if self.api.has_water and self._wants("buffer"):
+            keys = ("buffer_temp", "bottom_buffer_temp", "collector_temp", "external_temp")
+            values = await self._fetch("buffer", lambda: self.api.query_hydro(keys))
             if values:
                 data.update(values)
         return data

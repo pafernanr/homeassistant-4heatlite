@@ -8,8 +8,8 @@
 | Error | Active error description (None, Failed Ignition, Exhaust over Temperature, etc.) | TCP poll (0310 byte 1) |
 | Exhaust Temperature | Exhaust gas temperature in °C | TCP poll (0310 byte 4) |
 | Temperature Integrated | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
-| Target Temperature | Set point of the thermostat in use in °C (local `12/005a`, remote1 `12/0058`, remote2 `12/0059`). Unavailable when off | TCP poll (selector `0e/02a2`) |
-| Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux) | TCP poll (0c/81 register) |
+| Target Temperature | Set point of the thermostat in use in °C (main thermostat from the filemap, `comandi_term_princ`: `12/005a` on Lasian and Jollymec, `12/0069` on Dielle; remote1 `12/0058`, remote2 `12/0059`). Unavailable when off, or on a boiler | TCP poll (selector `0e/02a2`) |
+| Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux). Shows `A` suffix (e.g. `1A`) when the Combustion Level setpoint is Auto | TCP poll (0c/81 register) |
 
 ## Binary Sensor Entities
 
@@ -22,7 +22,8 @@
 A climate entity is always created for display (current/target temperature, stove state). Write commands (temperature, ON/OFF, power) require the [cloud API proxy](PROXY_MODES.md) — without it, changes are logged but not sent.
 
 The climate follows the thermostat in use, read from the selector `0e/02a2` (0 off, 1 local, 2 remote1, 3 remote2). The **Thermostat in use** select (disabled by default) writes this selector.
-- **1 local**: target `12/005a`, current temperature from the room probe. Target can be set.
+- **1 local**: target is the main thermostat's register from the filemap, current temperature from the room probe. Target can be set. The selector is polled only while the **Thermostat in use** select is enabled; otherwise the climate uses local.
+- **Boiler main thermostat** (Hydro, e.g. Moretti): no set point. Climate shows the boiler temperature (`12/fffc`) and cannot set the target.
 - **2 remote1**: target `12/0058`, current temperature from `12/ffe0`. Target can be set; the write is the record last read with the value replaced.
 - **3 remote2**: target `12/0059`, current temperature from `12/ffe8`. Target can be set; same write as remote1.
 - **0 off**: no target is shown, as on the panel. Current temperature from the room probe.
@@ -61,10 +62,14 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `10` | 0310 main block | compound | `_decode_0310()` — 19 bytes | state, error, on_off, exhaust_temp, room_temp |
 | `12ffff` | Exhaust temp | 12 | bytes 3-4, ×1 | exhaust_temp_store (also polled over TCP) |
 | `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp_store (duplicate) |
-| `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | boiler_temp (disabled by default) |
-| `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | flow_temp_1 (disabled by default) |
-| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (10 assumed, unverified) | dhw_temp (disabled by default) |
-| `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar (assumed, unverified) | water_pressure (disabled by default) |
+| `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (0310 byte 18) | boiler_temp (default from filemap visible_info) |
+| `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | flow_temp_1 (default from filemap visible_info) |
+| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | dhw_temp (default from filemap visible_info). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read (issue #13) |
+| `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar, shown in bar (÷1000) | water_pressure (default from filemap visible_info) |
+| `12fffa` | Buffer temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (0310 byte 18) | buffer_temp (default from filemap visible_info). Read only when a buffer sensor is enabled (`buffer` poll group) |
+| `12fff8` | Bottom buffer probe temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | bottom_buffer_temp (default from filemap visible_info). `buffer` poll group |
+| `12fff9` | Collector temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | collector_temp (default from filemap visible_info). `buffer` poll group |
+| `12fff6` | External temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | external_temp (default from filemap visible_info). `buffer` poll group |
 | `12ffe0` | Remote room temp | 12 | bytes 3-4, temp unit | remote_room_temp |
 | `12ffe8` | Remote room temp 2 | 12 | bytes 3-4, temp unit | remote_room_temp_2 |
 | `12ffed` | Airflow | 12 | bytes 3-4, ×1 | airflow |
@@ -84,7 +89,7 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 
 The integration uses two data sources:
 
-1. **TCP polling** (primary): Direct queries to the module over TCP:80 using the 2WC protocol. Polls every 30 seconds in local mode, every 120 seconds when the proxy is active. A register is queried only when an enabled entity needs it. Climate and Target Temperature read only the set point of the thermostat in use (selector `0e/02a2`): `12/005a` for local, `12/0058` or `12/0059` for the remote zones. A remote zone is read only when the filemap shows it (`comandi_menu`, `03120058` / `03120059`, `visible`).
+1. **TCP polling** (primary): Direct queries to the module over TCP:80 using the 2WC protocol. Polls every 30 seconds in local mode, every 120 seconds when the proxy is active. A register is queried only when an enabled entity needs it. Climate and Target Temperature read only the set point of the thermostat in use. Local is the main thermostat's filemap register (`12/005a` on Lasian and Jollymec, `12/0069` on Dielle). The selector (`0e/02a2`) is polled only while the **Thermostat in use** select is enabled; otherwise the local thermostat is used. Remote zones are `12/0058` or `12/0059`. A remote zone is read only when the filemap shows it (`comandi_menu`, `03120058` / `03120059`, `visible`).
 
 2. **Proxy push** (real-time): When the proxy is active, the module pushes sensor data via `POST /api/devices/store` every time values change (typically within seconds of a change) and periodically as a keepalive. This data is injected directly into the coordinator, updating all entities immediately without waiting for the next TCP poll.
 
@@ -200,24 +205,21 @@ The **Room Fan** select entity (-7..+7, one option per step) is always created o
 - Verified: both registers write and read back; combustion and heating were restored to the original values after testing.
 - The **Combustion Level** sensor (`0c/0081`) is the live output. It follows `0e/016c` while the stove runs and reads 0 when off. It does not follow `0e/023f`. No live heating output is mapped yet.
 
-To look for a register on another stove, read the `0e` group one address at a time (`["2WC","1","030e<address>"]`, read-only), change the setting on the panel, read again and compare.
+To look for a register on another stove, read the `0e` group one address at a time (`["2WC","1","030e<address>"]`, read-only), change the setting on the panel, read again and compare. The full procedure is in [REGISTER_INVESTIGATION.md](REGISTER_INVESTIGATION.md).
 
 ### Stove type
 
-At setup you choose the stove type: **Air**, **Hydro**, or **Air + Hydro** (default Air). It is stored in the entry as `stove_type` and can be changed in the options. Only the registers of the chosen type are requested. Air registers (combustion, heating, fan, live level, flue, airflow, remote probes, counters) are requested for Air and Air + Hydro. Shared registers (`0310` main block, `12005a` target temperature) are requested for every type. Entries created before the type existed are Air. Hydro entities are not created yet.
+The stove type is detected from the stove's filemap at setup: **Air**, **Hydro**, or **Air + Hydro**. **Hydro** means the filemap declares a boiler thermostat (`gest_termostati`, e.g. Moretti `030E00C7`). **Air** means it declares the heating setting `0e/023f` or `0e/0231`. Setup stops if the filemap has neither, or if it has no main thermostat (`comandi_term_princ`). Hydro info registers (boiler, flow 1, water pressure and DHW temperatures, `0312fffc`, `0312ffe4`, `0312fffb`, `0312ffe2`) are the ones `comandi_log` declares. The type is stored in the entry as `stove_type` and shown read-only in the options. Only the registers of the detected type are requested. Air registers (combustion, heating, fan, live level, flue, airflow, remote probes, counters) are requested for Air and Air + Hydro. Shared registers (`0310` main block, and the main thermostat set point from `comandi_term_princ`, `12/005a` on Lasian and Jollymec, `12/0069` on Dielle) are requested for every type. Air + Hydro is a stove with both: Dielle is Air, and a Hydro stove shows its boiler temperature in climate.
+
+**Default on/off of info sensors.** Each info sensor (`airflow`, boiler, flow 1, DHW, water pressure, buffer, bottom buffer probe, collector, external) takes its default from the filemap `comandi_log` entry `visible_info` of its register (`read_info_defaults` in `filemap.py`). `visible_info: true` means enabled by default; `false` means disabled. Same rule for Air and Hydro. A register missing from the filemap keeps its static default. A disabled sensor is not polled. The default applies only to new entities; existing entities keep their enabled state.
 
 Air registers live in `custom_components/4heatlite/const_air.py`. Hydro registers live in `const_hydro.py`. Shared constants stay in `const.py`.
 
 ### Temperature unit
 
-Stoves report temperatures either in 0.1 °C (Lasian Eriste) or in whole °C (Jollymec and others). The integration tells them apart from the range of the target register 12/005a, read on every poll before the sensor block:
+Byte 18 of the 0310 reply (`pos_punto`, the decimal position) sets the scale of every temperature: divisor = 10 ** byte 18. `0` means whole °C (Moretti Hydro, Jollymec), `1` means 0.1 °C (Lasian). Verified on the Lasian (room 17.4 °C at byte 18 = 1, info `12/fff7` agrees) and the Moretti Tecnika (boiler 76 °C at byte 18 = 0, info `12/fffc` agrees). The range of the set point (`12/005a`) is not used. A Hydro stove has no `12/005a`.
 
-| Target register range | Unit | Example |
-|---|---|---|
-| `0064`–`0190` (100–400) | 0.1 °C | `12005a00e600640190…` = 23.0 °C |
-| `000a`–`0028` (10–40) | whole °C | `12005a001a000a0028…` = 26 °C |
-
-The unit applies to the room temperature (0310 bytes 10-11, 12/fff7), the remote probes and the target temperature; the climate entity's step and range follow it. The weekly schedule (H24) still uses 0.1 °C and has not been tested on whole-degree stoves.
+The unit applies to 0310 temperatures, info temperatures (boiler, flow 1, buffer, collector, bottom probe, external, room on Hydro, `12/fff7`), remote probes and the target temperature; the climate entity's step and range follow it. On Hydro, the room temperature comes from `12/fff7` because 0310 carries the boiler water temperature. The weekly schedule (H24) still uses 0.1 °C and has not been tested on whole-degree stoves.
 
 ### Module quirks
 

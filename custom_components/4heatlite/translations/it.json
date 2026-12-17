@@ -24,8 +24,7 @@
           "name": "Nome della stufa",
           "host": "Host (indirizzo IP del modulo 4HEAT)",
           "proxy_mode": "Modalità proxy",
-          "module_address": "IP previsto del modulo",
-          "stove_type": "Tipo di stufa"
+          "module_address": "IP previsto del modulo"
         },
         "data_description": {
           "module_address": "IP di origine che Home Assistant si aspetta per le richieste proxy. Usa l'IP del router se il modulo è dietro NAT."
@@ -36,17 +35,18 @@
       "auth_failed": "Autenticazione non riuscita. Controlla e-mail e password.",
       "cannot_connect": "Impossibile connettersi al modulo. Verifica l'IP e che la stufa sia accesa.",
       "already_configured": "Questo dispositivo è già configurato.",
-      "device_key_failed": "Impossibile recuperare la chiave del dispositivo dal cloud 4HEAT. Controlla l'ID dispositivo."
+      "device_key_failed": "Impossibile recuperare la chiave del dispositivo dal cloud 4HEAT. Controlla l'ID dispositivo.",
+      "filemap_failed": "Impossibile scaricare il filemap della stufa dal cloud 4HEAT.",
+      "unknown_stove_type": "Il filemap della stufa non mostra registri Aria né Idro. Configurazione interrotta."
     }
   },
   "options": {
     "step": {
       "init": {
-        "description": "Le modalità «Cloud Keepalive» e «Local Only» richiedono la configurazione di DNS/DNAT. Vedi la [documentazione sulle modalità proxy]({proxy_modes_url}).\n\nFile JSON filemap della stufa: [filemap.json]({filemap_url}) (usa «Salva link con nome»)",
+        "description": "Le modalità «Cloud Keepalive» e «Local Only» richiedono la configurazione di DNS/DNAT. Vedi la [documentazione sulle modalità proxy]({proxy_modes_url}).\n\nLa stufa è di tipo {stove_type} secondo il suo [filemap.json]({filemap_url}) (usa «Salva con nome»)",
         "data": {
           "proxy_mode": "Modalità proxy",
           "module_address": "IP previsto del modulo",
-          "stove_type": "Tipo di stufa",
           "auto_supported": "Livello di potenza Auto supportato",
           "schedule_type": "Protocollo del programma"
         },
@@ -88,7 +88,8 @@
     "stove_type": {
       "options": {
         "air": "Aria",
-        "hydro": "Idro"
+        "hydro": "Idro",
+        "air_hydro": "Aria + Idro"
       }
     },
     "schedule_type": {
@@ -184,6 +185,18 @@
       },
       "water_pressure": {
         "name": "Pressione acqua"
+      },
+      "buffer_temp": {
+        "name": "Temperatura puffer"
+      },
+      "bottom_buffer_temp": {
+        "name": "Sonda puffer basso"
+      },
+      "collector_temp": {
+        "name": "Temperatura collettore"
+      },
+      "external_temp": {
+        "name": "Temperatura esterna"
       },
       "heating_fan_power": {
         "name": "Potenza ventilatore riscaldamento"
