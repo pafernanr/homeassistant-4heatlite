@@ -1,7 +1,7 @@
 # Copy to tools/config.ini and fill in. tools/config.ini is gitignored.
 
 [stove]
-host = stove.example.lan
+host = 192.0.2.50
 port = 80
 
 [router]
