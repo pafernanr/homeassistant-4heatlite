@@ -17,7 +17,7 @@ cp tools/config.ini.dist tools/config.ini   # then fill in your values
 
 | Section | Key | Used by | Meaning |
 |---|---|---|---|
-| `[stove]` | `host`, `port` | schedule.sh, tcpdump-capture.sh, read_registers.py | stove module host and TCP port |
+| `[stove]` | `host`, `port` | schedule.sh, tcpdump-capture.sh, read_registers.py, recipe.py | stove module host (IP) and TCP port |
 | `[router]` | `host` | dns-toggle.sh, tcpdump-capture.sh | OpenWrt router (SSH) |
 | `[router]` | `cloud_host` | dns-toggle.sh | 4HEAT cloud host overridden by DNS |
 | `[phone]` | `host` | tcpdump-capture.sh | phone host for `phone` / `both` captures |
@@ -63,6 +63,26 @@ Capture HTTP traffic on the router for protocol analysis.
 ssh <router-host> "opkg install tcpdump"
 ```
 - DO NOT use tcpdump directly on the router without confirmation. use the capture tool instead
+
+## recipe.py
+
+Read-only combustion recipes 1-4 from the stove module (host and port from `[stove]`). Uses the same `03<register>` reads as `read_registers.py`. Never writes.
+
+```bash
+python3 tools/recipe.py --read --recipe 2                          # print settings and recipe 2 as YAML
+python3 tools/recipe.py --read --recipe all --output out.yaml     # save all recipes as YAML (asks before overwrite)
+```
+
+- `--output PATH` asks `PATH exists. Overwrite? [y/N]` when the file exists. It needs an interactive terminal; without one it stops and changes nothing.
+
+- `--read` and `--recipe` are required. `--recipe` takes `1`-`4` for that recipe's block, or `all` for all four. Settings (`visible_recipes` = P04, `current_recipe` = P08) and the global fan registers are always read.
+- `--read` adds a `settings` block with `visible_recipes` and `current_recipe`, and `recipes` holds only the requested recipe(s).
+- Usage errors print the full help, then the error line.
+- Codes are the recipe-dependent parameters marked `*` in the manual (C, V, P57, P192, P193, T84, T87, T201-T211).
+- Each register is `base + stride * (recipe - 1)`. Codes stored in a block step by `0x10`. P57, P192, P193, T84 and T87 step by 1.
+- Each read waits 0.5 s before the query and retries up to 3 times. Timeouts can still happen. A failed read shows `n/a` with the reason.
+- Rows marked `[unverified]` are inferred from pattern. T203/T211 (equal values) are not resolved.
+- Values are live stove state. The stove can change them (combustion calibration), so they may differ from `secrets/recetas.md`.
 
 ## update_integration_locally.sh
 
@@ -164,7 +184,7 @@ python3 tools/read_registers.py --diff A.csv B.csv     # registers whose value c
 - Columns: `val1_dec`, `val2_dec`, `val3_dec` are the three 16-bit fields after the register address, as decimal integers: bytes 3-4, 5-6, 7-8. Their meaning is confirmed only for `val1` (the value). `human1`..`human3` are the same fields as text, with the register's rule applied: `0e038c` signed, `0c0081` ASCII digit in `human1`, `0e016c`/`0e023f` `Auto` in `human1` when val1 = val3, `12005a` tenths of a degree in `human1` (`40.0 ºC`). Rules live in `human_fields()` (`TEMP_REGISTERS` for temperatures). Files with the older headers are still accepted by `--output` and migrated in place to the current layout, rebuilt from the `record`.
 - `--group` selects the register group, limited to the confirmed groups `0c`, `0e`, `12` (default `0e`). `--from`/`--to` and CSV `register` are always group + 4 hex digits (e.g. `0c0081`, `0e016c`). For `0c` only the last byte is sent to the module (`0c81`), so the range must stay within `0000`–`00ff`. `0e` and `12` use the full 4 digits (`--from 0000 --to 03ff`).
 - `--output CSV` creates or completes a snapshot CSV in place (rewrites `CSV`, using `--group` and the `--from`/`--to` range, default `0000`–`03ff`). If `CSV` does not exist, it is created with the snapshot header. If `CSV` exists, the script asks `[c]omplete or [o]verwrite?` (overwrite deletes it and reads the whole range; needs a terminal):
-  - Rows with an empty `val1_dec` (`REQUEST_FAILED`, `ERR`, others) are read again and replaced in their position, with the current run's timestamp.
+  - Rows with an empty `val1_dec` (`REQUEST_FAILED`, `ERR`, others) inside `--from`..`--to` are read again and replaced in their position, with the current run's timestamp. Rows outside the range are left as they are.
   - Registers in the range that are missing from the file are read and appended at the end.
   - Retried rows are rewritten after each register, and missing registers are appended, so progress survives an exit. The CSV must have the snapshot header. Conflicts with `--diff` and positional registers.
 - Snapshot progress uses the `rich` library (`pip install rich`): percent, done/total registers and time remaining.

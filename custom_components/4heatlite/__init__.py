@@ -23,6 +23,7 @@ from .filemap import (
     read_log_registers,
     read_main_thermostat,
     read_remote_visible,
+    read_room_thermostat,
     read_stove_type,
 )
 from .const import (
@@ -239,7 +240,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             entry, data={**entry.data, CONF_STOVE_TYPE: stove_type}
         )
     api.set_stove_type(stove_type)
-    api.set_main_thermostat(*main_thermostat)
+    api.set_main_thermostat(*main_thermostat, read_room_thermostat(filemap))
     # The temperature scale (0310 byte 18) is needed before the first temperature decode.
     await hass.async_add_executor_job(api.query_sensors)
     api.log_registers = read_log_registers(filemap)

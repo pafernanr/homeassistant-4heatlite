@@ -325,7 +325,10 @@ class StoveStoreView(HomeAssistantView):
             coordinator = entry.get("coordinator")
             if coordinator:
                 data = self._parse_values(
-                    values, coordinator.api.temp_divisor, coordinator.api.temp_register
+                    values,
+                    coordinator.api.temp_divisor,
+                    coordinator.api.temp_register,
+                    coordinator.api.setpoint_divisor,
                 )
                 if data:
                     _LOGGER.info(
@@ -347,8 +350,10 @@ class StoveStoreView(HomeAssistantView):
         return self.json(ok_response)
 
     @staticmethod
-    def _parse_values(values, temp_divisor=10, temp_register=None):
-        """Decode pushed records. temp_register is the main set point from the filemap, if any."""
+    def _parse_values(values, temp_divisor=10, temp_register=None, setpoint_divisor=None):
+        """Decode pushed records. temp_register is the main set point from the filemap, if any.
+        setpoint_divisor scales the set point and the room probe; it defaults to temp_divisor."""
+        setpoint_divisor = setpoint_divisor or temp_divisor
         registers = STORE_REGISTERS
         if temp_register:
             registers = {
@@ -372,7 +377,8 @@ class StoveStoreView(HomeAssistantView):
                 if group == "12" and len(vals) >= 5:
                     raw = (vals[3] << 8) | vals[4]
                     if meta.get("temp"):
-                        result[meta["key"]] = raw / temp_divisor
+                        divisor = setpoint_divisor if meta["key"] in ("target_temp", "room_temp_store") else temp_divisor
+                        result[meta["key"]] = raw / divisor
                     else:
                         result[meta["key"]] = raw * meta.get("scale", 1)
                 elif group == "0e" and len(vals) >= 5:

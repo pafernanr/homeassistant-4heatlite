@@ -144,6 +144,18 @@ def read_main_thermostat(filemap: dict) -> tuple[str, bool] | None:
     return register, is_boiler
 
 
+def read_room_thermostat(filemap: dict) -> str | None:
+    """Room thermostat record prefix (e.g. "12005a") from gest_termostati, or None.
+
+    On a boiler stove this is the room set point, used as the local target.
+    """
+    for entry in filemap.get("gest_termostati", []):
+        command = str(entry.get("lett_term", "")).lower()
+        if str(entry.get("descrizione_en", "")).lower() == "room" and len(command) == 8 and command.startswith("0312"):
+            return command[2:]
+    return None
+
+
 def has_boiler_thermostat(filemap: dict) -> bool:
     """A boiler thermostat anywhere in gest_termostati: the stove is Hydro."""
     return any(

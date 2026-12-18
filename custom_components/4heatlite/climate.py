@@ -55,8 +55,8 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
             | ClimateEntityFeature.TURN_ON
             | ClimateEntityFeature.TURN_OFF
         )
-        # A boiler main thermostat has no set point to write.
-        if not self.coordinator.api.main_is_boiler:
+        # A boiler main thermostat has no set point to write: on a boiler stove the room set point is used.
+        if self.coordinator.api.temp_register is not None:
             features |= ClimateEntityFeature.TARGET_TEMPERATURE
         return features
 
@@ -73,17 +73,17 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
     # Power presets are the manual levels, plus Auto when enabled.
     @property
     def target_temperature_step(self):
-        return 1.0 if self.coordinator.api.temp_divisor == 1 else 0.1
+        return 1.0 if self.coordinator.api.setpoint_divisor == 1 else 0.1
 
     @property
     def min_temp(self):
         api = self.coordinator.api
-        return api.temp_range[0] / api.temp_divisor if api.temp_range else 10.0
+        return api.temp_range[0] / api.setpoint_divisor if api.temp_range else 10.0
 
     @property
     def max_temp(self):
         api = self.coordinator.api
-        return api.temp_range[1] / api.temp_divisor if api.temp_range else 40.0
+        return api.temp_range[1] / api.setpoint_divisor if api.temp_range else 40.0
 
     @property
     def preset_modes(self):
@@ -103,7 +103,7 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
 
     @property
     def native_target_temperature(self):
-        if self.coordinator.data is None or self.coordinator.api.main_is_boiler:
+        if self.coordinator.data is None:
             return None
         target_key = self._target_key()
         if target_key is None:
@@ -120,10 +120,7 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         return THERMOSTAT_TARGET_KEYS.get(self._thermostat())
 
     def _current_key(self) -> str:
-        """Boiler temperature for a boiler stove. Otherwise the probe of the thermostat in use,
-        the room probe when off or unknown."""
-        if self.coordinator.api.main_is_boiler:
-            return "boiler_temp"
+        """The probe of the thermostat in use: the room probe when off or unknown."""
         return {
             2: "remote_room_temp",
             3: "remote_room_temp_2",

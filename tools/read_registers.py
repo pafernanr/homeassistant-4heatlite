@@ -267,8 +267,9 @@ def complete(path, group, start, end):
     rows = [row + [""] * (len(CSV_HEADER) - len(row)) for row in rows]
     present = {row[1] for row in rows}
     registers = [f"{group}{a:04x}" for a in range(int(start, 16), int(end, 16) + 1)]
+    in_range = set(registers)
     missing = [reg for reg in registers if reg not in present]
-    failed = [i for i, row in enumerate(rows) if row[3] == ""]
+    failed = [i for i, row in enumerate(rows) if row[3] == "" and row[1] in in_range]
     print(f"completing: {path}  retry={len(failed)}  missing={len(missing)}", flush=True)
 
     columns = [
