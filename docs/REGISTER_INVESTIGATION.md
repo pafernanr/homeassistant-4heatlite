@@ -90,6 +90,16 @@ Use the same steps for any open code. Replace the candidate list and the neighbo
 - [ ] Second value confirms the same register.
 - [ ] `REGISTERS.csv` updated with `register`, `confirmed` and `Info`.
 
+## Approach C: UART inspection (preferred for unknown registers)
+
+Watch the traffic on the stove board's bus while a setting changes, instead of probing addresses. Each change shows the exact frame with the register and value. Nothing is sent to the module, so it cannot lock or reboot.
+
+1. **Connect a serial adapter** to the module's UART (or the board's bus) with TX, RX and GND. Confirm the pinout and the baud rate before connecting. Do not connect power pins.
+2. **Capture while the function runs.** Record the bus traffic, then change the setting on the panel or in the app. Note the time of each change.
+3. **Decode the frames.** Find the register and value in the frames that follow each change. Use the same register format as `2WC` (`03<group><address>` reads, `05<group><address><data>` writes).
+4. **Confirm.** Repeat with a second value. The same register must follow it.
+5. **Record.** Update `docs/REGISTERS.csv` as in approach A, step 6.
+
 ## Module lock and reboot
 
 - **One request at a time.** The module answers one request at a time. A request sent while the module is busy waits, and the module answers it only after the current one finishes. Nothing sent during a lock is answered earlier.
@@ -102,6 +112,12 @@ Practical rules for scripts and manual reads:
 - After any `ERR,1,4` or timeout, wait at least 70 s before the next request.
 - Do not probe during the lock. Each probe is queued behind the blocked request.
 - Read only registers listed in the filemaps for the stove model.
+
+## Warning: do not scan unknown addresses
+
+- Each unanswered address costs one lock and one reboot, about a minute each. A scan of thousands of unknown addresses means thousands of reboots, which takes days.
+- The effect of repeated reboots on the module is unknown. It may wear the module, so do not run brute-force scans.
+- Use approach C (UART) for unknown registers. Use approach A only with candidates from the panel test.
 
 ## Registers and slots
 
