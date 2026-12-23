@@ -15,6 +15,7 @@ Only reads. Does not write to the stove.
 import argparse
 import csv
 import json
+import math
 import os
 import socket
 import sys
@@ -36,9 +37,8 @@ from rich.progress import (
 
 HOST = cfg("stove", "host")
 PORT = int(cfg("stove", "port"))
-TIMEOUT = 1
-RETRIES = 1
-SLEEP = 0  # seconds between requests, to avoid blocking the module
+TIMEOUT = 3
+SLEEP = 1  # seconds between requests, to avoid blocking the module
 KNOWN_GROUPS = ("0c", "0e", "12")  # confirmed register groups
 GROUP_ADDRESS_BYTES = {"0c": 1, "0e": 2, "12": 2}  # 0c addresses are 1 byte (0c81), 0e/12 are 2 bytes (0e016c, 12005a)
 DEFAULT_GROUP = "0e"
@@ -62,8 +62,10 @@ def default_range(group):
         return "0000", "00ff"
     return FIRST_REGISTER, LAST_REGISTER
 
-SLEEP_ON_ERROR = 1  # seconds to wait before retrying an ["ERR","1","N"] reply
+BUSY_WAIT = 60  # seconds the script waits after an ERR reply before the next register (--busy-wait)
 CSV_HEADER = ["timestamp", "register", "record", "val1_dec", "val2_dec", "val3_dec", "human1", "human2", "human3"]
+# rows with these records are kept by --output, not retried
+NO_RETRY_RECORDS = {"REQUEST_FAILED: err_reply", "REQUEST_FAILED: empty_reply"}
 # older headers accepted by --output and migrated to CSV_HEADER
 LEGACY_CSV_HEADERS = [
     ["timestamp", "register", "record", "value_hex", "value_dec", "min_dec", "max_dec", "scaled", "human"],
@@ -98,6 +100,8 @@ def query(register):
             if isinstance(reply, list) and len(reply) > 2:
                 if reply[0] == "ERR":
                     raise ErrReply(reply)
+                if not reply[2]:
+                    return None, "empty_reply"
                 return reply[2], None
             return None, f"unexpected_reply: {raw.decode(errors='replace')}"
         if not raw:
@@ -130,36 +134,52 @@ def label_for(register):
     return register if len(register) == 6 else register[:2] + "00" + register[2:]
 
 
-def show(register, out, stamp):
+def now():
+    """Timestamp for a CSV row, taken when the register is requested."""
+    return time.strftime("%Y%m%d-%H%M%S")
+
+
+def show(register, out):
     """Read one register and write its CSV row to out."""
-    try:
-        record, reason = query(wire_address(register))
-    except ErrReply as err:
-        record, reason = None, json.dumps(err.reply, separators=(",", ":"))
+    stamp = now()
+    record, reason = read_register(wire_address(register))
     out.writerow(make_row(stamp, label_for(register), record, reason))
+    pause_if_busy(reason)
 
 
 def read_register(register):
-    """Return (record, failure_reason) for register. record is None after RETRIES extra attempts fail.
+    """Return (record, failure_reason) for register. record is None when the register has no record.
 
-    An ERR reply waits SLEEP_ON_ERROR seconds before each retry. If it persists
-    after the last retry, exit with status 1.
+    A timeout, an empty reply or an ERR reply (module busy) is a failure. Call pause_if_busy()
+    after the row is written, so an ERR waits BUSY_WAIT seconds before the next register.
     """
-    reason = "no_reply"
-    for attempt in range(RETRIES + 1):
-        try:
-            record, reason = query(register)
-        except ErrReply as err:
-            reply = json.dumps(err.reply, separators=(",", ":"))
-            print(f"{register}  {reply}  attempt {attempt + 1}", flush=True)
-            if attempt == RETRIES:
-                print(f"{register}  ERR persists after {RETRIES} retries, exiting", flush=True)
-                sys.exit(1)
-            time.sleep(SLEEP_ON_ERROR)
-            continue
-        if record:
-            return record, None
-    return None, reason
+    try:
+        record, reason = query(register)
+    except ErrReply:
+        return None, "err_reply"
+    if record:
+        return record, None
+    return None, reason or "empty_reply"
+
+
+def pause_if_busy(reason, progress=None, task=None):
+    """After an ERR reply, wait BUSY_WAIT seconds. With a progress bar, its description shows the countdown.
+
+    Call after the register's row is written.
+    """
+    if reason != "err_reply":
+        return
+    if progress is None:
+        time.sleep(BUSY_WAIT)
+        return
+    label = progress.tasks[task].description
+    remaining = BUSY_WAIT
+    while remaining > 0:
+        progress.update(task, description=f"ERR, busy wait {math.ceil(remaining)}s")
+        step = min(1, remaining)
+        time.sleep(step)
+        remaining -= step
+    progress.update(task, description=label)
 
 
 def snapshot(group=DEFAULT_GROUP, start=None, end=None, out_dir="/tmp"):
@@ -184,9 +204,12 @@ def snapshot(group=DEFAULT_GROUP, start=None, end=None, out_dir="/tmp"):
             task = progress.add_task(f"{group}/{start}-{end}", total=total)
             for a in range(int(start, 16), int(end, 16) + 1):
                 reg = f"{group}{a:04x}"
-                out.writerow(make_row(stamp, reg, *read_register(wire_address(reg))))
+                stamp = now()
+                record, reason = read_register(wire_address(reg))
+                out.writerow(make_row(stamp, reg, record, reason))
                 f.flush()
                 progress.advance(task)
+                pause_if_busy(reason, progress, task)
     print(f"snapshot written: {path}", flush=True)
     return path
 
@@ -252,7 +275,6 @@ def complete(path, group, start, end):
     Rows with an empty val1_dec are re-read in place. Missing registers are
     appended at the end. The file is saved after each register.
     """
-    stamp = time.strftime("%Y%m%d-%H%M%S")
     if not os.path.isfile(path):
         save_csv(path, [])
     with open(path, newline="") as f:
@@ -269,7 +291,10 @@ def complete(path, group, start, end):
     registers = [f"{group}{a:04x}" for a in range(int(start, 16), int(end, 16) + 1)]
     in_range = set(registers)
     missing = [reg for reg in registers if reg not in present]
-    failed = [i for i, row in enumerate(rows) if row[3] == "" and row[1] in in_range]
+    failed = [
+        i for i, row in enumerate(rows)
+        if row[3] == "" and row[1] in in_range and row[2] not in NO_RETRY_RECORDS
+    ]
     print(f"completing: {path}  retry={len(failed)}  missing={len(missing)}", flush=True)
 
     columns = [
@@ -284,15 +309,21 @@ def complete(path, group, start, end):
         task = progress.add_task(f"complete {path}", total=len(failed) + len(missing))
         for i in failed:
             reg = rows[i][1]
-            rows[i] = make_row(stamp, reg, *read_register(wire_address(reg)))
+            stamp = now()
+            record, reason = read_register(wire_address(reg))
+            rows[i] = make_row(stamp, reg, record, reason)
             save_csv(path, rows)
             progress.advance(task)
+            pause_if_busy(reason, progress, task)
         for reg in missing:
-            row = make_row(stamp, reg, *read_register(wire_address(reg)))
+            stamp = now()
+            record, reason = read_register(wire_address(reg))
+            row = make_row(stamp, reg, record, reason)
             rows.append(row)
             with open(path, "a", newline="") as f:
                 csv.writer(f).writerow(row)
             progress.advance(task)
+            pause_if_busy(reason, progress, task)
     print(f"completed: {path}", flush=True)
     return path
 
@@ -309,7 +340,7 @@ def diff(a_path, b_path):
 
 
 def main(argv):
-    global HOST, PORT, TIMEOUT, RETRIES, SLEEP, SLEEP_ON_ERROR
+    global HOST, PORT, TIMEOUT, SLEEP, BUSY_WAIT
     parser = argparse.ArgumentParser(description="Read-only 4HEAT Lite register reader.")
     parser.add_argument("registers", nargs="*", help="print these 0e/0c registers, e.g. 0c81 0e016c")
     parser.add_argument("--group", default=DEFAULT_GROUP, choices=KNOWN_GROUPS, help=f"register group of the snapshot (default {DEFAULT_GROUP})")
@@ -319,12 +350,11 @@ def main(argv):
     parser.add_argument("--host", default=HOST, help=f"module host (default {HOST})")
     parser.add_argument("--port", type=int, default=PORT, help=f"module TCP port (default {PORT})")
     parser.add_argument("--timeout", type=float, default=TIMEOUT, help=f"seconds per connection (default {TIMEOUT})")
-    parser.add_argument("--retries", type=int, default=RETRIES, help=f"extra attempts per register (default {RETRIES})")
     parser.add_argument("--sleep", type=float, default=SLEEP, help=f"seconds before each request (default {SLEEP})")
-    parser.add_argument("--sleep-on-error", type=float, default=SLEEP_ON_ERROR, help=f"seconds before retrying an ERR reply (default {SLEEP_ON_ERROR})")
+    parser.add_argument("--busy-wait", type=float, default=BUSY_WAIT, help=f"seconds to wait after an ERR reply before the next register (default {BUSY_WAIT})")
     parser.add_argument("--output", dest="complete", metavar="CSV", help="snapshot CSV to create or complete: retry rows with no value and add registers in --from..--to missing from it; creates CSV if missing; rewrites CSV. Conflicts with --diff and positional registers")
     args = parser.parse_args(argv)
-    HOST, PORT, TIMEOUT, RETRIES, SLEEP, SLEEP_ON_ERROR = args.host, args.port, args.timeout, args.retries, args.sleep, args.sleep_on_error
+    HOST, PORT, TIMEOUT, SLEEP, BUSY_WAIT = args.host, args.port, args.timeout, args.sleep, args.busy_wait
     out_dir = "/tmp"
     if args.start is None:
         args.start = default_range(args.group)[0]
@@ -350,9 +380,8 @@ def main(argv):
     elif args.registers:
         out = csv.writer(sys.stdout)
         out.writerow(CSV_HEADER)
-        stamp = time.strftime("%Y%m%d-%H%M%S")
         for reg in args.registers:
-            show(reg, out, stamp)
+            show(reg, out)
     elif args.complete:
         if os.path.isfile(args.complete):
             if not sys.stdin.isatty():
