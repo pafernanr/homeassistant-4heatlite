@@ -81,8 +81,9 @@ python3 tools/recipe.py --read --recipe all --output out.yaml     # save all rec
 - Codes are the recipe-dependent parameters marked `*` in the manual (C, V, P57, P192, P193, T84, T87, T201-T211).
 - Each register is `base + stride * (recipe - 1)`. Codes stored in a block step by `0x10`. P57, P192, P193, T84 and T87 step by 1.
 - Each read waits 0.5 s before the query and retries up to 3 times. Timeouts can still happen. A failed read shows `n/a` with the reason.
+- Each field has an inline comment with its code and register. Codes not confirmed on the panel are labeled `unverified` (currently T203–T208 and T211). The file starts with a legend.
 - Rows marked `[unverified]` are inferred from pattern. T203/T211 (equal values) are not resolved.
-- Values are live stove state. The stove can change them (combustion calibration), so they may differ from `secrets/recetas.md`.
+- Values are live stove state. The stove can change them (combustion calibration), so they may differ from the recipe notes.
 
 ## update_integration_locally.sh
 
@@ -186,11 +187,11 @@ python3 tools/read_registers.py --diff A.csv B.csv     # registers whose value c
 - `--output CSV` creates or completes a snapshot CSV in place (rewrites `CSV`, using `--group` and the `--from`/`--to` range, default `0000`–`03ff`). If `CSV` does not exist, it is created with the snapshot header. If `CSV` exists, the script asks `[c]omplete or [o]verwrite?` (overwrite deletes it and reads the whole range; needs a terminal):
   - Rows with an empty `val1_dec` (`REQUEST_FAILED`, `ERR`, others) inside `--from`..`--to` are read again and replaced in their position, with the current run's timestamp. Rows outside the range are left as they are.
   - Registers in the range that are missing from the file are read and appended at the end.
-  - Retried rows are rewritten after each register, and missing registers are appended, so progress survives an exit. The CSV must have the snapshot header. Conflicts with `--diff` and positional registers.
+  - Retried rows are rewritten after each register, and missing registers are appended, so progress survives an exit. Rows with `REQUEST_FAILED: err_reply` or `REQUEST_FAILED: empty_reply` are not retried. The CSV must have the snapshot header. Conflicts with `--diff` and positional registers.
 - Snapshot progress uses the `rich` library (`pip install rich`): percent, done/total registers and time remaining.
 - `--from`/`--to` override the group's default range (`0000`–`00ff` for `0c`, `0000`–`03ff` for `0e`/`12`), within `--group`.
-- Each read waits `--sleep` seconds before sending, then tries `--retries` extra times on a timeout or a reply for another register.
-- An `["ERR","1","N"]` reply (module busy, N = 4) is printed, the script waits `--sleep-on-error` seconds (default 4) and retries. If the ERR persists after the last retry, the script exits with status 1.
-- Connection options, all optional: `--host`, `--port`, `--timeout`, `--retries`, `--sleep`, `--sleep-on-error`. Host and port default to `[stove]` in `tools/config.ini`; the other defaults are the constants at the top of the script.
+- Each read waits `--sleep` seconds before sending. A timeout or an empty reply is recorded as a failure and the script moves to the next register.
+- An `["ERR","1","N"]` reply (module busy, N = 4) is recorded as `REQUEST_FAILED: err_reply`, the row is written and the progress bar advances at once. The script then waits `--busy-wait` seconds (default 50), with the progress bar showing a countdown, and moves to the next register.
+- Connection options, all optional: `--host`, `--port`, `--timeout`, `--sleep`, `--busy-wait`. Host and port default to `[stove]` in `tools/config.ini`; the other defaults are the constants at the top of the script.
 
 

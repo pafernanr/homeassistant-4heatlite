@@ -5,8 +5,6 @@ import os
 import sys
 import time
 
-import yaml
-
 from read_registers import fields, read_register
 
 RECIPES = (1, 2, 3, 4)
@@ -46,24 +44,26 @@ RECIPE_CODES = [
     ("T87", 0x0429, SINGLE, True, "Cleaning motor pause"),
     ("T201", 0x1ACA, BLOCK, True, "Periodic cleaning start delay"),
     ("T202", 0x1AD2, BLOCK, True, "Periodic cleaning repeat interval"),
-    ("T203", 0x1ACB, BLOCK, False, "Periodic cleaning duration power 1; T203/T211 both 10 in recipe 1, order by pattern"),
-    ("T204", 0x1ACC, BLOCK, True, "Periodic cleaning duration power 2"),
-    ("T205", 0x1ACD, BLOCK, True, "Periodic cleaning duration power 3"),
-    ("T206", 0x1ACE, BLOCK, True, "Periodic cleaning duration power 4"),
-    ("T207", 0x1ACF, BLOCK, True, "Periodic cleaning duration power 5"),
-    ("T208", 0x1AD0, BLOCK, True, "Periodic cleaning duration power 6"),
-    ("T211", 0x1AD1, BLOCK, False, "Periodic cleaning duration modulation; T203/T211 both 10 in recipe 1, order by pattern"),
+    ("T203", 0x1ACB, BLOCK, False, "Periodic cleaning duration power 1; not verified on panel"),
+    ("T204", 0x1ACC, BLOCK, False, "Periodic cleaning duration power 2; not verified on panel"),
+    ("T205", 0x1ACD, BLOCK, False, "Periodic cleaning duration power 3; not verified on panel"),
+    ("T206", 0x1ACE, BLOCK, False, "Periodic cleaning duration power 4; not verified on panel"),
+    ("T207", 0x1ACF, BLOCK, False, "Periodic cleaning duration power 5; not verified on panel"),
+    ("T208", 0x1AD0, BLOCK, False, "Periodic cleaning duration power 6; not verified on panel"),
+    ("T211", 0x1AD1, BLOCK, False, "Periodic cleaning duration modulation; not verified on panel"),
 ]
 
 
 SETTINGS = [
-    ("visible_recipes", "0e0172", "P04 Number of recipes visible to the user"),
-    ("current_recipe", "0e0169", "P08 Active combustion recipe"),
+    ("visible_recipes", "0e0172", "P04 Number of recipes visible to the user", True),
+    ("current_recipe", "0e0169", "P08 Active combustion recipe", True),
 ]
 HEATING_FAN = {n: f"0e0{0x243 + n - 1:03x}" for n in range(1, 7)}  # F01-F06, heating fan speed per power
 # air flow per level: FL19 (ignition), 0e194a (stabilization, 400 in /tmp/recipe), FL22-FL27 (power 1-6)
 AIR_FLOW = {"ignition": "0e0320", "stabilization": "0e194a", "modulation": "0e1954"}
 AIR_FLOW.update({f"power{n}": f"0e{0x194b + n:04x}" for n in range(1, 7)})
+AIR_FLOW_CODE = {"ignition": "FL19", "power1": "FL22", "power2": "FL23", "power3": "FL24", "power4": "FL25",
+                 "power5": "FL26", "power6": "FL27", "modulation": "FL30"}
 # (level, power code, combustion fan code); power codes are None where the level has no auger setting
 LEVELS = [
     ("ignition", "C01", "V01"),
@@ -79,8 +79,30 @@ LEVELS = [
     ("extinction", None, "V09"),
     ("preheat", None, "V24"),
 ]
-PERIODIC_CLEANING = {"P57": "max_auger_on_time", "P192": "cleaning_fan_change", "P193": "cleaning_auger_change"}
-TIMERS = {"T84": "working_time_before_extinction", "T87": "cleaning_motor_pause"}
+PERIODIC_CLEANING = [  # (path under periodic_cleaning, code, description)
+    (("max_auger_on_time",), "P57", "Max auger on time; 0 = P05 is used"),
+    (("cleaning_fan_change",), "P192", "Combustion fan change during periodic cleaning (%, per recipe)"),
+    (("cleaning_auger_change",), "P193", "Auger change during periodic cleaning (%, per recipe)"),
+    (("start_delay",), "T201", "Delay before first periodic cleaning (A62=1)"),
+    (("interval",), "T202", "Repeat interval of periodic cleaning (A62=1)"),
+    *[(("duration", f"power{n}"), f"T{202 + n}", None) for n in range(1, 7)],
+    (("duration", "modulation"), "T211", None),
+]
+PERIODIC_DURATION_NOTE = "Duration of periodic cleaning per power, seconds (A62=1)"
+LEVEL_CODES = {name: (power, fan) for name, power, fan in LEVELS}
+TIMERS = [  # (path under timers, code, description)
+    (("working_time_before_extinction",), "T84", "Working time before automatic extinction"),
+    (("cleaning_motor_pause",), "T87", "Pause of the cleaning motor between runs"),
+]
+LEGEND = """# Legend (one line per field):
+#   field: <code> <register> <status>  unit
+#   power          = auger power (C code), s in time mode / RPM in encoder mode
+#   combustion_fan = combustion fan speed (V code), V / RPM
+#   air_flow       = air flow target (FL code), nr; same for every recipe
+#   heating_fan    = heating fan voltage (F code), V; same for every recipe
+#   status: unverified = register mapping not confirmed in docs/REGISTERS.csv; value may be read from the wrong address
+#   Register addresses are per recipe block (base + stride * (recipe - 1)).
+"""
 
 
 def recipe_address(entry, recipe):
@@ -135,15 +157,10 @@ def read_value(register):
 def read_settings():
     """Read visible_recipes (P04) and current_recipe (P08)."""
     out = {}
-    for code, register, note in SETTINGS:
+    for code, register, note, _ in SETTINGS:
         value, reason = read_value(register)
         out[code] = {"register": register, "value": value, "note": note, "reason": reason}
     return out
-
-
-
-
-
 
 
 def read_fans():
@@ -169,9 +186,19 @@ def recipe_document(rows, heating, air):
         levels[name] = entry
     return {
         "levels": levels,
-        "periodic_cleaning": {name: by_code[code]["value"] for code, name in PERIODIC_CLEANING.items()},
-        "timers": {name: by_code[code]["value"] for code, name in TIMERS.items()},
+        "periodic_cleaning": nested_values(PERIODIC_CLEANING, by_code),
+        "timers": nested_values(TIMERS, by_code),
     }
+
+
+def nested_values(mapping, by_code):
+    out = {}
+    for path, code, _ in mapping:
+        target = out
+        for key in path[:-1]:
+            target = target.setdefault(key, {})
+        target[path[-1]] = by_code[code]["value"]
+    return out
 
 
 def backup_data(recipes):
@@ -184,8 +211,100 @@ def backup_data(recipes):
     return data
 
 
+def format_value(value):
+    return "null" if value is None else str(value)
+
+
+def unverified_suffix(verified):
+    return "" if verified else " unverified"
+
+
+def code_label(code, recipe):
+    """'<code> <register>' for a recipe-dependent code in the given recipe block, plus 'unverified' when not confirmed."""
+    entry = next(e for e in RECIPE_CODES if e[0] == code)
+    return f"{code} {recipe_address(entry, recipe)}{unverified_suffix(entry[3])}"
+
+
+def level_comment(name, recipe):
+    power, fan = LEVEL_CODES[name]
+    parts = [code_label(power, recipe)] if power else []
+    parts.append(code_label(fan, recipe))
+    if name in AIR_FLOW:
+        parts.append(f"{AIR_FLOW_CODE.get(name, '')} {AIR_FLOW[name]}".strip())
+    if name.startswith("power"):
+        n = int(name[len("power"):])
+        parts.append(f"F0{n} {HEATING_FAN[n]}")
+    return ", ".join(parts)
+
+
+def setting_label(code):
+    _, register, note, verified = next(s for s in SETTINGS if s[0] == code)
+    return f"{note} | {register}{unverified_suffix(verified)}"
+
+
+def render_levels(levels, recipe):
+    """One flow-style line per level with inline codes. Values are right-aligned per field; a missing power is blank-padded."""
+    fields_order = ("power", "combustion_fan", "air_flow", "heating_fan")
+    widths = {f: max((len(format_value(lv[f])) for lv in levels.values() if f in lv), default=1) for f in fields_order}
+    name_width = max(len(name) for name in levels) + 2
+    lines = []
+    for name, entry in levels.items():
+        parts = []
+        for f in fields_order[1:]:
+            if f in entry:
+                parts.append(f"{f}: {format_value(entry[f]):>{widths[f]}}")
+        body = ", ".join(parts)
+        if "power" in entry:
+            body = f"power: {format_value(entry['power']):>{widths['power']}}, {body}"
+        else:
+            body = " " * (len("power: ") + widths["power"] + 2) + body
+        lines.append(f"      {name + ':':<{name_width}}{{ {body} }} # {level_comment(name, recipe)}")
+    return lines
+
+
+def render_mapping(values, comments, indent, prefix=()):
+    """Block-style mapping; a path with a comment gets it on the same line (leaf value or nested header)."""
+    pad = " " * indent
+    leaves = [f"{key}: {format_value(value)}" for key, value in values.items() if not isinstance(value, dict)]
+    width = indent + max((len(text) for text in leaves), default=0) + 2
+    lines = []
+    for key, value in values.items():
+        path = prefix + (key,)
+        if isinstance(value, dict):
+            header = f"{pad}{key}:"
+            if path in comments:
+                header = f"{header} # {comments[path]}"
+            lines.append(header)
+            lines += render_mapping(value, comments, indent + 2, path)
+            continue
+        text = f"{pad}{key}: {format_value(value)}"
+        if path in comments:
+            text = f"{text:<{width}}# {comments[path]}"
+        lines.append(text)
+    return lines
+
+
+def render_document(data):
+    lines = [LEGEND.rstrip("\n"), f"timestamp: '{data['timestamp']}'", "settings:"]
+    for code, value in data["settings"].items():
+        lines.append(f"  {code}: {format_value(value)}  # {setting_label(code)}")
+    lines.append("recipes:")
+    for number, recipe in data["recipes"].items():
+        lines.append(f"  {number}:")
+        lines.append("    levels:")
+        lines += render_levels(recipe["levels"], number)
+        lines.append("    periodic_cleaning:")
+        comments = {path: " ".join(filter(None, [code_label(code, number), desc])) for path, code, desc in PERIODIC_CLEANING}
+        comments[("duration",)] = PERIODIC_DURATION_NOTE
+        lines += render_mapping(recipe["periodic_cleaning"], comments, indent=6)
+        lines.append("    timers:")
+        comments = {path: " ".join(filter(None, [code_label(code, number), desc])) for path, code, desc in TIMERS}
+        lines += render_mapping(recipe["timers"], comments, indent=6)
+    return "\n".join(lines) + "\n"
+
+
 def render_backup(recipes):
-    return yaml.safe_dump(backup_data(recipes), sort_keys=False, allow_unicode=True)
+    return render_document(backup_data(recipes))
 
 
 def confirm_overwrite(path):
