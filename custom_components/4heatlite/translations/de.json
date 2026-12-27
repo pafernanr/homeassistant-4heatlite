@@ -112,6 +112,9 @@
       }
     },
     "sensor": {
+      "active_schedule": {
+        "name": "Aktiver Zeitplan"
+      },
       "operating_state": {
         "name": "Betriebszustand",
         "state": {

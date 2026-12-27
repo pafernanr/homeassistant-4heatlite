@@ -14,7 +14,9 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .api import FourHeatLiteApi
 from .const import (
+    CONF_SCHEDULES,
     DATA_COORDINATOR,
     DOMAIN,
     ERROR_KEYS,
@@ -38,6 +40,7 @@ async def async_setup_entry(
     entities = [
         StoveStateSensor(coordinator, name),
         StoveErrorSensor(coordinator, name),
+        ActiveScheduleSensor(coordinator, name, entry),
         RoomTemperatureSensor(coordinator, name),
         TargetTemperatureSensor(coordinator, name),
     ]
@@ -117,6 +120,38 @@ class StoveErrorSensor(FourHeatLiteEntity, SensorEntity):
         if self.coordinator.data is None:
             return None
         return {"error_code": self.coordinator.data["error"]}
+
+
+class ActiveScheduleSensor(FourHeatLiteEntity, SensorEntity):
+    """Active schedule from the stored options: off, or protocol/name."""
+
+    _attr_icon = "mdi:calendar-clock"
+    _attr_translation_key = "active_schedule"
+
+    def __init__(self, coordinator, stove_name, entry: ConfigEntry):
+        super().__init__(coordinator, stove_name)
+        self._entry = entry
+        self._attr_unique_id = f"{stove_name}_active_schedule"
+
+    def _active(self):
+        schedules = self._entry.options.get(CONF_SCHEDULES)
+        return FourHeatLiteApi.get_active_schedule(schedules)
+
+    @property
+    def native_value(self):
+        active = self._active()
+        if active is None:
+            return "off"
+        protocol, _, entry = active
+        return f"{protocol}/{entry.get('name', '')}"
+
+    @property
+    def extra_state_attributes(self):
+        active = self._active()
+        if active is None:
+            return {"protocol": None, "name": None, "index": None}
+        protocol, index, entry = active
+        return {"protocol": protocol, "name": entry.get("name"), "index": index}
 
 
 class ExhaustTemperatureSensor(FourHeatLiteEntity, SensorEntity):

@@ -111,6 +111,9 @@
       }
     },
     "sensor": {
+      "active_schedule": {
+        "name": "Active schedule"
+      },
       "operating_state": {
         "name": "State",
         "state": {

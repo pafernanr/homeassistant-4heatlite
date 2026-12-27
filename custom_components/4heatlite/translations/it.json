@@ -112,6 +112,9 @@
       }
     },
     "sensor": {
+      "active_schedule": {
+        "name": "Programma attivo"
+      },
       "operating_state": {
         "name": "Stato",
         "state": {
