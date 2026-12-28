@@ -48,6 +48,7 @@ from .const import (
     PROXY_MODE_DIRECT,
     PROXY_MODE_KEEPALIVE,
     PROXY_MODE_LOCAL,
+    PROXY_STATE,
     SCHEDULE_PROTOCOLS,
     SERVICE_GET_SCHEDULE,
     SERVICE_SET_SCHEDULE,
@@ -125,7 +126,6 @@ POLL_GROUP_ENTITIES = {
 }
 # Probe group -> remote zone. A probe is polled only when the filemap shows its zone.
 REMOTE_PROBE_GROUPS = {"remote1_probe": "remote1", "remote2_probe": "remote2"}
-PROXY_STATE = "proxy_state"
 # Info sensor key -> record prefix in the filemap comandi_log. Sets the default on/off of each sensor.
 # Room (Hydro) is excluded: the room sensor keeps its own default.
 INFO_SENSOR_RECORDS = {

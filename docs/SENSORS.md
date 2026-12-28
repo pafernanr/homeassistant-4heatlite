@@ -6,7 +6,7 @@
 |--------|-------------|--------|
 | State | Stove operating state (OFF, Check Up, Ignition, Stabilization, Run, Modulation, Extinguishing, etc.) | TCP poll (0310 byte 5) |
 | Error | Active error description (None, Failed Ignition, Exhaust over Temperature, etc.) | TCP poll (0310 byte 1) |
-| Active schedule | `off` when no schedule is active, otherwise `<protocol>/<name>` (e.g. `h24/Stove`). Attributes: `protocol`, `name`, `index`. Read from the stored schedules in the options, no stove call | Stored options (`schedules`) |
+| Schedule (select, enabled by default) | Lists `off` and the entries of the stored protocol list (the protocol last saved in Options). Selecting an entry sends it to the stove and sets its `active` flag in the YAML (the integration reloads). Selecting `off` sends the disable command and clears all `active` flags. Duplicate names and the name `off` are rejected in the YAML | Stored options (`schedules`); writes via TCP and the proxy queue |
 | Exhaust Temperature | Exhaust gas temperature in °C | TCP poll (0310 byte 4) |
 | Temperature Integrated | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
 | Target Temperature | Set point of the thermostat in use in °C (local set point from the filemap: `comandi_term_princ`, `12/005a` on Lasian and Jollymec, `12/0069` on Dielle; on a boiler stove the room thermostat `12/005a`; remote1 `12/0058`, remote2 `12/0059`). Unavailable when off | TCP poll (selector `0e/02a2`) |

@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass
 
 from .const import (
+    SCHEDULE_TYPE_OFF,
     TEMPERATURE_NAMES,
     CCS_PERIODS,
     CCS_SLOTS_PER_GROUP,
@@ -1243,6 +1244,7 @@ class FourHeatLiteApi:
             return "invalid_protocol"
 
         active = 0
+        names: set = set()
         # The radio decides the protocol: the other list is not validated.
         for proto in (protocol,):
             entries = data.get(proto)
@@ -1264,6 +1266,12 @@ class FourHeatLiteApi:
                     err = FourHeatLiteApi.validate_ccs_schedule(entry, where)
                 if err:
                     return FourHeatLiteApi._where(where, label, err)
+                name = entry.get("name")
+                if name == SCHEDULE_TYPE_OFF:
+                    return FourHeatLiteApi._where(where, label, "reserved_name")
+                if name in names:
+                    return FourHeatLiteApi._where(where, label, "duplicate_name")
+                names.add(name)
                 if entry.get("active"):
                     active += 1
 

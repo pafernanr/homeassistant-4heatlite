@@ -61,13 +61,14 @@
         "description": "Edit the {protocol} schedule. Set active: true on exactly one entry. [More info]({scheduling_url})",
         "data": {
           "schedules_h24": "H24 schedules",
-          "schedules_ccs": "CCS schedules"
+          "schedules_ccs": "CCS schedules",
+          "schedule_on": "Schedule on"
         }
       }
     },
     "error": {
       "invalid_schedule": "Invalid schedule format. Check the schedule YAML structure. Location: {location}",
-      "no_active_entry": "No entry is active for this protocol. Set active: true on one entry, or choose Off.",
+      "no_active_entry": "No entry is active for this protocol. Set active: true on one entry, or switch the schedule off.",
       "invalid_protocol": "Schedule protocol must be h24 or ccs.",
       "too_many_slots": "Too many time slots in one group (CCS allows 3 per day group). Location: {location}",
       "schedule_rejected": "The stove rejected the schedule (unsupported protocol?). The previous schedule was kept.",
@@ -78,6 +79,8 @@
       "overlapping_slots": "Time slots overlap on the same day. Location: {location}",
       "schedule_send_failed": "Failed to send schedule to module.",
       "multiple_active": "Only one schedule can be active at a time.",
+      "duplicate_name": "Two entries in the same list have the same name. Location: {location}",
+      "reserved_name": "The name \"off\" is reserved. Location: {location}",
       "schedule_read_failed": "Could not read the schedule from the stove. Showing the saved schedules, which may be outdated.",
       "unexpected_key": "Unexpected key \"{bad_key}\" on line {line}.",
       "missing_key": "A required key is missing. Location: {location}"
@@ -93,7 +96,6 @@
     },
     "schedule_type": {
       "options": {
-        "off": "Off – no schedule on the stove",
         "h24": "H24 – flexible: 3 temperatures over multiple time ranges (not all stoves)",
         "ccs": "CCS – simple on/off time slots, daily, weekly or weekend (all stoves)"
       }
@@ -111,9 +113,6 @@
       }
     },
     "sensor": {
-      "active_schedule": {
-        "name": "Active schedule"
-      },
       "operating_state": {
         "name": "State",
         "state": {
@@ -225,6 +224,12 @@
       }
     },
     "select": {
+      "active_schedule": {
+        "name": "Schedule",
+        "state": {
+          "off": "Off"
+        }
+      },
       "thermostat": {
         "name": "Thermostat in use",
         "state": {

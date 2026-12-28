@@ -161,11 +161,11 @@ View and edit the stove's heating schedule directly from HA. Two schedule protoc
 
 See [Scheduling](docs/SCHEDULING.md) for the H24/CCS protocol details.
 
-> **Warning:** the stove stores only one schedule (H24 or CCS) at a time. Selecting the other protocol replaces the schedule stored on the stove, and **Off** (like the mobile app's disable) overwrites it too, so the stove loses its H24 program. The YAML kept in Home Assistant is not touched: select H24 again to write it back. If the stove does not support the protocol it rejects the write, the previous schedule is kept and an error is shown.
+> **Warning:** the stove stores only one schedule (H24 or CCS) at a time. Selecting the other protocol replaces the schedule stored on the stove, and switching the schedule off (like the mobile app's disable) overwrites it too, so the stove loses its H24 program. The YAML kept in Home Assistant is not touched: select H24 again to write it back. If the stove does not support the protocol it rejects the write, the previous schedule is kept and an error is shown.
 
 Only the keys shown in the examples are accepted. Validation errors name the problem and where it is: an unknown key is reported as `Unexpected key "x" on line N`, other errors (missing key, bad time, unknown band) show the entry name and slot number.
 
-Choose the protocol with the **Schedule Protocol** radio button (Off / H24 / CCS). Step 2 of the options screen then shows only the YAML list of that protocol, a plain list of entries.
+Choose the protocol with the **Schedule Protocol** radio button (H24 / CCS). Step 2 of the options screen then shows the YAML list of that protocol and a **Schedule on** switch. Switching it off disables the stove schedule on save; the lists stay unchanged.
 
 #### H24 example
 
@@ -243,7 +243,7 @@ Max 3 slots per group.
     - {from: '19:30', to: '21:30', active: true}
 ```
 
-A list may hold several entries (e.g. Autumn and Winter), but exactly one must have `active: true`. That entry is sent to the stove on save. Choose **Off** to disable the schedule; the lists stay unchanged.
+A list may hold several entries (e.g. Autumn and Winter), but exactly one must have `active: true`. That entry is sent to the stove on save. Turn the **Schedule on** switch off to disable the schedule; the lists stay unchanged.
 
 ### Command Delivery Methods
 

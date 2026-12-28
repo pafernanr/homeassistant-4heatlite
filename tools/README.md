@@ -78,6 +78,7 @@ python3 tools/recipe.py --read --recipe all --output out.yaml     # save all rec
 - `--read` and `--recipe` are required. `--recipe` takes `1`-`4` for that recipe's block, or `all` for all four. Settings (`visible_recipes` = P04, `current_recipe` = P08) and the global fan registers are always read.
 - `--read` adds a `settings` block with `visible_recipes` and `current_recipe`, and `recipes` holds only the requested recipe(s).
 - Usage errors print the full help, then the error line.
+- `--busy-wait SECONDS` sets the wait after an `ERR` reply (default 60, same as `read_registers.py`). An `ERR` reply is not retried at once. Each register prints one progress line to stderr.
 - Codes are the recipe-dependent parameters marked `*` in the manual (C, V, P57, P192, P193, T84, T87, T201-T211).
 - Each register is `base + stride * (recipe - 1)`. Codes stored in a block step by `0x10`. P57, P192, P193, T84 and T87 step by 1.
 - Each read waits 0.5 s before the query and retries up to 3 times. Timeouts can still happen. A failed read shows `n/a` with the reason.
