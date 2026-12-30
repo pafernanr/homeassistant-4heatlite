@@ -92,7 +92,7 @@ POLL_GROUP_ENTITIES = {
         ("binary_sensor", "running", True),
     ),
     "climate": (("climate", "climate", True),),
-    "power": (("select", "combustion_setting", True),),
+    "power": (("select", "combustion_setting", True), ("climate", "climate", True)),
     "fans": (
         ("number", "ducted_fan_1_setting", False),
         ("number", "ducted_fan_2_setting", False),
@@ -121,7 +121,7 @@ POLL_GROUP_ENTITIES = {
         ("sensor", "heating_fan_power", False),
     ),
     "heating_setting": (("select", "heating_setting", True),),
-    "live_power": (("sensor", "power_level", True), ("climate", "climate", True)),
+    "live_power": (("sensor", "power_level", True),),
     "remote1_probe": (("sensor", "remote_room_temp", False),),
     "remote2_probe": (("sensor", "remote_room_temp_2", False),),
 }
