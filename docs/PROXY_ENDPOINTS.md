@@ -119,7 +119,8 @@ Module calls this after every commands poll to sync its internal clock.
 
 `cloud_keepalive` / `local_only`: returns local system time with configured GMT offset (not mirrored).
 
-> **Critical**: If this endpoint returns 404, the module stops its polling cycle and never sends `/store`.
+> [!CAUTION]
+> If this endpoint returns 404, the module stops its polling cycle and never sends `/store`.
 
 ---
 
