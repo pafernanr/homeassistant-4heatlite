@@ -149,7 +149,8 @@ uci commit firewall
 
 Replace `<MODULE_IP>` with your module's IP, `<ROUTER_IP>` with your router's LAN IP, and `<HA_IP>` with your Home Assistant server's IP.
 
-> **Note**: LAN-to-LAN DNAT (hairpin NAT) may require an additional masquerade rule on some OpenWrt configurations.
+> [!NOTE]
+> LAN-to-LAN DNAT (hairpin NAT) may require an additional masquerade rule on some OpenWrt configurations.
 
 ### Multiple Modules
 

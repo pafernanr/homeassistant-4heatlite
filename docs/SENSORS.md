@@ -65,7 +65,7 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp_store (duplicate) |
 | `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (0310 byte 18) | boiler_temp (default from filemap visible_info) |
 | `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | flow_temp_1 (default from filemap visible_info) |
-| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | dhw_temp (default from filemap visible_info). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read (issue #13) |
+| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | dhw_temp (default from filemap visible_info). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read ([issue #13](https://github.com/pafernanr/homeassistant-4heatlite/issues/13)) |
 | `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar, shown in bar (÷1000) | water_pressure (default from filemap visible_info) |
 | `12fffa` | Buffer temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (0310 byte 18) | buffer_temp (default from filemap visible_info). Read only when a buffer sensor is enabled (`buffer` poll group) |
 | `12fff8` | Bottom buffer probe temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | bottom_buffer_temp (default from filemap visible_info). `buffer` poll group |
@@ -183,7 +183,7 @@ On whole-degree stoves a write sends back the whole record last read, with only 
 ```
 - `12005a0019000a00280000000100000000` — the record of 12/005a as read, with the value set to `0019` (25 °C); `000a` and `0028` are its min and max, 10 and 40 °C
 
-The short frame `0512005a0019000a00280000` (from issue #2) is echoed by the module, but on a Ferlux it did not reliably reach the board: the panel kept the old value. With the whole record, target 26→25 and power P1→P3→P1 changed on the panel.
+The short frame `0512005a0019000a00280000` (from [issue #2](https://github.com/pafernanr/homeassistant-4heatlite/issues/2)) is echoed by the module, but on a Ferlux it did not reliably reach the board: the panel kept the old value. With the whole record, target 26→25 and power P1→P3→P1 changed on the panel.
 
 The module answers with the updated register, e.g. `["2WC","1","12005a0019000a0028..."]`. A reply carrying the whole register cache holds the old value, so only a single-record reply is published as the new state.
 

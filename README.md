@@ -1,15 +1,17 @@
 # 4HEAT Lite Stove - Home Assistant Integration
 
-> **WARNING: This integration is a Work in Progress and currently in Beta.**
-> Use at your own risk. This software is provided "as is", without warranty of any kind. We are not responsible for bricked stoves, thermonuclear war, your house burning down, or you getting fired because the pellet stove kept you so warm you overslept. Please do some research if you have any concerns about features included in this integration before using it! YOU are choosing to use this, and if you point the finger at us for messing up your setup, we will laugh at you.
+> [!CAUTION]
+> **This integration is a Work in Progress.**
+>
+> <ins>Use at your own risk.</ins> This software is provided "as is", without warranty of any kind. I am not responsible for bricked stoves, thermonuclear war, your house burning down, or you getting fired because the pellet stove kept you so warm you overslept. Please do some research if you have any concerns about features included in this integration before using it! YOU are choosing to use this, and if you point the finger at me for messing up your setup, I will laugh at you.
 
 Home Assistant custom integration for pellet stoves equipped with a **4HEAT Lite** WiFi module. Communicates locally over TCP using the 2WC protocol — no cloud dependency. All features (sensors, controls, schedule) work via direct TCP connection to the module.
 
-<a href="https://www.buymeacoffee.com/pafernanr" target="_blank"><img height="41px" width="167px" src="https://cdn.buymeacoffee.com/buttons/default-blue.png" alt="Buy Me A Coffee"></a>
+<p align="center"><a href="https://www.buymeacoffee.com/pafernanr" target="_blank"><img height="41px" width="167px" src="https://cdn.buymeacoffee.com/buttons/default-blue.png" alt="Buy Me A Coffee"></a></p>
 
 ## Known Limitations
 
-- Depending on the stove brand/model not all registers may be available on the integration, others are disabled by default. Please refer to [REGISTER INVESTIGATION](https://github.com/pafernanr/homeassistant-4heatlite/blob/main/docs/REGISTER_INVESTIGATION.md). 
+- Depending on the stove brand/model not all registers may be available on the integration, others are disabled by default. Please refer to [REGISTER INVESTIGATION](docs/REGISTER_INVESTIGATION.md).
 
 ## Compatibility
 
@@ -40,9 +42,9 @@ Tested with a Lasian Eriste air pellet stove. Stoves whose module uses the `wifi
 
 ### HACS (recommended)
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=pafernanr&repository=homeassistant-4heatlite&category=integration)
+<p align="center"><a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=pafernanr&amp;repository=homeassistant-4heatlite&amp;category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant instance and open a repository inside the Home Assistant Community Store."></a></p>
 
-Or manually add the custom repository:
+##### Or manually add the custom repository:
 
 1. Open HACS in Home Assistant
 2. Click the three-dot menu (top right) and select **Custom repositories**
@@ -70,238 +72,100 @@ With manual installation you will not receive update notifications.
 5. Select a **Proxy Mode** (Direct, Cloud Keepalive, or Local Only — see [Proxy Modes](docs/PROXY_MODES.md))
 6. The integration will verify connectivity before completing setup
 
-### Device ID
-
 The Device ID is printed on the module's label. You can also find it in the 4HEAT mobile app (device info section).
 
-### Options
+After setup, the options let you change the proxy mode, the module address, the auto power level support, and the schedule (see [Scheduling](docs/SCHEDULING.md)). To enable debug logging, use HA's built-in toggle on the integration page.
 
-After setup, go to the integration's options to change:
-- **Proxy Mode**: Direct, Cloud Keepalive, or Local Only (see [Proxy Modes](docs/PROXY_MODES.md))
-- **Fan setting**: number entity (-7..+7)
-- **Heating Schedules**: YAML editor with multiple named schedules. Set `active: true` on one to send it to the stove. See the [schedule example](#schedule-management) below.
+To add multiple stoves, run the "Add Integration" flow once per stove. See [Proxy Modes](docs/PROXY_MODES.md#multiple-modules) for the firewall rules.
 
-To enable debug logging, use HA's built-in toggle: go to the integration page, click the three-dot menu, and select "Enable debug logging".
+## Features
 
-### Multiple Stoves
-
-To add multiple stoves, run the "Add Integration" flow once per stove — each gets its own config entry with its own module IP. In Local Only mode, each module needs its own firewall DNAT rule (`src_ip` = that module's IP). See [Proxy Modes](docs/PROXY_MODES.md#multiple-modules).
-
-## Features and Modes
-
-All features work via direct TCP connection to the module. Commands (ON/OFF, temperature, power, schedule) are sent instantly over TCP and take effect immediately. Schedules are delivered via dual path: TCP direct (immediate) + proxy command queue (backup, delivered on next module poll ~60s).
+All features work via direct TCP connection to the module. Commands take effect immediately, and schedules are delivered over TCP and the proxy command queue.
 
 | Feature | Direct (default) | Cloud Keepalive | Local Only |
 |---------|-----------------|-----------------|------------|
-| [Core sensors](#sensors) (state, temperatures, power, errors) | Yes | Yes | Yes |
-| [Additional sensors](#sensors) (airflow, fans, remote temps, counters) | No | Yes | Yes |
-| [Write commands](#write-commands) (ON/OFF, target temperature, combustion and heating settings) | Yes | Yes | Yes |
-| [Schedule management](#schedule-management) (weekly heating program) | Yes (TCP + queue) | Yes (TCP + queue) | Yes (TCP + queue) |
+| Core sensors (state, temperatures, power, errors) | Yes | Yes | Yes |
+| Additional sensors (airflow, fans, remote temps, counters) | No | Yes | Yes |
+| Write commands (ON/OFF, target temperature, combustion and heating settings) | Yes | Yes | Yes |
+| Schedule management (weekly heating program) | Yes (TCP + queue) | Yes (TCP + queue) | Yes (TCP + queue) |
 | 4HEAT mobile app (same WiFi) | Yes | Yes | Yes |
 | 4HEAT mobile app (remote/cloud) | Yes | Yes | No |
 | Requires DNS/DNAT | No | Yes | Yes |
 
-### Direct Mode (default)
+- **Direct:** the module talks to HA over TCP and to the 4HEAT cloud on its own. No router setup.
+- **Cloud Keepalive:** HA answers the module locally. Only keepalives are mirrored to Azure, so the mobile app still sees the device online.
+- **Local Only:** nothing goes to Azure. The device appears offline in the 4HEAT app.
 
-The module communicates with both HA (via TCP direct) and the 4HEAT cloud (via its own WiFi connection). No router configuration needed. The 4HEAT mobile app works normally alongside HA.
+Details and network setup: [Proxy Modes](docs/PROXY_MODES.md).
 
-### Cloud Keepalive Mode
+## Sensors
 
-Module traffic is intercepted and handled locally by HA (requires [DNS override and firewall DNAT rule](docs/PROXY_MODES.md#network-setup-openwrt)). Only `/register` and `/store` keepalives are mirrored to Azure via HTTPS, so the mobile app sees the device as online. Commands are controlled exclusively by HA. Best of both worlds: local command control + mobile app compatibility.
+- **Core:** state, error, exhaust and room temperature, target temperature, combustion level, and the running and error-active binary sensors.
+- **Additional** (cloud keepalive and local only): remote room temperatures, airflow, room fan power, ducted fans, and maintenance counters.
 
-### Local Only Mode
+Full entity list and register map: [Sensors & Entities](docs/SENSORS.md).
 
-Module traffic is intercepted and handled locally by HA (requires [DNS override and firewall DNAT rule](docs/PROXY_MODES.md#network-setup-openwrt)). Nothing is sent to Azure — the device appears offline in the cloud. The mobile app will show "No device found".
+<p align="center"><a href="docs/images/sensors.png"><img src="docs/images/sensors.png" width="320" alt="Sensors card"></a></p>
 
-In this mode:
-- No data reaches the 4HEAT cloud (privacy)
-- The 4HEAT mobile app will **not** work remotely
-- HA receives real-time sensor push via the proxy's `/store` endpoint (in addition to TCP polling)
+### Climate
 
-### Sensors
+The climate entity shows the room temperature and the target. The preset is the combustion setting: **Auto** or **Power N**.
 
-Core sensors (TCP polling, all modes):
+<p align="center"><a href="docs/images/climate.png"><img src="docs/images/climate.png" width="320" alt="Climate card"></a></p>
 
-- **State**: operating state (OFF, Ignition, Run, Modulation, Extinguishing, etc.)
-- **Error**: active error description (None, Failed Ignition, Exhaust over Temperature, etc.)
-- **Exhaust temperature**: exhaust gas temperature in °C
-- **Room temperature**: room temperature in °C (0.1° precision)
-- **Target temperature**: configured target room temperature in °C
-- **Combustion Level**: running combustion level (1-6, Auto)
-- **Running**: binary sensor, ON when stove is in any active state
-- **Error Active**: binary sensor, ON when an error code is present
+### Temperatures
 
-Additional sensors (proxy store push, cloud_keepalive/local_only modes):
+Show the state, error, combustion level, exhaust temperature and airflow.
 
-- **Remote Room Temperature** / **Remote Room Temperature 2**: remote temperature probes (°C, shows unavailable when no probe connected)
-- **Airflow**: combustion airflow (raw value)
-- **Room Fan Power**: room fan setting (`0e/038c`), not the heating fan
-- **Ducted Fan 1** / **Ducted Fan 2**: ducted fan speed levels (disabled by default)
-- **Cleaning Counter** / **Service Counter**: maintenance counters (diagnostic)
+<p align="center"><a href="docs/images/temperatures.png"><img src="docs/images/temperatures.png" width="640" alt="Temperatures history chart"></a></p>
 
-See [Sensors & Entities](docs/SENSORS.md) for the full register map and 2WC protocol details.
+## Write Commands
 
-### Write Commands
+- ON / OFF
+- Target temperature (10–40 °C, 0.1 °C step)
+- Combustion and heating levels, with an **Auto** option
+- Room fan (-7 to +7)
 
-Sent via [TCP direct](#tcp-direct) — instant response, no polling delay.
+All are available through the climate entity and the number and select entities. See [Sensors & Entities](docs/SENSORS.md#climate-entity).
 
-- **ON / OFF**: start or stop the stove
-- **Target temperature**: set room target (10-40°C, 0.1°C step)
-- **Combustion** and **Heating** (Level): number entities (1-6 manual, 7 = Auto; heating also OFF = 0) and an **Auto** switch per setting (on = Auto, off = last manual value)
-- **Room Fan**: number entity (-7..+7)
+<p align="center"><a href="docs/images/controls.png"><img src="docs/images/controls.png" width="320" alt="Controls card"></a></p>
 
-All write commands are available via the [climate entity](docs/SENSORS.md#climate-entity) (HVAC modes, temperature slider, power presets).
+## Schedule Management
 
-### Schedule Management
+The stove stores one heating schedule at a time, in one of two protocols: **H24** (default) or **CCS**. Not every stove supports both.
 
-View and edit the stove's heating schedule directly from HA. Two schedule protocols exist: **H24** (default) and **CCS**. Not every stove supports both, and the stove stores only one schedule at a time. Schedules are delivered via [dual delivery](#command-delivery-methods) — TCP direct (immediate) + command queue (backup).
+- **Options:** the stove is the source of truth. The schedule is shown as YAML, with a **Schedule on** switch and a **Schedule Protocol** radio button.
+- **Error log:** the activity list shows state and error changes with their time.
 
-- **Options Flow**: the stove is the source of truth. Each time the screen opens the integration reads the stove schedule and merges it into the saved YAML: the matching entry becomes the active one, or the stove schedule is inserted at the start of its protocol list if it matches none. If the stove cannot be read, the saved YAML is shown with a warning.
-- **Services**: `4heatlite.get_schedule` and `4heatlite.set_schedule` (optional `protocol: h24|ccs`) for automations
+<p align="center"><a href="docs/images/error-log.png"><img src="docs/images/error-log.png" width="320" alt="Error log"></a></p>
 
-See [Scheduling](docs/SCHEDULING.md) for the H24/CCS protocol details.
+- **Schedule select:** choose any stored entry, or Off, from the stove's **Schedule** select.
 
-> **Warning:** the stove stores only one schedule (H24 or CCS) at a time. Selecting the other protocol replaces the schedule stored on the stove, and switching the schedule off (like the mobile app's disable) overwrites it too, so the stove loses its H24 program. The YAML kept in Home Assistant is not touched: select H24 again to write it back. If the stove does not support the protocol it rejects the write, the previous schedule is kept and an error is shown.
+<p align="center"><a href="docs/images/schedule-select.png"><img src="docs/images/schedule-select.png" width="320" alt="Schedule select"></a></p>
 
-Only the keys shown in the examples are accepted. Validation errors name the problem and where it is: an unknown key is reported as `Unexpected key "x" on line N`, other errors (missing key, bad time, unknown band) show the entry name and slot number.
+- **Timeline card:** Shows the active schedule slots. See [Schedule card](docs/CARD.md).
 
-Choose the protocol with the **Schedule Protocol** radio button (H24 / CCS). Step 2 of the options screen then shows the YAML list of that protocol and a **Schedule on** switch. Switching it off disables the stove schedule on save; the lists stay unchanged.
+<p align="center"><a href="docs/images/schedule-card.png"><img src="docs/images/schedule-card.png" width="720" alt="Schedule timeline card"></a></p>
 
-#### H24 example
+- **Services:** `4heatlite.get_schedule` and `4heatlite.set_schedule` for automations.
 
-`temperatures` defines the three temperatures (°C): `eco`, `normal` and `warm`. Each slot's `band` is one of those three names and selects which temperature applies; any other value is rejected with an "Unknown band" error.
+> [!NOTE]
+> The stove stores only one schedule (H24 or CCS) at a time. Selecting the other protocol replaces the schedule stored on the stove, and switching the schedule off overwrites it too, so the stove loses its H24 program. The YAML kept in Home Assistant is not touched: Enable H24/CCS again to write it back.
 
-```yaml
-- name: Autumn
-  active: false
-  temperatures:
-    eco: 18
-    normal: 21
-    warm: 23
-  slots:
-    - days: [mon, tue, wed, thu, fri]
-      from: '06:30'
-      to: '08:30'
-      band: normal
-    - days: [mon, tue, wed, thu, fri]
-      from: '18:00'
-      to: '22:00'
-      band: warm
-    - days: [sat, sun]
-      from: '08:00'
-      to: '23:00'
-      band: normal
-- name: Winter
-  active: false
-  temperatures:
-    eco: 18
-    normal: 21
-    warm: 23
-  slots:
-    - days: [mon, tue, wed, thu, fri]
-      from: '06:00'
-      to: '20:00'
-      band: normal
-```
+YAML examples, validation rules, and the protocol details are in [Scheduling](docs/SCHEDULING.md#yaml-examples).
 
-#### CCS example
+## Command Delivery
 
-Max 3 slots per group.
+Simple writes (ON/OFF, temperature, power) use TCP direct. Schedules use TCP direct first, plus a command queue on the proxy as backup. The module polls the queue about every 60 seconds.
 
-```yaml
-- name: weekly (same every day)
-  active: false
-  period: weekly
-  weekly_slots:
-    - {from: '08:00', to: '10:00', active: true}
-    - {from: '13:00', to: '15:00', active: true}
-    - {from: '19:30', to: '21:30', active: true}
-- name: weekend (Mon-Fri / Sat-Sun)
-  active: false
-  period: weekend
-  workday_slots:
-    - {from: '06:30', to: '08:30', active: true}
-    - {from: '18:00', to: '22:00', active: true}
-  weekend_slots:
-    - {from: '08:00', to: '23:00', active: true}
-- name: daily (per day)
-  active: false
-  period: daily           # omitted days are disabled
-  daily_slots:
-    mon:
-      - {from: '06:30', to: '08:30', active: true}
-    sat:
-      - {from: '08:00', to: '23:00', active: true}
-    sun:
-      - {from: '08:00', to: '23:00', active: true}
-- name: weekly vacation (same every day)
-  active: false
-  period: weekly
-  weekly_slots:
-    - {from: '08:00', to: '10:00', active: false}
-    - {from: '13:00', to: '15:00', active: false}
-    - {from: '19:30', to: '21:30', active: true}
-```
-
-A list may hold several entries (e.g. Autumn and Winter), but exactly one must have `active: true`. That entry is sent to the stove on save. Turn the **Schedule on** switch off to disable the schedule; the lists stay unchanged.
-
-### Command Delivery Methods
-
-The module accepts commands via two methods. The integration uses both for schedule delivery (TCP primary, queue backup). Simple write commands (ON/OFF, temperature, power) use TCP only.
-
-#### TCP Direct
-
-Raw JSON array sent to the module on port 80. No HTTP framing — just a plain TCP socket. The module parses the JSON, executes the command, and responds on the same connection. **JSON must be compact** (no spaces) — the module rejects spaced JSON with `["ERR","1","1"]`.
-
-```bash
-# Read sensors
-echo -n '["2WC","1","0310"]' | nc -w 3 <MODULE_IP> 80
-
-# Turn ON
-echo -n '["2WC","1","0504000000"]' | nc -w 3 <MODULE_IP> 80
-
-# Turn OFF
-echo -n '["2WC","1","0505000000"]' | nc -w 3 <MODULE_IP> 80
-
-# Set target temperature to 23.0°C (0x00E6 = 230)
-echo -n '["2WC","1","0512005a00e6006401900001000100"]' | nc -w 3 <MODULE_IP> 80
-
-# Read current schedule
-echo -n '["CCG","0"]' | nc -w 3 <MODULE_IP> 80
-
-# Write a schedule (compact JSON, no spaces)
-echo -n '["H24","119","#13","1","180","230","240","0","0","450","230","570","0",...,"9930","0"]' | nc -w 3 <MODULE_IP> 80
-# Response: ["H24","1","OK"]
-```
-
-#### Command Queue
-
-The module polls `GET /api/devices/commands?id=<device_id>&removefromserver=true` every ~60 seconds. The proxy returns queued commands in compact JSON. This is the same protocol the 4HEAT cloud uses.
-
-```bash
-# Check the queue (without draining it)
-curl -s 'http://<HA_IP>:8123/api/devices/commands?id=<DEVICE_ID>'
-
-# Check the queue (drain it, as the module does)
-curl -s 'http://<HA_IP>:8123/api/devices/commands?id=<DEVICE_ID>&removefromserver=true'
-
-# Response when commands are queued:
-# [{"id":"24018919","comando":["H24","119","#13","1","180","230","240",...]}]
-
-# Response when empty:
-# []
-```
-
-The queue is populated by the integration when delivering schedules. Commands are cleared only when the module polls with `removefromserver=true`.
-
-See [Proxy Modes](docs/PROXY_MODES.md) for architecture and [Proxy Endpoints](docs/PROXY_ENDPOINTS.md) for the endpoint reference.
+Examples for both methods: [Proxy Endpoints](docs/PROXY_ENDPOINTS.md#command-delivery).
 
 ## Documentation
 
 - [Sensors & Entities](docs/SENSORS.md) — entity list, register map, 2WC protocol, state/error codes
 - [Proxy Modes](docs/PROXY_MODES.md) — architecture, direct/cloud_keepalive/local_only modes, network setup, stunnel
-- [Proxy Endpoints](docs/PROXY_ENDPOINTS.md) — endpoint reference, request/response formats, values decoding
-- [Scheduling](docs/SCHEDULING.md) — H24/CCG schedule protocols, timeAlign clock sync, schedule read/write
+- [Proxy Endpoints](docs/PROXY_ENDPOINTS.md) — endpoint reference, request/response formats, command delivery
+- [Scheduling](docs/SCHEDULING.md) — H24/CCS schedule protocols, YAML examples, timeAlign clock sync, schedule read/write
 - [Schedule card](docs/CARD.md) — 24 h timeline card of the stored schedule, loaded automatically
 
 ## Related Projects
