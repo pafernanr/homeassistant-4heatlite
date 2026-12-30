@@ -175,7 +175,7 @@ Notes:
 
 count = 2 pairs × 2 + 5 = **9**.
 
-The schedules (both protocols) are stored in the HA config entry options under `schedules` (`protocol`, `h24`, `ccs`). The options screen has two steps. Step 1 holds the proxy settings and the "Schedule Protocol" radio (Off, H24 or CCS). Off disables the stove schedule and finishes; the saved lists stay unchanged. H24 or CCS opens step 2, which shows only the YAML list of that protocol (a plain list of entries; time slots use the keys `from` and `to`); submitting it sends the active entry to the stove. The other protocol's list is kept as saved. Some stoves support only H24; others support both H24 and CCS. CCS is supported on all stoves. A new install starts with example entries for both protocols (all inactive) so the YAML shows a valid format. The stove is the source of truth. Each time the options screen opens, the integration reads the stove schedule and merges it into the saved YAML: the entry of the detected protocol that matches becomes the only active one (the other protocol's list is not touched); otherwise the stove schedule is inserted as a new `Stove` entry at the start of its protocol list. If the stove schedule is disabled, all entries become inactive. If the stove cannot be read, the saved YAML is shown with a warning. The stove stores only one schedule at a time, and stoves may support only CCS or both. Setting `active: true` on one entry sends it to the stove; the radio decides the protocol, so only the selected protocol's list needs exactly one `active: true` entry (e.g. Autumn or Winter) and `active` flags in the other list are ignored. Choosing Off sends a CCS command with `period=0` and keeps the stored CCS day/slot data, byte-for-byte as the app does (captured on the wire). It is sent even when no entry is active. This replaces any stored H24 schedule too. If the stove rejects CCS (H24-only stoves), the integration sends the H24 disable command instead. If the stove answers `ERR` (other than busy, code 4) the write is treated as unsupported: an error is shown and the previous schedule is kept.## Proxy behavior
+The schedules (both protocols) are stored in the HA config entry options under `schedules` (`protocol`, `h24`, `ccs`). The options screen has two steps. Step 1 holds the proxy settings and the "Schedule Protocol" radio (H24 or CCS). H24 or CCS opens step 2, which shows the YAML list of that protocol (a plain list of entries; time slots use the keys `from` and `to`) and a "Schedule on" switch. Submitting with the switch on sends the active entry to the stove. Submitting with it off disables the stove schedule and keeps the lists unchanged. The other protocol's list is kept as saved. Some stoves support only H24; others support both H24 and CCS. CCS is supported on all stoves. A new install starts with example entries for both protocols (all inactive) so the YAML shows a valid format. The stove is the source of truth. Each time the options screen opens, the integration reads the stove schedule and merges it into the saved YAML: the entry of the detected protocol that matches becomes the only active one (the other protocol's list is not touched); otherwise the stove schedule is inserted as a new `Stove` entry at the start of its protocol list. If the stove schedule is disabled, all entries become inactive. If the stove cannot be read, the saved YAML is shown with a warning. The stove stores only one schedule at a time, and stoves may support only CCS or both. Setting `active: true` on one entry sends it to the stove; the radio decides the protocol, so only the selected protocol's list needs exactly one `active: true` entry (e.g. Autumn or Winter) and `active` flags in the other list are ignored. Choosing the switch off sends a CCS command with `period=0` and keeps the stored CCS day/slot data, byte-for-byte as the app does (captured on the wire). It is sent even when no entry is active. This replaces any stored H24 schedule too. If the stove rejects CCS (H24-only stoves), the integration sends the H24 disable command instead. If the stove answers `ERR` (other than busy, code 4) the write is treated as unsupported: an error is shown and the previous schedule is kept.## Proxy behavior
 
 | Mode | `POST /api/devices/cron` | `timeAlign` |
 |------|--------------------------|-------------|
@@ -184,3 +184,85 @@ The schedules (both protocols) are stored in the HA config entry options under `
 | `local_only` | Acknowledge only (not mirrored) | Return local fallback with dynamic timezone offset |
 
 The proxy parses H24 and CCS/CCG data from `POST /api/devices/cron` and caches it (with a `protocol` key) in `device_entry["last_schedule"]`. The `get_schedule` service reads the stove over TCP first (`["CCG","0"]`) and falls back to this cache.
+
+## YAML examples
+
+The Options screen edits one list per protocol. Only the keys shown are accepted. Validation errors name the problem and where it is: an unknown key is reported as `Unexpected key "x" on line N`, other errors (missing key, bad time, unknown band) show the entry name and slot number.
+
+### H24 example
+
+`temperatures` defines the three temperatures (°C): `eco`, `normal` and `warm`. Each slot's `band` is one of those three names and selects which temperature applies; any other value is rejected with an "Unknown band" error.
+
+```yaml
+- name: Autumn
+  active: false
+  temperatures:
+    eco: 18
+    normal: 21
+    warm: 23
+  slots:
+    - days: [mon, tue, wed, thu, fri]
+      from: '06:30'
+      to: '08:30'
+      band: normal
+    - days: [mon, tue, wed, thu, fri]
+      from: '18:00'
+      to: '22:00'
+      band: warm
+    - days: [sat, sun]
+      from: '08:00'
+      to: '23:00'
+      band: normal
+- name: Winter
+  active: false
+  temperatures:
+    eco: 18
+    normal: 21
+    warm: 23
+  slots:
+    - days: [mon, tue, wed, thu, fri]
+      from: '06:00'
+      to: '20:00'
+      band: normal
+```
+
+### CCS example
+
+Max 3 slots per group.
+
+```yaml
+- name: weekly (same every day)
+  active: false
+  period: weekly
+  weekly_slots:
+    - {from: '08:00', to: '10:00', active: true}
+    - {from: '13:00', to: '15:00', active: true}
+    - {from: '19:30', to: '21:30', active: true}
+- name: weekend (Mon-Fri / Sat-Sun)
+  active: false
+  period: weekend
+  workday_slots:
+    - {from: '06:30', to: '08:30', active: true}
+    - {from: '18:00', to: '22:00', active: true}
+  weekend_slots:
+    - {from: '08:00', to: '23:00', active: true}
+- name: daily (per day)
+  active: false
+  period: daily           # omitted days are disabled
+  daily_slots:
+    mon:
+      - {from: '06:30', to: '08:30', active: true}
+    sat:
+      - {from: '08:00', to: '23:00', active: true}
+    sun:
+      - {from: '08:00', to: '23:00', active: true}
+- name: weekly vacation (same every day)
+  active: false
+  period: weekly
+  weekly_slots:
+    - {from: '08:00', to: '10:00', active: false}
+    - {from: '13:00', to: '15:00', active: false}
+    - {from: '19:30', to: '21:30', active: true}
+```
+
+A list may hold several entries (e.g. Autumn and Winter), but exactly one must have `active: true`. That entry is sent to the stove on save.

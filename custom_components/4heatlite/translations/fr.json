@@ -61,13 +61,14 @@
         "description": "Modifiez le programme {protocol}. Mettez active: true sur une seule entrée. [Plus d'infos]({scheduling_url})",
         "data": {
           "schedules_h24": "Programmes H24",
-          "schedules_ccs": "Programmes CCS"
+          "schedules_ccs": "Programmes CCS",
+          "schedule_on": "Programme actif"
         }
       }
     },
     "error": {
       "invalid_schedule": "Format de programme invalide. Vérifiez la structure YAML du programme. Emplacement: {location}",
-      "no_active_entry": "Aucune entrée active pour ce protocole. Mettez active: true sur une entrée, ou choisissez Off.",
+      "no_active_entry": "Aucune entrée active pour ce protocole. Mettez active: true sur une entrée, ou désactivez le programme.",
       "invalid_protocol": "Le protocole du programme doit être h24 ou ccs.",
       "too_many_slots": "Trop de plages dans un groupe (CCS en autorise 3 par groupe de jours). Emplacement: {location}",
       "schedule_rejected": "Le poêle a rejeté le programme (protocole non pris en charge ?). Le programme précédent a été conservé.",
@@ -78,11 +79,34 @@
       "overlapping_slots": "Les créneaux se chevauchent le même jour. Emplacement: {location}",
       "schedule_send_failed": "Échec de l'envoi du programme au module.",
       "multiple_active": "Un seul programme peut être actif à la fois.",
+      "duplicate_name": "Deux entrées de la même liste ont le même nom. Emplacement : {location}",
+      "reserved_name": "Le nom « off » est réservé. Emplacement : {location}",
       "schedule_read_failed": "Impossible de lire le programme du poêle. Les programmes enregistrés sont affichés et peuvent être obsolètes.",
       "invalid_register": "Un registre comporte 6 chiffres hexadécimaux : groupe + adresse (ex. 0e038c).",
       "unexpected_key": "Clé inattendue \"{bad_key}\" à la ligne {line}.",
       "missing_key": "Une clé obligatoire est manquante. Emplacement: {location}"
     }
+  },
+  "common": {
+    "no_schedule": "Aucun programme",
+    "on": "Marche",
+    "off": "Arrêt",
+    "eco": "eco",
+    "normal": "normal",
+    "warm": "warm",
+    "thermostat_local": "Local",
+    "thermostat_remote1": "Distant 1",
+    "thermostat_remote2": "Distant 2",
+    "editor_entity": "Entité du programme",
+    "editor_title": "Titre",
+    "editor_thermostat": "Thermostat",
+    "editor_hours_past": "Heures passées",
+    "editor_hours_future": "Heures à venir",
+    "editor_label_format_past_on": "Format passé (Marche)",
+    "editor_label_format_future_on": "Format futur (Marche)",
+    "editor_label_format_past_off": "Format passé (Arrêt)",
+    "editor_label_format_future_off": "Format futur (Arrêt)",
+    "editor_legend": "Balises disponibles :\n - {initial} : première lecture de la plage\n - {avg} : moyenne des lectures de la plage\n - {final} : dernière lecture de la plage\n - {target} : consigne de la plage\n - {start} : heure de début de la plage (HH:MM)\n - {end} : heure de fin de la plage (HH:MM)\n - \\n : saut de ligne"
   },
   "selector": {
     "stove_type": {
@@ -94,7 +118,6 @@
     },
     "schedule_type": {
       "options": {
-        "off": "Désactivé – aucun programme sur le poêle",
         "h24": "H24 – flexible : 3 températures sur plusieurs plages horaires (pas tous les poêles)",
         "ccs": "CCS – plages simples marche/arrêt, quotidien, hebdomadaire ou week-end (tous les poêles)"
       }
@@ -223,6 +246,12 @@
       }
     },
     "select": {
+      "active_schedule": {
+        "name": "Programme",
+        "state": {
+          "off": "Arrêt"
+        }
+      },
       "thermostat": {
         "name": "Thermostat utilisé",
         "state": {

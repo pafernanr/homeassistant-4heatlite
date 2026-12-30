@@ -37,13 +37,18 @@ from .const import (
     DOMAIN,
     PROTOCOL_CCS,
     PROTOCOL_H24,
-    PROXY_MODE_DIRECT,
+PROXY_MODE_DIRECT,
     SCHEDULE_TYPE_OFF,
     PROXY_MODE_KEEPALIVE,
     PROXY_MODE_LOCAL,
 )
 from .filemap import FilemapError, async_load_filemap, filemap_name, read_stove_type
-from .proxy import enqueue_command
+from .schedule_write import (
+    deliver_command,
+    disable_commands,
+    entry_command,
+    update_proxy_schedule,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -321,9 +326,6 @@ class FourHeatLiteConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return FourHeatLiteOptionsFlow()
 
 
-PROXY_STATE = "proxy_state"
-
-
 class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
     """Handle options for 4HEAT Lite."""
 
@@ -339,14 +341,8 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
                 user_input.get(CONF_MODULE_ADDRESS, "") or ""
             ).strip() or self.config_entry.data.get(CONF_HOST, "")
             self._auto_supported = bool(user_input.get(CONF_AUTO_SUPPORTED, False))
-            self._schedule_type = user_input.get("schedule_type", SCHEDULE_TYPE_OFF)
-            if self._schedule_type != SCHEDULE_TYPE_OFF:
-                return await self.async_step_schedule()
-            # Off keeps the stored lists as they are and only disables the stove.
-            schedules_data = self._baseline_schedules()
-            errors = await self._apply_schedule(SCHEDULE_TYPE_OFF, schedules_data)
-            if not errors:
-                return self._finish(schedules_data)
+            self._schedule_type = user_input.get("schedule_type", PROTOCOL_H24)
+            return await self.async_step_schedule()
 
         current_mode = self.config_entry.options.get(
             CONF_PROXY_MODE, PROXY_MODE_DIRECT
@@ -357,14 +353,9 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
         )
         current_auto = self.config_entry.options.get(CONF_AUTO_SUPPORTED, False)
         if user_input is not None:
-            current_type = user_input.get("schedule_type", SCHEDULE_TYPE_OFF)
+            current_type = user_input.get("schedule_type", PROTOCOL_H24)
         else:
-            baseline = self._baseline_schedules()
-            current_type = (
-                baseline["protocol"]
-                if FourHeatLiteApi.get_active_schedule(baseline)
-                else SCHEDULE_TYPE_OFF
-            )
+            current_type = self._baseline_schedules()["protocol"]
 
         return self.async_show_form(
             step_id="init",
@@ -391,7 +382,7 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
                         default=current_type,
                     ): SelectSelector(
                         SelectSelectorConfig(
-                            options=[SCHEDULE_TYPE_OFF, PROTOCOL_H24, PROTOCOL_CCS],
+                            options=[PROTOCOL_H24, PROTOCOL_CCS],
                             mode=SelectSelectorMode.LIST,
                             translation_key="schedule_type",
                         )
@@ -431,7 +422,7 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
         }
 
     async def async_step_schedule(self, user_input=None):
-        """Second step: edit the schedule list of the selected protocol."""
+        """Second step: edit the schedule list of the selected protocol and switch it on or off."""
         protocol = self._schedule_type
         field = "schedules_h24" if protocol == PROTOCOL_H24 else "schedules_ccs"
         baseline = self._baseline_schedules()
@@ -440,18 +431,27 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
         self._error_key = ""
         self._error_line = ""
         current = baseline[protocol]
+        active = FourHeatLiteApi.get_active_schedule(baseline)
+        current_on = active is not None and active[0] == protocol
+        on = current_on
 
         if user_input is not None:
             current = user_input.get(field) or []
+            on = bool(user_input.get("schedule_on", current_on))
             schedules_data = {**baseline, "protocol": protocol, protocol: current}
-            errors = await self._apply_schedule(protocol, schedules_data)
+            errors = await self._apply_schedule(
+                protocol if on else SCHEDULE_TYPE_OFF, schedules_data
+            )
             if not errors:
                 return self._finish(schedules_data)
 
         return self.async_show_form(
             step_id="schedule",
             data_schema=vol.Schema(
-                {vol.Optional(field, default=current): ObjectSelector()}
+                {
+                    vol.Optional("schedule_on", default=on): bool,
+                    vol.Optional(field, default=current): ObjectSelector(),
+                }
             ),
             errors=errors,
             description_placeholders={
@@ -489,24 +489,23 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
         field = "schedules_h24" if protocol == PROTOCOL_H24 else "schedules_ccs"
         is_off = schedule_type == SCHEDULE_TYPE_OFF
 
-        if not is_off:
-            unexpected = FourHeatLiteApi.find_unexpected_key(
-                schedules_data[protocol], protocol
+        unexpected = FourHeatLiteApi.find_unexpected_key(
+            schedules_data[protocol], protocol
+        )
+        if unexpected:
+            key, path = unexpected
+            self._error_key = str(key)
+            self._error_line = str(
+                FourHeatLiteApi.yaml_line_of(schedules_data[protocol], path) or "?"
             )
-            if unexpected:
-                key, path = unexpected
-                self._error_key = str(key)
-                self._error_line = str(
-                    FourHeatLiteApi.yaml_line_of(schedules_data[protocol], path) or "?"
-                )
-                errors[field] = "unexpected_key"
-                return errors
-            where: list[str] = []
-            err = FourHeatLiteApi.validate_schedules_config(schedules_data, where)
-            if err:
-                self._error_location = ", ".join(where)
-                errors[field] = err
-                return errors
+            errors[field] = "unexpected_key"
+            return errors
+        where: list[str] = []
+        err = FourHeatLiteApi.validate_schedules_config(schedules_data, where)
+        if err:
+            self._error_location = ", ".join(where)
+            errors[field] = err
+            return errors
 
         # The radio decides the protocol; Off sends the disable command.
         new_active = (
@@ -519,43 +518,19 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
         old_active = FourHeatLiteApi.get_active_schedule(
             getattr(self, "_baseline", self.config_entry.options.get(CONF_SCHEDULES))
         )
-        proxy_state = self.hass.data.get(DOMAIN, {}).get(PROXY_STATE, {})
-        device_id = self.config_entry.data.get(CONF_DEVICE_ID, "")
-
         cmd = None
         fallback_cmd = None
         if new_active is not None:
             if new_active != old_active:
                 new_protocol, index, entry = new_active
-                if new_protocol == PROTOCOL_CCS:
-                    cmd = FourHeatLiteApi.build_ccs_command(entry)
-                else:
-                    cmd = FourHeatLiteApi.build_schedule_command(entry, index)
+                cmd = entry_command(new_protocol, entry, index)
         else:
-            # Same as the app: CCS period 0 with the stored slots kept.
-            # H24-only stoves reject CCS; then send the H24 disable.
-            ccs_entries = [
-                e
-                for e in schedules_data[PROTOCOL_CCS]
-                if isinstance(e, dict)
-                and FourHeatLiteApi.validate_ccs_schedule(e) is None
-            ]
-            h24_entries = [
-                e for e in schedules_data[PROTOCOL_H24] if isinstance(e, dict)
-            ]
-            cmd = FourHeatLiteApi.build_disable_ccs_command(
-                ccs_entries[0] if ccs_entries else None
-            )
-            fallback_cmd = FourHeatLiteApi.build_disable_schedule_command(
-                h24_entries[0] if h24_entries else None
-            )
+            cmd, fallback_cmd = disable_commands(schedules_data)
 
         if cmd is not None:
-            status = await self._deliver_command(cmd, device_id, proxy_state)
+            status = await deliver_command(self.hass, self.config_entry, cmd)
             if status == "rejected" and fallback_cmd is not None:
-                status = await self._deliver_command(
-                    fallback_cmd, device_id, proxy_state
-                )
+                status = await deliver_command(self.hass, self.config_entry, fallback_cmd)
             if status == "rejected":
                 errors["base"] = "schedule_rejected"
             elif status != "ok":
@@ -589,35 +564,5 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
         self._baseline = merged
         return merged
 
-    async def _deliver_command(self, cmd, device_id, proxy_state) -> str:
-        """Send command via TCP and enqueue in proxy.
-
-        Returns "ok", "rejected" (the stove answered ERR, nothing is queued)
-        or "failed".
-        """
-        tcp_ok = False
-        entry_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id, {})
-        coordinator = entry_data.get(DATA_COORDINATOR)
-        if coordinator:
-            result = await self.hass.async_add_executor_job(
-                coordinator.api.send_command, cmd
-            )
-            if FourHeatLiteApi.is_command_rejected(result):
-                return "rejected"
-            if result and len(result) >= 3 and str(result[2]) == "OK":
-                tcp_ok = True
-
-        queued = False
-        if device_id:
-            queued = enqueue_command(proxy_state, device_id, cmd)
-
-        return "ok" if tcp_ok or queued else "failed"
-
     def _update_proxy_schedule(self, schedule_data: dict) -> None:
-        """Sync proxy cache."""
-        domain_data = self.hass.data.get(DOMAIN, {})
-        proxy_state = domain_data.get(PROXY_STATE, {})
-        for dev in proxy_state.get("devices", {}).values():
-            if dev.get("entry_id") == self.config_entry.entry_id:
-                dev["last_schedule"] = schedule_data
-                break
+        update_proxy_schedule(self.hass, self.config_entry, schedule_data)

@@ -48,11 +48,13 @@ from .const import (
     PROXY_MODE_DIRECT,
     PROXY_MODE_KEEPALIVE,
     PROXY_MODE_LOCAL,
+    PROXY_STATE,
     SCHEDULE_PROTOCOLS,
     SERVICE_GET_SCHEDULE,
     SERVICE_SET_SCHEDULE,
 )
 from .coordinator import FourHeatLiteCoordinator
+from .schedule_card import async_register_card
 from .discovery import discover_module_by_id
 from .proxy import (
     ProxyDiagView,
@@ -90,7 +92,7 @@ POLL_GROUP_ENTITIES = {
         ("binary_sensor", "running", True),
     ),
     "climate": (("climate", "climate", True),),
-    "power": (("select", "combustion_setting", True),),
+    "power": (("select", "combustion_setting", True), ("climate", "climate", True)),
     "fans": (
         ("number", "ducted_fan_1_setting", False),
         ("number", "ducted_fan_2_setting", False),
@@ -119,13 +121,12 @@ POLL_GROUP_ENTITIES = {
         ("sensor", "heating_fan_power", False),
     ),
     "heating_setting": (("select", "heating_setting", True),),
-    "live_power": (("sensor", "power_level", True), ("climate", "climate", True)),
+    "live_power": (("sensor", "power_level", True),),
     "remote1_probe": (("sensor", "remote_room_temp", False),),
     "remote2_probe": (("sensor", "remote_room_temp_2", False),),
 }
 # Probe group -> remote zone. A probe is polled only when the filemap shows its zone.
 REMOTE_PROBE_GROUPS = {"remote1_probe": "remote1", "remote2_probe": "remote2"}
-PROXY_STATE = "proxy_state"
 # Info sensor key -> record prefix in the filemap comandi_log. Sets the default on/off of each sensor.
 # Room (Hydro) is excluded: the room sensor keeps its own default.
 INFO_SENSOR_RECORDS = {
@@ -193,6 +194,12 @@ def _wanted_poll_groups(hass: HomeAssistant, entry: ConfigEntry, api) -> set[str
                 wanted.add(group)
                 break
     return wanted
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Set up the schedule card (JS, websocket command) once for the integration."""
+    await async_register_card(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

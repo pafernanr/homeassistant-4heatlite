@@ -1,15 +1,24 @@
 """Select platform for 4HEAT Lite: combustion and heating levels, with Auto when the filemap supports it."""
 
+import copy
 import logging
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DATA_COORDINATOR, DOMAIN
+from .api import FourHeatLiteApi
+from .const import CONF_SCHEDULES, DATA_COORDINATOR, DOMAIN, PROTOCOL_H24
 from .coordinator import FourHeatLiteCoordinator
+from .schedule_write import (
+    deliver_command,
+    disable_commands,
+    entry_command,
+    update_proxy_schedule,
+)
 from .sensor import FourHeatLiteEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -25,6 +34,7 @@ async def async_setup_entry(
         DATA_COORDINATOR
     ]
     api = coordinator.api
+    async_add_entities([ActiveScheduleSelect(coordinator, entry.data[CONF_NAME], entry)])
     if not api.has_air:
         return
     entities = [
@@ -109,6 +119,66 @@ class LevelSelect(FourHeatLiteEntity, SelectEntity):
             value = int(option)
         cmd = getattr(self.coordinator.api, self._command_attr)(value)
         await _send_option(self, cmd, option)
+
+
+class ActiveScheduleSelect(FourHeatLiteEntity, SelectEntity):
+    """The stove schedule: off, or one entry of the stored protocol's list. Selecting it writes to the stove."""
+
+    _attr_icon = "mdi:calendar-clock"
+    _attr_translation_key = "active_schedule"
+
+    def __init__(self, coordinator, stove_name, entry: ConfigEntry):
+        super().__init__(coordinator, stove_name)
+        self._entry = entry
+        self._attr_unique_id = f"{stove_name}_active_schedule"
+
+    def _schedules(self) -> dict:
+        return self._entry.options.get(CONF_SCHEDULES) or {}
+
+    @staticmethod
+    def _entries(schedules: dict) -> list:
+        protocol = schedules.get("protocol", PROTOCOL_H24)
+        return [e for e in schedules.get(protocol) or [] if isinstance(e, dict)]
+
+    @property
+    def options(self) -> list[str]:
+        names = [str(e.get("name")) for e in self._entries(self._schedules())]
+        return [OPTION_OFF, *names]
+
+    @property
+    def current_option(self) -> str:
+        active = FourHeatLiteApi.get_active_schedule(self._schedules())
+        return str(active[2].get("name")) if active else OPTION_OFF
+
+    async def async_select_option(self, option: str) -> None:
+        schedules = copy.deepcopy(self._schedules())
+        protocol = schedules.get("protocol", PROTOCOL_H24)
+        if option != OPTION_OFF and option not in self.options:
+            raise HomeAssistantError(f"Unknown schedule: {option}")
+        for entry in self._entries(schedules):
+            entry["active"] = option != OPTION_OFF and str(entry.get("name")) == option
+
+        if option == OPTION_OFF:
+            cmd, fallback_cmd = disable_commands(schedules)
+            new_active = None
+        else:
+            new_active = FourHeatLiteApi.get_active_schedule(schedules)
+            cmd = entry_command(protocol, new_active[2], new_active[1])
+            fallback_cmd = None
+
+        status = await deliver_command(self.hass, self._entry, cmd)
+        if status == "rejected" and fallback_cmd is not None:
+            status = await deliver_command(self.hass, self._entry, fallback_cmd)
+        if status == "rejected":
+            raise HomeAssistantError("The stove rejected the schedule. The previous schedule was kept.")
+        if status != "ok":
+            raise HomeAssistantError("Failed to send the schedule to the module.")
+
+        self.hass.config_entries.async_update_entry(
+            self._entry, options={**self._entry.options, CONF_SCHEDULES: schedules}
+        )
+        if new_active is not None:
+            update_proxy_schedule(self.hass, self._entry, {**new_active[2], "protocol": protocol})
 
 
 class RoomFanSelect(FourHeatLiteEntity, SelectEntity):

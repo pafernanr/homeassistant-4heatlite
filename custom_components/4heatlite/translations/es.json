@@ -61,13 +61,14 @@
         "description": "Edita el horario {protocol}. Pon active: true en una sola entrada. [Más info]({scheduling_url})",
         "data": {
           "schedules_h24": "Horarios H24",
-          "schedules_ccs": "Horarios CCS"
+          "schedules_ccs": "Horarios CCS",
+          "schedule_on": "Horario activo"
         }
       }
     },
     "error": {
       "invalid_schedule": "Formato de horario no válido. Revisa la estructura del YAML del horario. Ubicación: {location}",
-      "no_active_entry": "Ninguna entrada activa para este protocolo. Pon active: true en una entrada, o elige Off.",
+      "no_active_entry": "Ninguna entrada activa para este protocolo. Pon active: true en una entrada, o apaga el horario.",
       "invalid_protocol": "El protocolo del horario debe ser h24 o ccs.",
       "too_many_slots": "Demasiadas franjas en un grupo (CCS permite 3 por grupo de días). Ubicación: {location}",
       "schedule_rejected": "La estufa rechazó el horario (¿protocolo no soportado?). Se mantuvo el horario anterior.",
@@ -78,11 +79,34 @@
       "overlapping_slots": "Los intervalos se solapan el mismo día. Ubicación: {location}",
       "schedule_send_failed": "No se pudo enviar el horario al módulo.",
       "multiple_active": "Solo puede haber un horario activo a la vez.",
+      "duplicate_name": "Dos entradas de la misma lista tienen el mismo nombre. Ubicación: {location}",
+      "reserved_name": "El nombre \"off\" está reservado. Ubicación: {location}",
       "schedule_read_failed": "No se pudo leer el horario de la estufa. Se muestran los horarios guardados, que pueden estar desactualizados.",
       "invalid_register": "Un registro tiene 6 dígitos hexadecimales: grupo + dirección (p. ej. 0e038c).",
       "unexpected_key": "Clave inesperada \"{bad_key}\" en la línea {line}.",
       "missing_key": "Falta una clave obligatoria. Ubicación: {location}"
     }
+  },
+  "common": {
+    "no_schedule": "Sin horario",
+    "on": "Encendido",
+    "off": "Apagado",
+    "eco": "eco",
+    "normal": "normal",
+    "warm": "warm",
+    "thermostat_local": "Local",
+    "thermostat_remote1": "Remoto 1",
+    "thermostat_remote2": "Remoto 2",
+    "editor_entity": "Entidad de horario",
+    "editor_title": "Título",
+    "editor_thermostat": "Termostato",
+    "editor_hours_past": "Horas en el pasado",
+    "editor_hours_future": "Horas en el futuro",
+    "editor_label_format_past_on": "Formato pasado (Encendido)",
+    "editor_label_format_future_on": "Formato futuro (Encendido)",
+    "editor_label_format_past_off": "Formato pasado (Apagado)",
+    "editor_label_format_future_off": "Formato futuro (Apagado)",
+    "editor_legend": "Etiquetas disponibles:\n - {initial}: primera lectura del tramo\n - {avg}: media de las lecturas del tramo\n - {final}: última lectura del tramo\n - {target}: consigna del tramo\n - {start}: hora de inicio del tramo (HH:MM)\n - {end}: hora de fin del tramo (HH:MM)\n - \\n: salto de línea"
   },
   "selector": {
     "stove_type": {
@@ -94,7 +118,6 @@
     },
     "schedule_type": {
       "options": {
-        "off": "Apagado – sin horario en la estufa",
         "h24": "H24 – flexible: 3 temperaturas en varios tramos horarios (no todas las estufas)",
         "ccs": "CCS – tramos simples de encendido/apagado, diario, semanal o fin de semana (todas las estufas)"
       }
@@ -223,6 +246,12 @@
       }
     },
     "select": {
+      "active_schedule": {
+        "name": "Horario",
+        "state": {
+          "off": "Apagado"
+        }
+      },
       "thermostat": {
         "name": "Termostato en uso",
         "state": {

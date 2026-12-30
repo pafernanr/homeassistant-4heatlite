@@ -153,7 +153,7 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
     def preset_mode(self):
         if self.coordinator.data is None:
             return None
-        power = self.coordinator.data.get("live_power")
+        power = self.coordinator.data.get("power")
         if power is None:
             return None
         limits = self.coordinator.api.power_levels()

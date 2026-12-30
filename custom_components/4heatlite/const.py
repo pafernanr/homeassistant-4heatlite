@@ -135,6 +135,7 @@ TEMP_SCALE = 10
 # The stove stores one schedule at a time, in one of two protocols.
 PROTOCOL_H24 = "h24"
 PROTOCOL_CCS = "ccs"
+PROXY_STATE = "proxy_state"
 SCHEDULE_PROTOCOLS = [PROTOCOL_H24, PROTOCOL_CCS]
 # Schedule Type radio value that disables the schedule
 SCHEDULE_TYPE_OFF = "off"

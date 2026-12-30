@@ -6,6 +6,7 @@
 |--------|-------------|--------|
 | State | Stove operating state (OFF, Check Up, Ignition, Stabilization, Run, Modulation, Extinguishing, etc.) | TCP poll (0310 byte 5) |
 | Error | Active error description (None, Failed Ignition, Exhaust over Temperature, etc.) | TCP poll (0310 byte 1) |
+| Schedule (select, enabled by default) | Lists `off` and the entries of the stored protocol list (the protocol last saved in Options). Selecting an entry sends it to the stove and sets its `active` flag in the YAML (the integration reloads). Selecting `off` sends the disable command and clears all `active` flags. Duplicate names and the name `off` are rejected in the YAML | Stored options (`schedules`); writes via TCP and the proxy queue |
 | Exhaust Temperature | Exhaust gas temperature in °C | TCP poll (0310 byte 4) |
 | Temperature Integrated | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
 | Target Temperature | Set point of the thermostat in use in °C (local set point from the filemap: `comandi_term_princ`, `12/005a` on Lasian and Jollymec, `12/0069` on Dielle; on a boiler stove the room thermostat `12/005a`; remote1 `12/0058`, remote2 `12/0059`). Unavailable when off | TCP poll (selector `0e/02a2`) |
@@ -64,7 +65,7 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 | `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp_store (duplicate) |
 | `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (0310 byte 18) | boiler_temp (default from filemap visible_info) |
 | `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | flow_temp_1 (default from filemap visible_info) |
-| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | dhw_temp (default from filemap visible_info). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read (issue #13) |
+| `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | dhw_temp (default from filemap visible_info). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read ([issue #13](https://github.com/pafernanr/homeassistant-4heatlite/issues/13)) |
 | `12fffb` | Water pressure (Hydro) | 12 | bytes 3-4, raw mbar, shown in bar (÷1000) | water_pressure (default from filemap visible_info) |
 | `12fffa` | Buffer temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (0310 byte 18) | buffer_temp (default from filemap visible_info). Read only when a buffer sensor is enabled (`buffer` poll group) |
 | `12fff8` | Bottom buffer probe temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | bottom_buffer_temp (default from filemap visible_info). `buffer` poll group |
@@ -182,7 +183,7 @@ On whole-degree stoves a write sends back the whole record last read, with only 
 ```
 - `12005a0019000a00280000000100000000` — the record of 12/005a as read, with the value set to `0019` (25 °C); `000a` and `0028` are its min and max, 10 and 40 °C
 
-The short frame `0512005a0019000a00280000` (from issue #2) is echoed by the module, but on a Ferlux it did not reliably reach the board: the panel kept the old value. With the whole record, target 26→25 and power P1→P3→P1 changed on the panel.
+The short frame `0512005a0019000a00280000` (from [issue #2](https://github.com/pafernanr/homeassistant-4heatlite/issues/2)) is echoed by the module, but on a Ferlux it did not reliably reach the board: the panel kept the old value. With the whole record, target 26→25 and power P1→P3→P1 changed on the panel.
 
 The module answers with the updated register, e.g. `["2WC","1","12005a0019000a0028..."]`. A reply carrying the whole register cache holds the old value, so only a single-record reply is published as the new state.
 

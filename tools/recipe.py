@@ -5,7 +5,8 @@ import os
 import sys
 import time
 
-from read_registers import fields, read_register
+import read_registers
+from read_registers import fields, pause_if_busy, read_register
 
 RECIPES = (1, 2, 3, 4)
 BLOCK = 0x10  # per-recipe stride for codes stored in a block
@@ -115,15 +116,26 @@ def signed(value):
     return value - 0x10000 if value >= 0x8000 else value
 
 
-def read_code(entry, recipe):
-    """Return a dict with the code's register, value (None on failure) and flags."""
-    code, _, _, verified, note = entry
-    register = recipe_address(entry, recipe)
+def read_with_retries(register):
+    """Return (record, reason). An ERR reply (module busy) waits BUSY_WAIT and is not retried at once."""
+    record, reason = None, "no_reply"
     for _ in range(ATTEMPTS):
         time.sleep(SLEEP)
         record, reason = read_register(register)
         if record:
+            return record, None
+        pause_if_busy(reason)
+        if reason == "err_reply":
             break
+    return None, reason or "no_reply"
+
+
+def read_code(entry, recipe):
+    """Return a dict with the code's register, value (None on failure) and flags."""
+    code, _, _, verified, note = entry
+    register = recipe_address(entry, recipe)
+    record, reason = read_with_retries(register)
+    print(f"recipe{recipe} {register} {code}: {'ok' if record else reason}", file=sys.stderr, flush=True)
     value = fields(record)[0] if record else None
     if value is not None:
         value = signed(value)
@@ -143,14 +155,10 @@ def read_recipe(recipe):
 
 def read_value(register):
     """Read one 0e register with retries. Returns (value, reason); value None on failure."""
-    record, reason = None, "no_reply"
-    for _ in range(ATTEMPTS):
-        time.sleep(SLEEP)
-        record, reason = read_register(register)
-        if record:
-            break
+    record, reason = read_with_retries(register)
+    print(f"{register}: {'ok' if record else reason}", file=sys.stderr, flush=True)
     if not record:
-        return None, reason or "no_reply"
+        return None, reason
     return signed(fields(record)[0]), None
 
 
@@ -345,7 +353,10 @@ def main():
     parser.add_argument("--recipe", required=True, choices=["1", "2", "3", "4", "all"],
                         help="recipe to read: 1-4, or all")
     parser.add_argument("--output", metavar="PATH", help="save YAML to PATH instead of printing it")
+    parser.add_argument("--busy-wait", type=float, default=read_registers.BUSY_WAIT,
+                        help=f"seconds to wait after an ERR reply before the next register (default {read_registers.BUSY_WAIT})")
     args = parser.parse_args()
+    read_registers.BUSY_WAIT = args.busy_wait
     selected = list(RECIPES) if args.recipe == "all" else [int(args.recipe)]
 
     if args.output:

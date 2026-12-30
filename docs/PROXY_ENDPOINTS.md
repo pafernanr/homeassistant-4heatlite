@@ -119,7 +119,8 @@ Module calls this after every commands poll to sync its internal clock.
 
 `cloud_keepalive` / `local_only`: returns local system time with configured GMT offset (not mirrored).
 
-> **Critical**: If this endpoint returns 404, the module stops its polling cycle and never sends `/store`.
+> [!CAUTION]
+> If this endpoint returns 404, the module stops its polling cycle and never sends `/store`.
 
 ---
 
@@ -241,3 +242,52 @@ A host-to-device mapping is maintained in memory and updated on every request.
 ## Auto-Detection
 
 If the integration is configured without a Device ID (empty field), the proxy places the config entry in a "pending" state. When the first request arrives from the module, the device ID is auto-detected from the request and the entry is promoted to active.
+
+## Command delivery
+
+The module accepts commands via two methods. The integration uses both for schedule delivery (TCP primary, queue backup). Simple write commands (ON/OFF, temperature, power) use TCP only.
+
+### TCP direct
+
+Raw JSON array sent to the module on port 80. No HTTP framing, just a plain TCP socket. The module parses the JSON, executes the command, and responds on the same connection. **JSON must be compact** (no spaces). The module rejects spaced JSON with `["ERR","1","1"]`.
+
+```bash
+# Read sensors
+echo -n '["2WC","1","0310"]' | nc -w 3 <MODULE_IP> 80
+
+# Turn ON
+echo -n '["2WC","1","0504000000"]' | nc -w 3 <MODULE_IP> 80
+
+# Turn OFF
+echo -n '["2WC","1","0505000000"]' | nc -w 3 <MODULE_IP> 80
+
+# Set target temperature to 23.0°C (0x00E6 = 230)
+echo -n '["2WC","1","0512005a00e6006401900001000100"]' | nc -w 3 <MODULE_IP> 80
+
+# Read current schedule
+echo -n '["CCG","0"]' | nc -w 3 <MODULE_IP> 80
+
+# Write a schedule (compact JSON, no spaces)
+echo -n '["H24","119","#13","1","180","230","240","0","0","450","230","570","0",...,"9930","0"]' | nc -w 3 <MODULE_IP> 80
+# Response: ["H24","1","OK"]
+```
+
+### Command queue
+
+The module polls `GET /api/devices/commands?id=<device_id>&removefromserver=true` every ~60 seconds. The proxy returns queued commands in compact JSON. This is the same protocol the 4HEAT cloud uses.
+
+```bash
+# Check the queue (without draining it)
+curl -s 'http://<HA_IP>:8123/api/devices/commands?id=<DEVICE_ID>'
+
+# Check the queue (drain it, as the module does)
+curl -s 'http://<HA_IP>:8123/api/devices/commands?id=<DEVICE_ID>&removefromserver=true'
+
+# Response when commands are queued:
+# [{"id":"24018919","comando":["H24","119","#13","1","180","230","240",...]}]
+
+# Response when empty:
+# []
+```
+
+The queue is populated by the integration when delivering schedules. Commands are cleared only when the module polls with `removefromserver=true`.

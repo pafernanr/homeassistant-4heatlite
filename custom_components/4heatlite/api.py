@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass
 
 from .const import (
+    SCHEDULE_TYPE_OFF,
     TEMPERATURE_NAMES,
     CCS_PERIODS,
     CCS_SLOTS_PER_GROUP,
@@ -807,8 +808,8 @@ class FourHeatLiteApi:
         return result
 
     @staticmethod
-    def build_ccs_command(schedule: dict) -> list:
-        """Encode a user-facing CCS schedule dict into a CCS command array."""
+    def ccs_slots_by_day(schedule: dict) -> dict:
+        """Slot list per weekday for a CCS entry, by its period (daily, weekly, weekend)."""
         period = schedule.get("period", "off")
         per_day: dict[str, list] = {day: [] for day in DAY_NAMES}
         if period == "daily":
@@ -822,7 +823,13 @@ class FourHeatLiteApi:
                 per_day[day] = list(schedule.get("workday_slots") or [])
             for day in CCS_WEEKEND_DAYS:
                 per_day[day] = list(schedule.get("weekend_slots") or [])
+        return per_day
 
+    @staticmethod
+    def build_ccs_command(schedule: dict) -> list:
+        """Encode a user-facing CCS schedule dict into a CCS command array."""
+        period = schedule.get("period", "off")
+        per_day = FourHeatLiteApi.ccs_slots_by_day(schedule)
         data = []
         for i, day in enumerate(DAY_NAMES):
             data.append(str(i + 1))
@@ -1243,6 +1250,7 @@ class FourHeatLiteApi:
             return "invalid_protocol"
 
         active = 0
+        names: set = set()
         # The radio decides the protocol: the other list is not validated.
         for proto in (protocol,):
             entries = data.get(proto)
@@ -1264,6 +1272,12 @@ class FourHeatLiteApi:
                     err = FourHeatLiteApi.validate_ccs_schedule(entry, where)
                 if err:
                     return FourHeatLiteApi._where(where, label, err)
+                name = entry.get("name")
+                if name == SCHEDULE_TYPE_OFF:
+                    return FourHeatLiteApi._where(where, label, "reserved_name")
+                if name in names:
+                    return FourHeatLiteApi._where(where, label, "duplicate_name")
+                names.add(name)
                 if entry.get("active"):
                     active += 1
 
