@@ -54,6 +54,7 @@ from .const import (
     SERVICE_SET_SCHEDULE,
 )
 from .coordinator import FourHeatLiteCoordinator
+from .schedule_card import async_register_card
 from .discovery import discover_module_by_id
 from .proxy import (
     ProxyDiagView,
@@ -193,6 +194,12 @@ def _wanted_poll_groups(hass: HomeAssistant, entry: ConfigEntry, api) -> set[str
                 wanted.add(group)
                 break
     return wanted
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Set up the schedule card (JS, websocket command) once for the integration."""
+    await async_register_card(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

@@ -87,6 +87,27 @@
       "missing_key": "Manca una chiave obbligatoria. Posizione: {location}"
     }
   },
+  "card": {
+    "no_schedule": "Nessun programma",
+    "on": "On",
+    "off": "Off",
+    "eco": "eco",
+    "normal": "normale",
+    "warm": "warm",
+    "thermostat_local": "Locale",
+    "thermostat_remote1": "Remoto 1",
+    "thermostat_remote2": "Remoto 2",
+    "editor_entity": "Entità programma",
+    "editor_title": "Titolo",
+    "editor_thermostat": "Termostato",
+    "editor_hours_past": "Ore passate",
+    "editor_hours_future": "Ore future",
+    "editor_label_format_past_on": "Formato passato (On)",
+    "editor_label_format_future_on": "Formato futuro (On)",
+    "editor_label_format_past_off": "Formato passato (Off)",
+    "editor_label_format_future_off": "Formato futuro (Off)",
+    "editor_legend": "Segnaposto disponibili:\n - {initial}: prima lettura della fascia\n - {avg}: media delle letture della fascia\n - {final}: ultima lettura della fascia\n - {target}: obiettivo della fascia\n - {start}: ora di inizio della fascia (HH:MM)\n - {end}: ora di fine della fascia (HH:MM)\n - \\n: a capo"
+  },
   "selector": {
     "stove_type": {
       "options": {

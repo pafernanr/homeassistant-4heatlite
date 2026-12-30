@@ -302,6 +302,7 @@ See [Proxy Modes](docs/PROXY_MODES.md) for architecture and [Proxy Endpoints](do
 - [Proxy Modes](docs/PROXY_MODES.md) — architecture, direct/cloud_keepalive/local_only modes, network setup, stunnel
 - [Proxy Endpoints](docs/PROXY_ENDPOINTS.md) — endpoint reference, request/response formats, values decoding
 - [Scheduling](docs/SCHEDULING.md) — H24/CCG schedule protocols, timeAlign clock sync, schedule read/write
+- [Schedule card](docs/CARD.md) — 24 h timeline card of the stored schedule, loaded automatically
 
 ## Related Projects
 

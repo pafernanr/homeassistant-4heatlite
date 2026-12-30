@@ -87,6 +87,27 @@
       "missing_key": "Ein erforderlicher Schlüssel fehlt. Stelle: {location}"
     }
   },
+  "card": {
+    "no_schedule": "Kein Zeitplan",
+    "on": "Ein",
+    "off": "Aus",
+    "eco": "eco",
+    "normal": "normal",
+    "warm": "warm",
+    "thermostat_local": "Lokal",
+    "thermostat_remote1": "Fern 1",
+    "thermostat_remote2": "Fern 2",
+    "editor_entity": "Zeitplan-Entität",
+    "editor_title": "Titel",
+    "editor_thermostat": "Thermostat",
+    "editor_hours_past": "Stunden zurück",
+    "editor_hours_future": "Stunden voraus",
+    "editor_label_format_past_on": "Format Vergangenheit (An)",
+    "editor_label_format_future_on": "Format Zukunft (An)",
+    "editor_label_format_past_off": "Format Vergangenheit (Aus)",
+    "editor_label_format_future_off": "Format Zukunft (Aus)",
+    "editor_legend": "Verfügbare Platzhalter:\n - {initial}: erster Messwert im Abschnitt\n - {avg}: mittlerer Messwert im Abschnitt\n - {final}: letzter Messwert im Abschnitt\n - {target}: Zieltemperatur des Abschnitts\n - {start}: Startzeit des Abschnitts (HH:MM)\n - {end}: Endzeit des Abschnitts (HH:MM)\n - \\n: Zeilenumbruch"
+  },
   "selector": {
     "stove_type": {
       "options": {

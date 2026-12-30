@@ -87,6 +87,27 @@
       "missing_key": "A required key is missing. Location: {location}"
     }
   },
+  "card": {
+    "no_schedule": "No schedule",
+    "on": "On",
+    "off": "Off",
+    "eco": "eco",
+    "normal": "normal",
+    "warm": "warm",
+    "thermostat_local": "Local",
+    "thermostat_remote1": "Remote 1",
+    "thermostat_remote2": "Remote 2",
+    "editor_entity": "Schedule entity",
+    "editor_title": "Title",
+    "editor_thermostat": "Thermostat",
+    "editor_hours_past": "Hours in the past",
+    "editor_hours_future": "Hours in the future",
+    "editor_label_format_past_on": "Past label format (On)",
+    "editor_label_format_future_on": "Future label format (On)",
+    "editor_label_format_past_off": "Past label format (Off)",
+    "editor_label_format_future_off": "Future label format (Off)",
+    "editor_legend": "Available tags:\n - {initial}: first reading in the band\n - {avg}: average reading in the band\n - {final}: last reading in the band\n - {target}: target temperature of the band\n - {start}: band start time (HH:MM)\n - {end}: band end time (HH:MM)\n - \\n: new line"
+  },
   "selector": {
     "stove_type": {
       "options": {

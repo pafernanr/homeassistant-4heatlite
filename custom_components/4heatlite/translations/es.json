@@ -87,6 +87,27 @@
       "missing_key": "Falta una clave obligatoria. Ubicación: {location}"
     }
   },
+  "card": {
+    "no_schedule": "Sin horario",
+    "on": "Encendido",
+    "off": "Apagado",
+    "eco": "eco",
+    "normal": "normal",
+    "warm": "warm",
+    "thermostat_local": "Local",
+    "thermostat_remote1": "Remoto 1",
+    "thermostat_remote2": "Remoto 2",
+    "editor_entity": "Entidad de horario",
+    "editor_title": "Título",
+    "editor_thermostat": "Termostato",
+    "editor_hours_past": "Horas en el pasado",
+    "editor_hours_future": "Horas en el futuro",
+    "editor_label_format_past_on": "Formato pasado (Encendido)",
+    "editor_label_format_future_on": "Formato futuro (Encendido)",
+    "editor_label_format_past_off": "Formato pasado (Apagado)",
+    "editor_label_format_future_off": "Formato futuro (Apagado)",
+    "editor_legend": "Etiquetas disponibles:\n - {initial}: primera lectura del tramo\n - {avg}: media de las lecturas del tramo\n - {final}: última lectura del tramo\n - {target}: consigna del tramo\n - {start}: hora de inicio del tramo (HH:MM)\n - {end}: hora de fin del tramo (HH:MM)\n - \\n: salto de línea"
+  },
   "selector": {
     "stove_type": {
       "options": {

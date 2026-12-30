@@ -449,8 +449,8 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
             step_id="schedule",
             data_schema=vol.Schema(
                 {
-                    vol.Optional(field, default=current): ObjectSelector(),
                     vol.Optional("schedule_on", default=on): bool,
+                    vol.Optional(field, default=current): ObjectSelector(),
                 }
             ),
             errors=errors,

@@ -87,6 +87,27 @@
       "missing_key": "Une clé obligatoire est manquante. Emplacement: {location}"
     }
   },
+  "card": {
+    "no_schedule": "Aucun programme",
+    "on": "Marche",
+    "off": "Arrêt",
+    "eco": "eco",
+    "normal": "normal",
+    "warm": "warm",
+    "thermostat_local": "Local",
+    "thermostat_remote1": "Distant 1",
+    "thermostat_remote2": "Distant 2",
+    "editor_entity": "Entité du programme",
+    "editor_title": "Titre",
+    "editor_thermostat": "Thermostat",
+    "editor_hours_past": "Heures passées",
+    "editor_hours_future": "Heures à venir",
+    "editor_label_format_past_on": "Format passé (Marche)",
+    "editor_label_format_future_on": "Format futur (Marche)",
+    "editor_label_format_past_off": "Format passé (Arrêt)",
+    "editor_label_format_future_off": "Format futur (Arrêt)",
+    "editor_legend": "Balises disponibles :\n - {initial} : première lecture de la plage\n - {avg} : moyenne des lectures de la plage\n - {final} : dernière lecture de la plage\n - {target} : consigne de la plage\n - {start} : heure de début de la plage (HH:MM)\n - {end} : heure de fin de la plage (HH:MM)\n - \\n : saut de ligne"
+  },
   "selector": {
     "stove_type": {
       "options": {

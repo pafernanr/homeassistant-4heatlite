@@ -808,8 +808,8 @@ class FourHeatLiteApi:
         return result
 
     @staticmethod
-    def build_ccs_command(schedule: dict) -> list:
-        """Encode a user-facing CCS schedule dict into a CCS command array."""
+    def ccs_slots_by_day(schedule: dict) -> dict:
+        """Slot list per weekday for a CCS entry, by its period (daily, weekly, weekend)."""
         period = schedule.get("period", "off")
         per_day: dict[str, list] = {day: [] for day in DAY_NAMES}
         if period == "daily":
@@ -823,7 +823,13 @@ class FourHeatLiteApi:
                 per_day[day] = list(schedule.get("workday_slots") or [])
             for day in CCS_WEEKEND_DAYS:
                 per_day[day] = list(schedule.get("weekend_slots") or [])
+        return per_day
 
+    @staticmethod
+    def build_ccs_command(schedule: dict) -> list:
+        """Encode a user-facing CCS schedule dict into a CCS command array."""
+        period = schedule.get("period", "off")
+        per_day = FourHeatLiteApi.ccs_slots_by_day(schedule)
         data = []
         for i, day in enumerate(DAY_NAMES):
             data.append(str(i + 1))
