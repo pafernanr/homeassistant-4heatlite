@@ -87,7 +87,7 @@
       "missing_key": "Une clé obligatoire est manquante. Emplacement: {location}"
     }
   },
-  "card": {
+  "common": {
     "no_schedule": "Aucun programme",
     "on": "Marche",
     "off": "Arrêt",

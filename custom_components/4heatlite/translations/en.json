@@ -87,7 +87,7 @@
       "missing_key": "A required key is missing. Location: {location}"
     }
   },
-  "card": {
+  "common": {
     "no_schedule": "No schedule",
     "on": "On",
     "off": "Off",

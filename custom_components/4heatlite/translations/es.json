@@ -87,7 +87,7 @@
       "missing_key": "Falta una clave obligatoria. Ubicación: {location}"
     }
   },
-  "card": {
+  "common": {
     "no_schedule": "Sin horario",
     "on": "Encendido",
     "off": "Apagado",

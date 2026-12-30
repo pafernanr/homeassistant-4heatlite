@@ -23,7 +23,7 @@ from .const import CONF_SCHEDULES, DOMAIN, PROTOCOL_H24
 
 CARD_URL = f"/{DOMAIN}/schedule-card.js"
 CARD_DIR = Path(__file__).parent / "www"
-CARD_LABELS_CATEGORY = "card"
+CARD_LABELS_CATEGORY = "common"
 DEFAULT_WINDOW = timedelta(hours=12)
 MAX_WINDOW = timedelta(hours=96)
 # Card thermostat choice -> room temperature sensor (unique_id suffix after the stove name).

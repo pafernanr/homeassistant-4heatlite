@@ -87,7 +87,7 @@
       "missing_key": "Manca una chiave obbligatoria. Posizione: {location}"
     }
   },
-  "card": {
+  "common": {
     "no_schedule": "Nessun programma",
     "on": "On",
     "off": "Off",

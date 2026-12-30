@@ -87,7 +87,7 @@
       "missing_key": "Ein erforderlicher Schlüssel fehlt. Stelle: {location}"
     }
   },
-  "card": {
+  "common": {
     "no_schedule": "Kein Zeitplan",
     "on": "Ein",
     "off": "Aus",
