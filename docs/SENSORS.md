@@ -35,7 +35,7 @@ When the proxy is enabled:
 - **Preset modes**: Power levels 1 to P03 (manual steps). When the Auto power level option is on, an "Auto" preset is added and writes the stove's Auto value (range max)
 - **HVAC action**: OFF, Preheating (ignition), Heating (run/modulation), Idle (extinguishing/standby)
 
-All write commands go over TCP to the module.
+All write commands go over TCP to the module. A failed write (no reply, an `ERR` reply, or a register not read yet) shows an error in Home Assistant instead of only logging it.
 
 ## Register Sensors (polled)
 
@@ -56,13 +56,15 @@ Register 12/fff7 (room temp) is also parsed but not exposed as an entity — it 
 
 Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <value, 2> <min, 2> <max, 2> ...`. "temp unit" means 0.1 °C or whole °C, see [Temperature unit](#temperature-unit).
 
-### Full store register map
+### Register map
+
+Register layout of every value the integration reads over TCP. The module also sends these values in its `/store` push, but the integration does not use the push.
 
 | Prefix | Register | Group | Decode | Key |
 |--------|----------|-------|--------|-----|
 | `10` | 0310 main block | compound | `_decode_0310()` — 19 bytes | state, error, on_off, exhaust_temp, room_temp |
-| `12ffff` | Exhaust temp | 12 | bytes 3-4, ×1 | exhaust_temp_store (also polled over TCP) |
-| `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp_store (duplicate) |
+| `12ffff` | Exhaust temp | 12 | bytes 3-4, ×1 | exhaust_temp (`0312ffff`, air stoves) |
+| `12fff7` | Room temp | 12 | bytes 3-4, temp unit | room_temp on hydro (air stoves read it from 0310) |
 | `12fffc` | Boiler temp (Hydro, filemap comandi_log) | 12 | bytes 3-4, temp divisor (0310 byte 18) | boiler_temp (default from filemap visible_info) |
 | `12ffe4` | Flow temp 1 (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | flow_temp_1 (default from filemap visible_info) |
 | `12ffe2` | DHW temp (Hydro) | 12 | bytes 3-4, temp divisor (0310 byte 18) | dhw_temp (default from filemap visible_info). Read only when dhw_temp is enabled: it has its own poll group, because a Hydro stove without a DHW circuit stopped answering TCP after this read ([issue #13](https://github.com/pafernanr/homeassistant-4heatlite/issues/13)) |
