@@ -73,19 +73,7 @@ class SettingNumber(FourHeatLiteEntity, NumberEntity):
         return getattr(self.coordinator.api, self._command_attr)(value)
 
     async def async_set_native_value(self, value: float) -> None:
-        cmd = self._build_command(int(value))
-        if cmd is None:
-            _LOGGER.warning("%s register not read yet: set %s", self._label, value)
-            return
-        result = await self.hass.async_add_executor_job(
-            self.coordinator.api.send_command, cmd
-        )
-        if result is None:
-            _LOGGER.warning("TCP command failed: set %s %s", self._label, value)
-            return
-        _LOGGER.debug("Set %s to %s via TCP", self._label, value)
-        if not self.coordinator.apply_echo(result):
-            await self.coordinator.async_request_refresh()
+        await self.coordinator.async_write(self._build_command(int(value)))
 
 
 class DuctedFanNumber(SettingNumber):

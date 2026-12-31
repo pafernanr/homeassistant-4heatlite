@@ -108,6 +108,26 @@
     "editor_label_format_future_off": "Format futur (Arrêt)",
     "editor_legend": "Balises disponibles :\n - {initial} : première lecture de la plage\n - {avg} : moyenne des lectures de la plage\n - {final} : dernière lecture de la plage\n - {target} : consigne de la plage\n - {start} : heure de début de la plage (HH:MM)\n - {end} : heure de fin de la plage (HH:MM)\n - \\n : saut de ligne"
   },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impossible de joindre le module du poêle. La commande n'a pas été envoyée."
+    },
+    "command_rejected": {
+      "message": "Le poêle a refusé la commande."
+    },
+    "register_not_read": {
+      "message": "Le poêle n'a pas encore indiqué ce réglage. Réessayez dans un instant."
+    },
+    "schedule_rejected": {
+      "message": "Le poêle a refusé le programme (le protocole n'est peut-être pas pris en charge). L'ancien programme est conservé."
+    },
+    "schedule_send_failed": {
+      "message": "Impossible d'envoyer le programme au poêle."
+    },
+    "unknown_schedule": {
+      "message": "Programme inconnu : {schedule}."
+    }
+  },
   "selector": {
     "stove_type": {
       "options": {

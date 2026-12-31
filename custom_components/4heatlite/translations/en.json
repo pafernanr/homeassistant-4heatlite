@@ -108,6 +108,26 @@
     "editor_label_format_future_off": "Future label format (Off)",
     "editor_legend": "Available tags:\n - {initial}: first reading in the band\n - {avg}: average reading in the band\n - {final}: last reading in the band\n - {target}: target temperature of the band\n - {start}: band start time (HH:MM)\n - {end}: band end time (HH:MM)\n - \\n: new line"
   },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cannot reach the stove module. The command was not sent."
+    },
+    "command_rejected": {
+      "message": "The stove rejected the command."
+    },
+    "register_not_read": {
+      "message": "The stove has not reported this setting yet. Try again in a moment."
+    },
+    "schedule_rejected": {
+      "message": "The stove rejected the schedule (the protocol may be unsupported). The previous schedule was kept."
+    },
+    "schedule_send_failed": {
+      "message": "Failed to send the schedule to the stove."
+    },
+    "unknown_schedule": {
+      "message": "Unknown schedule: {schedule}."
+    }
+  },
   "selector": {
     "stove_type": {
       "options": {

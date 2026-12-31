@@ -108,6 +108,26 @@
     "editor_label_format_future_off": "Formato futuro (Apagado)",
     "editor_legend": "Etiquetas disponibles:\n - {initial}: primera lectura del tramo\n - {avg}: media de las lecturas del tramo\n - {final}: última lectura del tramo\n - {target}: consigna del tramo\n - {start}: hora de inicio del tramo (HH:MM)\n - {end}: hora de fin del tramo (HH:MM)\n - \\n: salto de línea"
   },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "No se puede acceder al módulo de la estufa. El comando no se envió."
+    },
+    "command_rejected": {
+      "message": "La estufa rechazó el comando."
+    },
+    "register_not_read": {
+      "message": "La estufa aún no ha informado de este ajuste. Inténtelo de nuevo en unos instantes."
+    },
+    "schedule_rejected": {
+      "message": "La estufa rechazó el horario (es posible que el protocolo no esté soportado). Se mantuvo el horario anterior."
+    },
+    "schedule_send_failed": {
+      "message": "No se pudo enviar el horario a la estufa."
+    },
+    "unknown_schedule": {
+      "message": "Horario desconocido: {schedule}."
+    }
+  },
   "selector": {
     "stove_type": {
       "options": {

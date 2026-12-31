@@ -108,6 +108,26 @@
     "editor_label_format_future_off": "Formato futuro (Off)",
     "editor_legend": "Segnaposto disponibili:\n - {initial}: prima lettura della fascia\n - {avg}: media delle letture della fascia\n - {final}: ultima lettura della fascia\n - {target}: obiettivo della fascia\n - {start}: ora di inizio della fascia (HH:MM)\n - {end}: ora di fine della fascia (HH:MM)\n - \\n: a capo"
   },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impossibile raggiungere il modulo della stufa. Il comando non è stato inviato."
+    },
+    "command_rejected": {
+      "message": "La stufa ha rifiutato il comando."
+    },
+    "register_not_read": {
+      "message": "La stufa non ha ancora segnalato questa impostazione. Riprova tra poco."
+    },
+    "schedule_rejected": {
+      "message": "La stufa ha rifiutato il programma (il protocollo potrebbe non essere supportato). Il programma precedente è stato mantenuto."
+    },
+    "schedule_send_failed": {
+      "message": "Impossibile inviare il programma alla stufa."
+    },
+    "unknown_schedule": {
+      "message": "Programma sconosciuto: {schedule}."
+    }
+  },
   "selector": {
     "stove_type": {
       "options": {

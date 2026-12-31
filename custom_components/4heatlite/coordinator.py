@@ -4,6 +4,7 @@ import logging
 from datetime import timedelta
 
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import FourHeatLiteApi
@@ -65,6 +66,18 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
             return False
         self.push_data(data)
         return True
+
+    async def async_write(self, cmd: list | None) -> None:
+        """Send one register write, publish its echo, or raise if the stove did not accept it."""
+        if cmd is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="register_not_read")
+        result = await self.hass.async_add_executor_job(self.api.send_command, cmd)
+        if result is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="cannot_connect")
+        if isinstance(result, list) and result and str(result[0]) == "ERR":
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="command_rejected")
+        if not self.apply_echo(result):
+            await self.async_request_refresh()
 
     async def _fetch(self, group: str, query) -> dict | None:
         """Run one query group. On failure, reuse its last values for MAX_STALE_POLLS polls.

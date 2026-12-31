@@ -161,23 +161,11 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
             return PRESET_AUTO
         return f"Power {power}"
 
-    async def _send_command(self, cmd: list, desc: str) -> None:
-        result = await self.hass.async_add_executor_job(
-            self.coordinator.api.send_command, cmd
-        )
-        if result is None:
-            _LOGGER.warning("TCP command failed: %s", desc)
-        else:
-            _LOGGER.debug("Sent %s command via TCP", desc)
-            # target and power replies carry the new register; ON/OFF ones don't
-            if not self.coordinator.apply_echo(result):
-                await self.coordinator.async_request_refresh()
-
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         if hvac_mode == HVACMode.HEAT:
-            await self._send_command(FourHeatLiteApi.build_on_command(), "ON")
+            await self.coordinator.async_write(FourHeatLiteApi.build_on_command())
         else:
-            await self._send_command(FourHeatLiteApi.build_off_command(), "OFF")
+            await self.coordinator.async_write(FourHeatLiteApi.build_off_command())
 
     async def async_set_temperature(self, **kwargs) -> None:
         temp = kwargs.get("temperature")
@@ -185,14 +173,7 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
             return
         selector = self._thermostat()
         cmd = self.coordinator.api.build_setpoint_command(selector, temp)
-        if cmd is None:
-            _LOGGER.warning(
-                "Set point of thermostat %s not read yet, or no thermostat in use: set %s",
-                selector,
-                temp,
-            )
-            return
-        await self._send_command(cmd, f"set temperature {temp:.1f}C (thermostat {selector})")
+        await self.coordinator.async_write(cmd)
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         api = self.coordinator.api
@@ -208,7 +189,7 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
                 return
         if level is None:
             return
-        await self._send_command(api.build_power_command(level), f"set power {level}")
+        await self.coordinator.async_write(api.build_power_command(level))
 
     async def async_turn_on(self) -> None:
         await self.async_set_hvac_mode(HVACMode.HEAT)

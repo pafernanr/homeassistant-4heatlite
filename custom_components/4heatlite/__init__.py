@@ -434,17 +434,12 @@ def _register_services(hass: HomeAssistant) -> None:
                 coordinator.api.send_command, cmd
             )
             if FourHeatLiteApi.is_command_rejected(result):
-                raise HomeAssistantError(
-                    f"The stove rejected the {protocol.upper()} schedule (the "
-                    "protocol may be unsupported). The previous schedule was kept."
-                )
+                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="schedule_rejected")
             if result and len(result) >= 3 and str(result[2]) == "OK":
                 tcp_ok = True
 
         if not tcp_ok:
-            raise HomeAssistantError(
-                "Failed to deliver schedule over TCP"
-            )
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="schedule_send_failed")
 
         if device_entry:
             device_entry["last_schedule"] = {**schedule, "protocol": protocol}

@@ -7,7 +7,7 @@ from homeassistant.components.select import SelectEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import FourHeatLiteApi
@@ -48,18 +48,8 @@ async def async_setup_entry(
 
 
 async def _send_option(entity, cmd, option: str) -> None:
-    """Send one register write built by the api, then apply the echo or refresh."""
-    coordinator = entity.coordinator
-    if cmd is None:
-        _LOGGER.warning("%s register not read yet: set %s", entity._attr_translation_key, option)
-        return
-    result = await entity.hass.async_add_executor_job(coordinator.api.send_command, cmd)
-    if result is None:
-        _LOGGER.warning("TCP command failed: set %s %s", entity._attr_translation_key, option)
-        return
-    _LOGGER.debug("Set %s to %s via TCP", entity._attr_translation_key, option)
-    if not coordinator.apply_echo(result):
-        await coordinator.async_request_refresh()
+    """Send one register write built by the api; raises HomeAssistantError if it fails."""
+    await entity.coordinator.async_write(cmd)
 
 
 class LevelSelect(FourHeatLiteEntity, SelectEntity):
@@ -154,7 +144,11 @@ class ActiveScheduleSelect(FourHeatLiteEntity, SelectEntity):
         schedules = copy.deepcopy(self._schedules())
         protocol = schedules.get("protocol", PROTOCOL_H24)
         if option != OPTION_OFF and option not in self.options:
-            raise HomeAssistantError(f"Unknown schedule: {option}")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="unknown_schedule",
+                translation_placeholders={"schedule": option},
+            )
         for entry in self._entries(schedules):
             entry["active"] = option != OPTION_OFF and str(entry.get("name")) == option
 
@@ -170,9 +164,9 @@ class ActiveScheduleSelect(FourHeatLiteEntity, SelectEntity):
         if status == "rejected" and fallback_cmd is not None:
             status = await deliver_command(self.hass, self._entry, fallback_cmd)
         if status == "rejected":
-            raise HomeAssistantError("The stove rejected the schedule. The previous schedule was kept.")
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="schedule_rejected")
         if status != "ok":
-            raise HomeAssistantError("Failed to send the schedule to the module.")
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="schedule_send_failed")
 
         self.hass.config_entries.async_update_entry(
             self._entry, options={**self._entry.options, CONF_SCHEDULES: schedules}

@@ -108,6 +108,26 @@
     "editor_label_format_future_off": "Format Zukunft (Aus)",
     "editor_legend": "Verfügbare Platzhalter:\n - {initial}: erster Messwert im Abschnitt\n - {avg}: mittlerer Messwert im Abschnitt\n - {final}: letzter Messwert im Abschnitt\n - {target}: Zieltemperatur des Abschnitts\n - {start}: Startzeit des Abschnitts (HH:MM)\n - {end}: Endzeit des Abschnitts (HH:MM)\n - \\n: Zeilenumbruch"
   },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Das Heizmodul ist nicht erreichbar. Der Befehl wurde nicht gesendet."
+    },
+    "command_rejected": {
+      "message": "Der Ofen hat den Befehl abgelehnt."
+    },
+    "register_not_read": {
+      "message": "Der Ofen hat diese Einstellung noch nicht gemeldet. Bitte gleich erneut versuchen."
+    },
+    "schedule_rejected": {
+      "message": "Der Ofen hat den Zeitplan abgelehnt (das Protokoll wird eventuell nicht unterstützt). Der vorherige Zeitplan bleibt erhalten."
+    },
+    "schedule_send_failed": {
+      "message": "Der Zeitplan konnte nicht an den Ofen gesendet werden."
+    },
+    "unknown_schedule": {
+      "message": "Unbekannter Zeitplan: {schedule}."
+    }
+  },
   "selector": {
     "stove_type": {
       "options": {
