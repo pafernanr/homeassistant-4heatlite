@@ -8,7 +8,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import FourHeatLiteApi
-from .const import DEFAULT_SCAN_INTERVAL, DOMAIN, MAX_STALE_POLLS, PROXY_POLL_INTERVAL
+from .const import DOMAIN, MAX_STALE_POLLS, SCAN_INTERVAL
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,16 +31,11 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
             hass,
             _LOGGER,
             name=DOMAIN,
-            update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL),
+            update_interval=timedelta(seconds=SCAN_INTERVAL),
         )
 
-    def set_proxy_mode(self, enabled: bool) -> None:
-        """Switch to longer poll interval when proxy provides real-time data."""
-        if enabled:
-            self.update_interval = timedelta(seconds=PROXY_POLL_INTERVAL)
-
-    def push_data(self, data: dict) -> None:
-        """Inject sensor data from proxy store endpoint."""
+    def publish_values(self, data: dict) -> None:
+        """Merge values into the current data and publish them now (used for write echoes)."""
         if self.data:
             merged = dict(self.data)
             merged.update(data)
@@ -64,7 +59,7 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
         data = self.api.decode_echo(response[2:])
         if not data:
             return False
-        self.push_data(data)
+        self.publish_values(data)
         return True
 
     async def async_write(self, cmd: list | None) -> None:
@@ -187,6 +182,15 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
         if self.api.has_water and self._wants("buffer"):
             keys = ("buffer_temp", "bottom_buffer_temp", "collector_temp", "external_temp")
             values = await self._fetch("buffer", lambda: self.api.query_hydro(keys))
+            if values:
+                data.update(values)
+        for group, query in (
+            ("airflow", self.api.query_airflow),
+            ("counters", self.api.query_counters),
+        ):
+            if not self._wants(group):
+                continue
+            values = await self._fetch(group, query)
             if values:
                 data.update(values)
         return data

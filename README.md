@@ -85,7 +85,7 @@ All features work via direct TCP connection to the module. Commands take effect 
 | Feature | Direct (default) | Cloud Keepalive | Local Only |
 |---------|-----------------|-----------------|------------|
 | Core sensors (state, temperatures, power, errors) | Yes | Yes | Yes |
-| Additional sensors (airflow, fans, remote temps, counters) | No | Yes | Yes |
+| Additional sensors (airflow, fans, remote temps, counters) | Yes | Yes | Yes |
 | Write commands (ON/OFF, target temperature, combustion and heating settings) | Yes | Yes | Yes |
 | Schedule management (weekly heating program) | Yes (TCP) | Yes (TCP) | Yes (TCP) |
 | 4HEAT mobile app (same WiFi) | Yes | Yes | Yes |
@@ -101,7 +101,7 @@ Details and network setup: [Proxy Modes](docs/PROXY_MODES.md).
 ## Sensors
 
 - **Core:** state, error, exhaust and room temperature, target temperature, combustion level, and the running and error-active binary sensors.
-- **Additional** (cloud keepalive and local only): remote room temperatures, airflow, room fan power, ducted fans, and maintenance counters.
+- **Additional** (all modes): remote room temperatures, airflow, room fan power, ducted fans, and maintenance counters.
 
 Full entity list and register map: [Sensors & Entities](docs/SENSORS.md).
 
@@ -156,7 +156,7 @@ YAML examples, validation rules, and the protocol details are in [Scheduling](do
 
 ## Command Delivery
 
-Simple writes (ON/OFF, temperature, power) and schedules use TCP direct. The module polls the proxy's command queue about every 60 seconds. The integration never enqueues commands, so the module always receives an empty queue.
+Simple writes (ON/OFF, temperature, power) and schedules use TCP direct. The module polls the proxy's command queue about every 60 seconds. The integration never enqueues commands, so the module always receives an empty queue. All sensor values are read over TCP every 60 seconds, in every mode.
 
 Examples for both methods: [Proxy Endpoints](docs/PROXY_ENDPOINTS.md#command-delivery).
 

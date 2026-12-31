@@ -25,8 +25,11 @@ from .const import (
     QUERY_RETRY_DELAY,
     QUERY_SCHEDULE,
     QUERY_SENSORS,
+    REGISTER_AIRFLOW,
+    REGISTER_CLEANING_COUNTER,
     REGISTER_EXHAUST,
     REGISTER_SENSORS,
+    REGISTER_SERVICE_COUNTER,
     SCHEDULE_PROTOCOLS,
     SOCKET_BUFFER,
     SOCKET_TIMEOUT,
@@ -336,6 +339,28 @@ class FourHeatLiteApi:
         if not 0x30 <= digit <= 0x39:
             return None
         return {"live_power": digit - 0x30}
+
+    def query_airflow(self) -> dict | None:
+        """Air flow (12/ffed). Read only when the filemap declares it; {} otherwise."""
+        if REGISTER_AIRFLOW not in self.log_registers:
+            return {}
+        value = self._query_value(REGISTER_AIRFLOW)
+        return None if value is None else {"airflow": value}
+
+    def query_counters(self) -> dict | None:
+        """Cleaning and service counters (12/ffde, 12/ffdf). Each read only when the filemap declares it."""
+        values = {}
+        for key, register in (
+            ("cleaning_counter", REGISTER_CLEANING_COUNTER),
+            ("service_counter", REGISTER_SERVICE_COUNTER),
+        ):
+            if register not in self.log_registers:
+                continue
+            value = self._query_value(register)
+            if value is None:
+                return None
+            values[key] = value
+        return values
 
     def query_fan_setting(self) -> dict | None:
         """Query the panel's fan setting, if a register is configured.

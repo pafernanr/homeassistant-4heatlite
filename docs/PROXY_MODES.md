@@ -47,7 +47,7 @@ The module connects to what it thinks is `wifi4heat-linux.azurewebsites.net:80` 
 | Module Request | Local | Azure Mirror |
 |----------------|-------|-------------|
 | `POST /api/devices/register` | Handle + respond | Yes — keeps Azure device registration current |
-| `POST /api/devices/store` | Parse sensor data | Yes — keeps `IsOnline: true` |
+| `POST /api/devices/store` | Accept only (values not used) | Yes — keeps `IsOnline: true` |
 | `GET /api/devices/commands` | Drain local queue | No — HA controls commands exclusively |
 | `GET /api/Devices/timeAlign` | Local clock sync | No |
 | `POST /api/devices/cron` | Store schedule | No |

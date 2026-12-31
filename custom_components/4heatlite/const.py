@@ -14,6 +14,10 @@ QUERY_CONFIG = {
 QUERY_EXHAUST = '["2WC","1","0312ffff"]'
 REGISTER_SENSORS = "10"
 REGISTER_EXHAUST = "12ffff"
+# Air flow and maintenance counters (filemap comandi_log 0312FFED, 0312FFDE, 0312FFDF).
+REGISTER_AIRFLOW = "12ffed"
+REGISTER_CLEANING_COUNTER = "12ffde"
+REGISTER_SERVICE_COUNTER = "12ffdf"
 
 # The module answers ["ERR","1","4"] now and then while busy
 QUERY_RETRIES = 2
@@ -21,7 +25,7 @@ QUERY_RETRY_DELAY = 1.5
 # Failed polls that keep the last data before entities go unavailable
 MAX_STALE_POLLS = 2
 
-DEFAULT_SCAN_INTERVAL = 30
+SCAN_INTERVAL = 60
 
 # Sensor state values are translation keys (entity.sensor.*.state.*).
 UNKNOWN_KEY = "unknown"
@@ -106,24 +110,6 @@ CONF_PROXY_DEBUG = "proxy_debug"  # v0.9.92 migration only
 LOG_LEVEL_WARNING = "warning"
 LOG_LEVEL_INFO = "info"
 LOG_LEVEL_DEBUG = "debug"
-PROXY_POLL_INTERVAL = 120
-
-STORE_REGISTERS = {
-    "12ffff": {"key": "exhaust_temp_store", "group": "12", "scale": 1},
-    "12fff7": {"key": "room_temp_store", "group": "12", "temp": True},
-    "12ffe0": {"key": "remote_room_temp", "group": "12", "temp": True},
-    "12ffe8": {"key": "remote_room_temp_2", "group": "12", "temp": True},
-    "12ffed": {"key": "airflow", "group": "12", "scale": 1},
-    "12ffde": {"key": "cleaning_counter", "group": "12", "scale": 1},
-    "12ffdf": {"key": "service_counter", "group": "12", "scale": 1},
-    "120058": {"key": "reg_120058", "group": "12", "scale": 1},
-    "120059": {"key": "reg_120059", "group": "12", "scale": 1},
-    "0e016c": {"key": "power", "group": "0e"},
-    "0e0266": {"key": "ducted_fan_1", "group": "0e"},
-    "0e027e": {"key": "ducted_fan_2", "group": "0e"},
-    "0e0231": {"key": "reg_0e0231", "group": "0e"},
-    "0c81": {"key": "module_info", "group": "0c"},
-}
 
 # Schedule constants
 QUERY_SCHEDULE = '["CCG","0"]'

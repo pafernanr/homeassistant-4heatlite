@@ -46,7 +46,6 @@ from .const import (
     PROTOCOL_CCS,
     PROTOCOL_H24,
     PROXY_MODE_DIRECT,
-    PROXY_MODE_KEEPALIVE,
     PROXY_MODE_LOCAL,
     PROXY_STATE,
     SCHEDULE_PROTOCOLS,
@@ -123,6 +122,12 @@ POLL_GROUP_ENTITIES = {
     "live_power": (("sensor", "power_level", True),),
     "remote1_probe": (("sensor", "remote_room_temp", False),),
     "remote2_probe": (("sensor", "remote_room_temp_2", False),),
+    # Air flow and maintenance counters: read only when the filemap declares them.
+    "airflow": (("sensor", "airflow", True),),
+    "counters": (
+        ("sensor", "cleaning_counter", True),
+        ("sensor", "service_counter", False),
+    ),
 }
 # Probe group -> remote zone. A probe is polled only when the filemap shows its zone.
 REMOTE_PROBE_GROUPS = {"remote1_probe": "remote1", "remote2_probe": "remote2"}
@@ -290,8 +295,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LOGGER.info("Stove type: %s", entry.data[CONF_STOVE_TYPE])
 
     hass.data.setdefault(DOMAIN, {})
-
-    coordinator.set_proxy_mode(proxy_mode in (PROXY_MODE_LOCAL, PROXY_MODE_KEEPALIVE))
 
 
     proxy_state = hass.data[DOMAIN].get(PROXY_STATE)

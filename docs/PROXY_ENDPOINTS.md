@@ -11,7 +11,7 @@ The proxy registers HTTP endpoints on HA's web server (port 8123) using the `Hom
 | [`/api/devices/register`](#post-apidevicesregister) | POST | Module boot | keepalive + local_only | keepalive only |
 | [`/api/devices/commands`](#get-apidevicescommands) | GET | Every ~60s | keepalive + local_only | No |
 | [`/api/Devices/timeAlign`](#get-apidevicestimealign) | GET | After each commands poll | keepalive + local_only | No |
-| [`/api/devices/store`](#post-apidevicesstore) | POST | On value change + ~15min keepalive | keepalive + local_only | keepalive only |
+| [`/api/devices/store`](#post-apidevicesstore) | POST | About every 3 min (observed) | keepalive + local_only | keepalive only |
 | [`/api/devices/cron`](#post-apidevicescron) | POST | Periodically | keepalive + local_only | No |
 
 ### App-facing (cloud API)
@@ -126,7 +126,7 @@ Module calls this after every commands poll to sync its internal clock.
 
 ### POST `/api/devices/store`
 
-Module sends sensor data on value changes (within seconds) and periodically as a keepalive (~15 minutes).
+Module sends its sensor values about every 3 minutes (observed on a Lasian stove; the module also sends on value changes). The integration accepts the body and does not use it for entity data: all values are read over TCP. `cloud_keepalive` mirrors the body to Azure.
 
 **Request:**
 
@@ -149,7 +149,7 @@ Module sends sensor data on value changes (within seconds) and periodically as a
 {"DeviceId": "<DEVICE_ID>", "Assistant": ""}
 ```
 
-Proxy parses `Values` to extract sensor data (see [Values Decoding](#values-decoding) below), pushes to coordinator for immediate entity updates. `cloud_keepalive`: also mirrors full body to Azure via HTTPS.
+The proxy accepts the body and answers `200`. `cloud_keepalive`: also mirrors the full body to Azure via HTTPS. The `Values` array is not decoded by the integration.
 
 ---
 
@@ -220,7 +220,7 @@ The DeviceKey is **generated server-side by Azure** during the module's first `P
 
 ## Values Decoding
 
-The `Values` array in `/store` contains hex-encoded register data. Each string is identified by its prefix:
+Not used by the integration: entity data comes from TCP polling. The layout below is kept as reference for the module's pushed format. The `Values` array in `/store` contains hex-encoded register data. Each string is identified by its prefix:
 
 | Prefix | Register | Parsed Fields | Decoding |
 |--------|----------|---------------|----------|

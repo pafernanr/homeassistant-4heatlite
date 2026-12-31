@@ -26,7 +26,6 @@ from .const import (
     MODULE_USER_AGENT,
     PROXY_MODE_DIRECT,
     PROXY_MODE_KEEPALIVE,
-    STORE_REGISTERS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -308,25 +307,6 @@ class StoveStoreView(HomeAssistantView):
             json.dumps(body, separators=(",", ":")),
         )
 
-        values = body.get("Values", [])
-        if values and entry:
-            coordinator = entry.get("coordinator")
-            if coordinator:
-                data = self._parse_values(
-                    values,
-                    coordinator.api.temp_divisor,
-                    coordinator.api.temp_register,
-                    coordinator.api.setpoint_divisor,
-                )
-                if data:
-                    _LOGGER.info(
-                        "Store: parsed from %s (device %s): %s",
-                        remote_ip,
-                        device_id,
-                        {k: v for k, v in data.items() if k != "raw"},
-                    )
-                    coordinator.push_data(data)
-
         if _device_should_mirror(entry):
             _LOGGER.info("Store: mirroring to Azure for device %s", device_id)
             hass = self._state.get("hass")
@@ -336,52 +316,6 @@ class StoveStoreView(HomeAssistantView):
                 )
 
         return self.json(ok_response)
-
-    @staticmethod
-    def _parse_values(values, temp_divisor=10, temp_register=None, setpoint_divisor=None):
-        """Decode pushed records. temp_register is the main set point from the filemap, if any.
-        setpoint_divisor scales the set point and the room probe; it defaults to temp_divisor."""
-        setpoint_divisor = setpoint_divisor or temp_divisor
-        registers = STORE_REGISTERS
-        if temp_register:
-            registers = {
-                **STORE_REGISTERS,
-                temp_register: {"key": "target_temp", "group": "12", "temp": True},
-            }
-        result = {}
-        for hexdata in values:
-            if not isinstance(hexdata, str) or len(hexdata) < 4:
-                continue
-            if hexdata.startswith("10") and len(hexdata) >= 38:
-                result.update(FourHeatLiteApi._decode_0310(hexdata, temp_divisor))
-                continue
-            matched = False
-            for prefix, meta in registers.items():
-                if not hexdata.startswith(prefix):
-                    continue
-                matched = True
-                vals = [int(hexdata[i:i+2], 16) for i in range(0, len(hexdata), 2)]
-                group = meta["group"]
-                if group == "12" and len(vals) >= 5:
-                    raw = (vals[3] << 8) | vals[4]
-                    if meta.get("temp"):
-                        divisor = setpoint_divisor if meta["key"] in ("target_temp", "room_temp_store") else temp_divisor
-                        result[meta["key"]] = raw / divisor
-                    else:
-                        result[meta["key"]] = raw * meta.get("scale", 1)
-                elif group == "0e" and len(vals) >= 5:
-                    # <register, 3 bytes> <value, 2> <min, 2> <max, 2>
-                    result[meta["key"]] = (vals[3] << 8) | vals[4]
-                elif group == "0c":
-                    result[meta["key"]] = hexdata
-                break
-            if not matched:
-                _LOGGER.debug(
-                    "Store: unrecognized value prefix: %.10s... (%d chars)",
-                    hexdata,
-                    len(hexdata),
-                )
-        return result
 
 
 class StoveCronView(HomeAssistantView):

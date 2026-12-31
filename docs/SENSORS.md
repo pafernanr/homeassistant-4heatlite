@@ -37,9 +37,9 @@ When the proxy is enabled:
 
 All write commands go over TCP to the module.
 
-## Register Sensors (from store push)
+## Register Sensors (polled)
 
-Additional sensors parsed from the module's `POST /api/devices/store` Values array. These update every ~3 minutes when the proxy is active (cloud_keepalive or local_only mode). In direct mode, these sensors are not populated.
+Additional sensors read over TCP like the others, in every mode. Remote probes, fans, airflow and counters are polled only while an enabled entity needs them, and airflow and counters only when the filemap declares them.
 
 | Entity | Data key | Register | Source (filemap) | Notes |
 |--------|----------|----------|-----------------|-------|
@@ -88,11 +88,8 @@ Every `12` and `0e` record has the same layout: `<group + address, 3 bytes> <val
 
 ## How Sensors Are Updated
 
-The integration uses two data sources:
-
-1. **TCP polling** (primary): Direct queries to the module over TCP:80 using the 2WC protocol. Polls every 30 seconds in local mode, every 120 seconds when the proxy is active. A register is queried only when an enabled entity needs it. Climate and Target Temperature read only the set point of the thermostat in use. Local is the main thermostat's filemap register (`12/005a` on Lasian and Jollymec, `12/0069` on Dielle; on a boiler stove, the room thermostat `12/005a`). The selector (`0e/02a2`) is polled only while the **Thermostat in use** select is enabled; otherwise the local thermostat is used. Remote zones are `12/0058` or `12/0059`. A remote zone is read only when the filemap shows it (`comandi_menu`, `03120058` / `03120059`, `visible`).
-
-2. **Proxy push** (real-time): When the proxy is active, the module pushes sensor data via `POST /api/devices/store` every time values change (typically within seconds of a change) and periodically as a keepalive. This data is injected directly into the coordinator, updating all entities immediately without waiting for the next TCP poll.
+The integration reads every value over TCP. It polls every 60 seconds in all modes. A register is queried only when an enabled entity needs it. Climate and Target Temperature read only the set point of the thermostat in use. Local is the main thermostat's filemap register (`12/005a` on Lasian and Jollymec, `12/0069` on Dielle; on a boiler stove, the room thermostat `12/005a`). The selector (`0e/02a2`) is polled only while the **Thermostat in use** select is enabled; otherwise the local thermostat is used. Remote zones are `12/0058` or `12/0059`. A remote zone is read only when the filemap shows it (`
+The integration reads every value over TCP. It polls every 60 seconds in all modes. A register is queried only when an enabled entity needs it. Climate and Target Temperature read only the set point of the thermostat in use. Local is the main thermostat's filemap register (`12/005a` on Lasian and Jollymec, `12/0069` on Dielle; on a boiler stove, the room thermostat `12/005a`). The selector (`0e/02a2`) is polled only while the **Thermostat in use** select is enabled; otherwise the local thermostat is used. Remote zones are `12/0058` or `12/0059`. A remote zone is read only when the filemap shows it (`comandi_menu`, `03120058` / `03120059`, `visible`).
 
 ## 2WC Protocol
 
