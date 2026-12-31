@@ -245,7 +245,7 @@ If the integration is configured without a Device ID (empty field), the proxy pl
 
 ## Command delivery
 
-The module accepts commands via two methods. The integration uses both for schedule delivery (TCP primary, queue backup). Simple write commands (ON/OFF, temperature, power) use TCP only.
+The module accepts commands via two methods. The integration sends schedules over TCP. The `/commands` queue is always empty (the module polls it and receives `[]`). Simple write commands (ON/OFF, temperature, power) use TCP only.
 
 ### TCP direct
 
@@ -290,4 +290,4 @@ curl -s 'http://<HA_IP>:8123/api/devices/commands?id=<DEVICE_ID>&removefromserve
 # []
 ```
 
-The queue is populated by the integration when delivering schedules. Commands are cleared only when the module polls with `removefromserver=true`.
+Nothing is enqueued by the integration, so the queue stays empty. Commands are cleared only when the module polls with `removefromserver=true`.

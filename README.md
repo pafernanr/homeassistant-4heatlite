@@ -80,14 +80,14 @@ To add multiple stoves, run the "Add Integration" flow once per stove. See [Prox
 
 ## Features
 
-All features work via direct TCP connection to the module. Commands take effect immediately, and schedules are delivered over TCP and the proxy command queue.
+All features work via direct TCP connection to the module. Commands take effect immediately, and schedules are sent over TCP.
 
 | Feature | Direct (default) | Cloud Keepalive | Local Only |
 |---------|-----------------|-----------------|------------|
 | Core sensors (state, temperatures, power, errors) | Yes | Yes | Yes |
 | Additional sensors (airflow, fans, remote temps, counters) | No | Yes | Yes |
 | Write commands (ON/OFF, target temperature, combustion and heating settings) | Yes | Yes | Yes |
-| Schedule management (weekly heating program) | Yes (TCP + queue) | Yes (TCP + queue) | Yes (TCP + queue) |
+| Schedule management (weekly heating program) | Yes (TCP) | Yes (TCP) | Yes (TCP) |
 | 4HEAT mobile app (same WiFi) | Yes | Yes | Yes |
 | 4HEAT mobile app (remote/cloud) | Yes | Yes | No |
 | Requires DNS/DNAT | No | Yes | Yes |
@@ -156,7 +156,7 @@ YAML examples, validation rules, and the protocol details are in [Scheduling](do
 
 ## Command Delivery
 
-Simple writes (ON/OFF, temperature, power) use TCP direct. Schedules use TCP direct first, plus a command queue on the proxy as backup. The module polls the queue about every 60 seconds.
+Simple writes (ON/OFF, temperature, power) and schedules use TCP direct. The module polls the proxy's command queue about every 60 seconds. The integration never enqueues commands, so the module always receives an empty queue.
 
 Examples for both methods: [Proxy Endpoints](docs/PROXY_ENDPOINTS.md#command-delivery).
 

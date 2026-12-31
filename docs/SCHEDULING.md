@@ -133,21 +133,13 @@ The module responds with its current schedule. The response protocol (`H24` or `
 
 ## Writing the schedule
 
-The integration uses **dual delivery**: TCP direct + proxy command queue.
+The integration sends schedules over **TCP only**. The proxy's `GET /api/devices/commands` endpoint stays active because the module polls it, but nothing is enqueued, so the module always gets an empty queue.
 
-**TCP (primary):** Send the raw JSON array directly to the module on port 80. This is how the mobile app does it. Takes effect immediately. The stove responds `["H24","1","OK"]` on success or `["ERR","1","1"]` on failure.
+**TCP:** Send the raw JSON array directly to the module on port 80. This is how the mobile app does it. Takes effect immediately. The stove responds `["H24","1","OK"]` on success or `["ERR","1","1"]` on failure.
 
 ```
 ["H24","119","#13","1","180","230","240","0","0","450","230",...]
 ```
-
-**Command queue (backup):** The same command is also enqueued in the proxy's in-memory queue. On the module's next `GET /api/devices/commands` poll (~60s), it receives the command wrapped in the queue format:
-
-```json
-[{"id":"<device_id>","comando":["H24","119","#13","1","180","230","240","0","0","450","230",...]}]
-```
-
-The queue response must use compact JSON (`separators=(",",":")`) to fit within the ESP32's HTTP receive buffer.
 
 ## Enabling and disabling the schedule (captured)
 

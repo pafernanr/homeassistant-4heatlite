@@ -30,14 +30,14 @@ The module connects to what it thinks is `wifi4heat-linux.azurewebsites.net:80` 
 
 - Module traffic goes to Azure directly — no DNS override needed.
 - HA polls the module via TCP on port 80 for sensor data (read-only).
-- Commands from HA are sent to the module via the cloud command queue.
+- Commands from HA are sent over TCP to the module. The module's `/commands` poll returns an empty queue.
 - The mobile app works normally.
 - **Limitation**: HA depends on the module's TCP server being reachable on the LAN.
 
 ### `cloud_keepalive`
 
 - Module traffic is intercepted and handled locally by HA (requires DNS override + DNAT).
-- Commands from HA are queued and delivered to the module when it polls.
+- Commands from HA are sent over TCP to the module. The module's `/commands` poll returns an empty queue.
 - `/register` and `/store` requests are **mirrored to Azure** via HTTPS, keeping the device online in Azure's records.
 - The mobile app works — Azure reports `IsOnline: true` because it receives the mirrored store keepalives.
 - **Best of both worlds**: local command control + mobile app compatibility.
@@ -57,7 +57,7 @@ The mirror uses the HTTPS endpoint (`wifi4heat.azurewebsites.net`), which is **n
 ### `local_only`
 
 - Module traffic is intercepted and handled locally by HA.
-- Commands from HA are queued and delivered to the module when it polls.
+- Commands from HA are sent over TCP to the module. The module's `/commands` poll returns an empty queue.
 - **No data is forwarded to Azure** — the device appears offline in Azure.
 - The mobile app will show "No device found" / "Dispositivo inalcanzable" because Azure reports `IsOnline: false`.
 

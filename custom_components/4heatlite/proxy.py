@@ -90,18 +90,6 @@ def _device_should_mirror(entry) -> bool:
     return entry.get("proxy_mode") == PROXY_MODE_KEEPALIVE if entry else False
 
 
-def enqueue_command(state, device_id: str, command: list) -> bool:
-    """Add a command to the device's polling queue."""
-    entry, did = _lookup_device(state, device_id=device_id)
-    if not entry:
-        _LOGGER.warning("Cannot enqueue command: device %s not found", device_id)
-        return False
-    queue = entry.setdefault("command_queue", [])
-    queue.append(command)
-    _LOGGER.info("Enqueued command for device %s: %.60s...", did, str(command))
-    return True
-
-
 def _lookup_device(state, device_id=None, remote_ip=None):
     """Find device entry by device_id or remote IP."""
     devices = state.get("devices", {})

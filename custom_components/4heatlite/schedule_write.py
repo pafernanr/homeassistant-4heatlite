@@ -1,11 +1,10 @@
-"""Write the stove schedule: send the command over TCP and queue it for the proxy."""
+"""Write the stove schedule over TCP."""
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .api import FourHeatLiteApi
-from .const import CONF_DEVICE_ID, DATA_COORDINATOR, DOMAIN, PROTOCOL_CCS, PROTOCOL_H24, PROXY_STATE
-from .proxy import enqueue_command
+from .const import DATA_COORDINATOR, DOMAIN, PROTOCOL_CCS, PROTOCOL_H24, PROXY_STATE
 
 
 def entry_command(protocol: str, entry: dict, index: int) -> list:
@@ -32,27 +31,20 @@ def disable_commands(schedules: dict) -> tuple[list, list | None]:
 
 
 async def deliver_command(hass: HomeAssistant, entry: ConfigEntry, cmd: list) -> str:
-    """Send command via TCP and enqueue in proxy.
+    """Send command via TCP.
 
-    Returns "ok", "rejected" (the stove answered ERR, nothing is queued) or "failed".
+    Returns "ok", "rejected" (the stove answered ERR) or "failed".
     """
-    tcp_ok = False
     entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
     coordinator = entry_data.get(DATA_COORDINATOR)
-    if coordinator:
-        result = await hass.async_add_executor_job(coordinator.api.send_command, cmd)
-        if FourHeatLiteApi.is_command_rejected(result):
-            return "rejected"
-        if result and len(result) >= 3 and str(result[2]) == "OK":
-            tcp_ok = True
-
-    queued = False
-    device_id = entry.data.get(CONF_DEVICE_ID, "")
-    if device_id:
-        proxy_state = hass.data.get(DOMAIN, {}).get(PROXY_STATE, {})
-        queued = enqueue_command(proxy_state, device_id, cmd)
-
-    return "ok" if tcp_ok or queued else "failed"
+    if not coordinator:
+        return "failed"
+    result = await hass.async_add_executor_job(coordinator.api.send_command, cmd)
+    if FourHeatLiteApi.is_command_rejected(result):
+        return "rejected"
+    if result and len(result) >= 3 and str(result[2]) == "OK":
+        return "ok"
+    return "failed"
 
 
 def update_proxy_schedule(hass: HomeAssistant, entry: ConfigEntry, schedule_data: dict) -> None:

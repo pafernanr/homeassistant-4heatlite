@@ -35,7 +35,7 @@ When the proxy is enabled:
 - **Preset modes**: Power levels 1 to P03 (manual steps). When the Auto power level option is on, an "Auto" preset is added and writes the stove's Auto value (range max)
 - **HVAC action**: OFF, Preheating (ignition), Heating (run/modulation), Idle (extinguishing/standby)
 
-All write commands are queued and delivered to the stove via the proxy within ~60 seconds (module polling interval).
+All write commands go over TCP to the module.
 
 ## Register Sensors (from store push)
 

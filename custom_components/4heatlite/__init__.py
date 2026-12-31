@@ -63,7 +63,6 @@ from .proxy import (
     StoveRegisterView,
     StoveStoreView,
     StoveTimeAlignView,
-    enqueue_command,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -442,19 +441,9 @@ def _register_services(hass: HomeAssistant) -> None:
             if result and len(result) >= 3 and str(result[2]) == "OK":
                 tcp_ok = True
 
-        proxy_state = hass.data[DOMAIN].get(PROXY_STATE, {})
-        device_id = None
-        for did, dev in proxy_state.get("devices", {}).items():
-            if dev is device_entry:
-                device_id = did
-                break
-
-        if device_id:
-            enqueue_command(proxy_state, device_id, cmd)
-
-        if not tcp_ok and not device_id:
+        if not tcp_ok:
             raise HomeAssistantError(
-                "Failed to deliver schedule: no TCP and no proxy queue"
+                "Failed to deliver schedule over TCP"
             )
 
         if device_entry:
