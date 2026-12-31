@@ -1492,7 +1492,8 @@ class FourHeatLiteApi:
                     h, m = int(parts[0]), int(parts[1])
                 except ValueError:
                     return FourHeatLiteApi._where(where, f"slot {n}", "invalid_time")
-                if not (0 <= h <= 23 and 0 <= m <= 59):
+                end_of_day = field == "to" and val == "24:00"
+                if not end_of_day and not (0 <= h <= 23 and 0 <= m <= 59):
                     return FourHeatLiteApi._where(where, f"slot {n}", "invalid_time")
 
             start_m = int(slot["from"].split(":")[0]) * 60 + int(slot["from"].split(":")[1])
