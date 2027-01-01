@@ -16,6 +16,8 @@ DEFAULT_FAN_REGISTER = "0e038c"
 
 REGISTER_POWER = "0e016c"
 REGISTER_HEATING = "0e023f"
+# Mirror of the heating setting whose last 2 bytes are the heating level in use.
+REGISTER_LIVE_HEATING = "0e4e22"
 # Thermostat in use (0e/02a2): 0 off, 1 local, 2 remote1, 3 remote2.
 REGISTER_THERMOSTAT = "0e02a2"
 # Remote zones: set point register and probe register. The set point is written

@@ -11,6 +11,7 @@
 | Temperature Integrated | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
 | Target Temperature | Set point of the thermostat in use in °C (local set point from the filemap: `comandi_term_princ`, `12/005a` on Lasian and Jollymec, `12/0069` on Dielle; on a boiler stove the room thermostat `12/005a`; remote1 `12/0058`, remote2 `12/0059`). Unavailable when off | TCP poll (selector `0e/02a2`) |
 | Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux). Shows `A` suffix (e.g. `1A`) when the Combustion Level setpoint is Auto | TCP poll (0c/81 register) |
+| Heating Level | Heating level in use, 0 when off. Shows `A` suffix (e.g. `4A`) when heating is Auto. Unknown while the stove reports no level (shutdown). Air stoves whose filemap declares `0e/023f`. Verified on a Lasian only | TCP poll (0e/4e22 register) |
 
 ## Binary Sensor Entities
 
@@ -87,6 +88,7 @@ Register layout of every value the integration reads over TCP. The module also s
 | `0e027e` | Ducted fan 2. Range (min, max) from the record. Writable (number entity, disabled by default) | 0e | bytes 3-4 | ducted_fan_2 |
 | `0e0231` | Unknown | 0e | bytes 3-4 | reg_0e0231 |
 | `0c81` | State info: running power level | 0c | byte 3, ASCII digit (`liv_pot`) | live_power (Combustion Level sensor), module_info (raw) |
+| `0e4e22` | Heating level in use | 0e | bytes 15-16 (level); bytes 3-4 (heating setting) | live_heating (Heating Level sensor) |
 
 ## How Sensors Are Updated
 
@@ -203,7 +205,8 @@ The **Room Fan** select entity (-7..+7, one option per step) is always created o
 - Sliders stop at max - 1 and are unavailable while the value equals the max (Auto).
 - The Combustion and Heating Level selects list the manual steps and Auto (Heating also has Off). Selecting a value sends one command, so 5 to 1 is a single write.
 - Verified: both registers write and read back; combustion and heating were restored to the original values after testing.
-- The **Combustion Level** sensor (`0c/0081`) is the live output. It follows `0e/016c` while the stove runs and reads 0 when off. It does not follow `0e/023f`. No live heating output is mapped yet.
+- The **Combustion Level** sensor (`0c/0081`) is the live output. It follows `0e/016c` while the stove runs and reads 0 when off. It does not follow `0e/023f`.
+- The **Heating Level** sensor reads `0e/4e22`. Its value (bytes 3-4) is the heating setting; its last 2 bytes are the level in use. Checked against a Lasian panel: 0 to 5 in Auto and Manual 5. During shutdown it returned the Auto slot (7) while the panel showed 0.
 
 To look for a register on another stove, read the `0e` group one address at a time (`["2WC","1","030e<address>"]`, read-only), change the setting on the panel, read again and compare. The full procedure is in [REGISTER_INVESTIGATION.md](REGISTER_INVESTIGATION.md).
 

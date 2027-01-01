@@ -219,6 +219,9 @@
       "power_level": {
         "name": "Nivel de combustión"
       },
+      "heating_level": {
+        "name": "Nivel de calefacción"
+      },
       "remote_room_temp": {
         "name": "Temperatura remota 1"
       },

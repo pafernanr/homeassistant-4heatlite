@@ -21,7 +21,7 @@ from .const import (
     STATE_KEYS,
     UNKNOWN_KEY,
 )
-from .const_air import THERMOSTAT_TARGET_KEYS
+from .const_air import REGISTER_HEATING, THERMOSTAT_TARGET_KEYS
 from .coordinator import FourHeatLiteCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,6 +45,8 @@ async def async_setup_entry(
     if coordinator.api.has_air:
         entities += [ExhaustTemperatureSensor(coordinator, name), PowerLevelSensor(coordinator, name)]
         entities += [RegisterSensor(coordinator, name, defn) for defn in REGISTER_SENSOR_DEFS]
+        if REGISTER_HEATING in coordinator.api.log_registers:
+            entities.append(HeatingLevelSensor(coordinator, name))
 
     if coordinator.api.has_water:
         entities += [RegisterSensor(coordinator, name, defn) for defn in HYDRO_SENSOR_DEFS]
@@ -193,6 +195,34 @@ class PowerLevelSensor(FourHeatLiteEntity, SensorEntity):
         limits = self.coordinator.api.power_levels()
         setpoint = self.coordinator.data.get("power")
         if limits is not None and limits.auto_value is not None and setpoint == limits.auto_value:
+            return f"{live}A"
+        return live
+
+
+class HeatingLevelSensor(FourHeatLiteEntity, SensorEntity):
+    _attr_icon = "mdi:radiator"
+
+    def __init__(self, coordinator, stove_name):
+        super().__init__(coordinator, stove_name)
+        self._attr_translation_key = "heating_level"
+        self._attr_unique_id = f"{stove_name}_live_heating"
+
+    @property
+    def native_value(self):
+        if self.coordinator.data is None:
+            return None
+        live = self.coordinator.data.get("live_heating")
+        if live is None:
+            return None
+        api = self.coordinator.api
+        limits = api.heating_levels()
+        # The stove reports the Auto slot instead of a level while shutting down.
+        if limits is not None and live > limits.manual_high:
+            return None
+        setting = self.coordinator.data.get("live_heating_setting")
+        if api.automatic_heating or (
+            limits is not None and limits.auto_value is not None and setting == limits.auto_value
+        ):
             return f"{live}A"
         return live
 

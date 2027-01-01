@@ -147,6 +147,7 @@ class FourHeatLiteCoordinator(DataUpdateCoordinator):
                 ("fan_setting", self.api.query_fan_setting),
                 ("heating_setting", self.api.query_heating_setting),
                 ("live_power", self.api.query_live_power),
+                ("live_heating", self.api.query_live_heating),
             ):
                 if not self._wants(group):
                     continue

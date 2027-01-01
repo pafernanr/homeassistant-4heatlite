@@ -219,6 +219,9 @@
       "power_level": {
         "name": "Verbrennungsstufe"
       },
+      "heating_level": {
+        "name": "Heizstufe"
+      },
       "remote_room_temp": {
         "name": "Temperatur Fern 1"
       },

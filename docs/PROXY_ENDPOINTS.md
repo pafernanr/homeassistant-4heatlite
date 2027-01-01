@@ -229,6 +229,7 @@ Not used by the integration: entity data comes from TCP polling. The layout belo
 | `0e016c` | Combustion setting (manual up to max - 1, max = Auto; range read at setup) | power | bytes 3-4, big-endian |
 | `0e023f` | Heating setting (OFF = min, manual up to max - 1, max = Auto; range read at setup) | heating_setting | bytes 3-4, big-endian |
 | `0c81` | Combustion live value (running) | live_power | byte 3, ASCII digit (`liv_pot`) |
+| `0e4e22` | Heating level in use | live_heating | bytes 15-16; bytes 3-4 hold the heating setting |
 
 ## Device Lookup
 

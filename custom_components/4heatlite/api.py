@@ -49,6 +49,7 @@ from .const_air import (
     QUERY_MODULE_INFO,
     REGISTER_AUTOMATIC_HEATING,
     REGISTER_HEATING,
+    REGISTER_LIVE_HEATING,
     REGISTER_MODULE_INFO,
     REGISTER_POWER,
     REGISTER_STEPS,
@@ -339,6 +340,21 @@ class FourHeatLiteApi:
         if not 0x30 <= digit <= 0x39:
             return None
         return {"live_power": digit - 0x30}
+
+    def query_live_heating(self) -> dict | None:
+        """Heating level in use (last 2 bytes of 0e/4e22) and the setting it mirrors (value).
+
+        Read only when the filemap declares the heating setting; {} otherwise.
+        """
+        if not self.has_air or REGISTER_HEATING not in self.log_registers:
+            return {}
+        hexdata = self._query(
+            f'["2WC","1","03{REGISTER_LIVE_HEATING}"]', min_hex_len=34, register=REGISTER_LIVE_HEATING
+        )
+        if not hexdata:
+            return None
+        setting, _, _ = self._decode_register(hexdata)
+        return {"live_heating": int(hexdata[30:34], 16), "live_heating_setting": setting}
 
     def query_airflow(self) -> dict | None:
         """Air flow (12/ffed). Read only when the filemap declares it; {} otherwise."""
