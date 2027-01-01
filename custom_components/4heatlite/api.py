@@ -708,24 +708,6 @@ class FourHeatLiteApi:
         return ["2WC", "1", "05050000"]
 
     @staticmethod
-    def build_disable_schedule_command(
-        schedule: dict | None = None, program_index: int = 0
-    ) -> list:
-        """Build H24 command with no active slots (two OFF transitions)."""
-        if schedule:
-            temps = schedule.get("temperatures") or {}
-            temp_eco = int(round(temps.get("eco", 18) * TEMP_SCALE))
-            temp_normal = int(round(temps.get("normal", 22) * TEMP_SCALE))
-            temp_warm = int(round(temps.get("warm", 24) * TEMP_SCALE))
-        else:
-            temp_eco, temp_normal, temp_warm = 180, 220, 240
-        return [
-            "H24", "9", "#13", str(program_index),
-            str(temp_eco), str(temp_normal), str(temp_warm),
-            "0", "0", "0", "0",
-        ]
-
-    @staticmethod
     def is_command_rejected(result) -> bool:
         """True if the stove answered ERR (busy, code 4, is not a rejection)."""
         return (

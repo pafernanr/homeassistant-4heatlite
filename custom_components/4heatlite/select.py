@@ -15,7 +15,7 @@ from .const import CONF_SCHEDULES, DATA_COORDINATOR, DOMAIN, PROTOCOL_H24
 from .coordinator import FourHeatLiteCoordinator
 from .schedule_write import (
     deliver_command,
-    disable_commands,
+    disable_command,
     entry_command,
     update_proxy_schedule,
 )
@@ -153,16 +153,13 @@ class ActiveScheduleSelect(FourHeatLiteEntity, SelectEntity):
             entry["active"] = option != OPTION_OFF and str(entry.get("name")) == option
 
         if option == OPTION_OFF:
-            cmd, fallback_cmd = disable_commands(schedules)
+            cmd = disable_command(schedules)
             new_active = None
         else:
             new_active = FourHeatLiteApi.get_active_schedule(schedules)
             cmd = entry_command(protocol, new_active[2], new_active[1])
-            fallback_cmd = None
 
         status = await deliver_command(self.hass, self._entry, cmd)
-        if status == "rejected" and fallback_cmd is not None:
-            status = await deliver_command(self.hass, self._entry, fallback_cmd)
         if status == "rejected":
             raise HomeAssistantError(translation_domain=DOMAIN, translation_key="schedule_rejected")
         if status != "ok":

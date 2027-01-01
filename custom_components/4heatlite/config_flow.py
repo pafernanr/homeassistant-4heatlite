@@ -45,7 +45,7 @@ PROXY_MODE_DIRECT,
 from .filemap import FilemapError, async_load_filemap, filemap_name, read_stove_type
 from .schedule_write import (
     deliver_command,
-    disable_commands,
+    disable_command,
     entry_command,
     update_proxy_schedule,
 )
@@ -361,18 +361,30 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
             step_id="init",
             data_schema=vol.Schema(
                 {
+                    # A list selector without options draws only a title and help text.
+                    vol.Optional("stove_type_header"): SelectSelector(
+                        SelectSelectorConfig(options=[], mode=SelectSelectorMode.LIST)
+                    ),
                     vol.Optional(
                         CONF_PROXY_MODE,
                         default=current_mode,
-                    ): vol.In({
-                        PROXY_MODE_DIRECT: "Direct — no interception, all module traffic goes to Azure. HA reads sensors via TCP",
-                        PROXY_MODE_KEEPALIVE: "Cloud Keepalive — module traffic handled locally, only register and store keepalives are mirrored to Azure so the mobile app sees the device online. Requires DNS/DNAT",
-                        PROXY_MODE_LOCAL: "Local Only — all module traffic handled locally, nothing sent to Azure. Mobile app will show the device as offline. Requires DNS/DNAT",
-                    }),
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[PROXY_MODE_DIRECT, PROXY_MODE_KEEPALIVE, PROXY_MODE_LOCAL],
+                            mode=SelectSelectorMode.LIST,
+                            translation_key="proxy_mode",
+                        )
+                    ),
+                    vol.Optional("module_address_header"): SelectSelector(
+                        SelectSelectorConfig(options=[], mode=SelectSelectorMode.LIST)
+                    ),
                     vol.Optional(
                         CONF_MODULE_ADDRESS,
                         default=current_module_addr,
                     ): str,
+                    vol.Optional("auto_power_header"): SelectSelector(
+                        SelectSelectorConfig(options=[], mode=SelectSelectorMode.LIST)
+                    ),
                     vol.Optional(
                         CONF_AUTO_SUPPORTED,
                         default=current_auto,
@@ -519,18 +531,15 @@ class FourHeatLiteOptionsFlow(config_entries.OptionsFlow):
             getattr(self, "_baseline", self.config_entry.options.get(CONF_SCHEDULES))
         )
         cmd = None
-        fallback_cmd = None
         if new_active is not None:
             if new_active != old_active:
                 new_protocol, index, entry = new_active
                 cmd = entry_command(new_protocol, entry, index)
         else:
-            cmd, fallback_cmd = disable_commands(schedules_data)
+            cmd = disable_command(schedules_data)
 
         if cmd is not None:
             status = await deliver_command(self.hass, self.config_entry, cmd)
-            if status == "rejected" and fallback_cmd is not None:
-                status = await deliver_command(self.hass, self.config_entry, fallback_cmd)
             if status == "rejected":
                 errors["base"] = "schedule_rejected"
             elif status != "ok":

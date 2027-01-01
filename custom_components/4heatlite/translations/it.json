@@ -43,16 +43,20 @@
   "options": {
     "step": {
       "init": {
-        "description": "Le modalità «Cloud Keepalive» e «Local Only» richiedono la configurazione di DNS/DNAT. Vedi la [documentazione sulle modalità proxy]({proxy_modes_url}).\n\nLa stufa è di tipo {stove_type} secondo il suo [filemap.json]({filemap_url}) (usa «Salva con nome»)",
         "data": {
+          "stove_type_header": "Tipo di stufa",
           "proxy_mode": "Modalità proxy",
-          "module_address": "IP previsto del modulo",
+          "module_address_header": "IP previsto del modulo",
+          "module_address": "\u200b",
+          "auto_power_header": "Potenza Auto",
           "auto_supported": "Livello di potenza Auto supportato",
           "schedule_type": "Protocollo del programma"
         },
         "data_description": {
+          "stove_type_header": "La stufa è di tipo {stove_type} secondo il suo [filemap.json]({filemap_url}) (usa «Salva con nome»)",
+          "proxy_mode": "Le modalità «Cloud Keepalive» e «Local Only» richiedono la configurazione di DNS/DNAT. Vedi la [documentazione sulle modalità proxy]({proxy_modes_url}).",
           "auto_supported": "Attivare solo se il pannello o l'app della stufa mostrano Auto per combustione o riscaldamento. Disattivato nasconde Auto (predefinito).",
-          "schedule_type": "Alcune stufe supportano solo H24, altre sia H24 che CCS. [Maggiori info]({scheduling_url})",
+          "schedule_type": "Alcune stufe supportano solo CCS, altre sia H24 che CCS ([Maggiori info]({scheduling_url}))",
           "module_address": "IP di origine che Home Assistant si aspetta per le richieste proxy. Usa l'IP del router se il modulo è dietro NAT."
         }
       },
@@ -134,6 +138,13 @@
         "air": "Aria",
         "hydro": "Idro",
         "air_hydro": "Aria + Idro"
+      }
+    },
+    "proxy_mode": {
+      "options": {
+        "direct": "Diretto — nessuna intercettazione, tutto il traffico del modulo va ad Azure. HA legge i sensori via TCP",
+        "cloud_keepalive": "Cloud Keepalive — traffico del modulo gestito in locale, solo i keepalive di registrazione e store sono replicati su Azure così l'app mobile vede il dispositivo online. Richiede DNS/DNAT",
+        "local_only": "Local Only — tutto il traffico del modulo è gestito in locale, nulla viene inviato ad Azure. L'app mobile mostrerà il dispositivo offline. Richiede DNS/DNAT"
       }
     },
     "schedule_type": {

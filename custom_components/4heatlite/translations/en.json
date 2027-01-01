@@ -43,16 +43,20 @@
   "options": {
     "step": {
       "init": {
-        "description": "Cloud Keepalive and Local Only modes require DNS/DNAT setup. See [Proxy Modes documentation]({proxy_modes_url}).\n\nStove is {stove_type} as per its [filemap.json]({filemap_url}) (use 'Save as')",
         "data": {
+          "stove_type_header": "Stove type",
           "proxy_mode": "Proxy Mode",
-          "module_address": "Expected module IP",
+          "module_address_header": "Expected module IP",
+          "module_address": "\u200b",
+          "auto_power_header": "Auto Power",
           "auto_supported": "Auto power level supported",
           "schedule_type": "Schedule Protocol"
         },
         "data_description": {
+          "stove_type_header": "Stove is {stove_type} as per its [filemap.json]({filemap_url}) (use 'Save as')",
+          "proxy_mode": "Cloud Keepalive and Local Only modes require DNS/DNAT setup. See [Proxy Modes documentation]({proxy_modes_url}).",
           "auto_supported": "Turn on only if the stove panel or app shows Auto for combustion or heating. Off hides Auto (default).",
-          "schedule_type": "Some stoves only support H24, others support both H24 and CCS. [More info]({scheduling_url})",
+          "schedule_type": "Some stoves only support CCS, others support both H24 and CCS ([More info]({scheduling_url}))",
           "module_address": "Source IP that Home Assistant expects for proxy requests. Set to router IP if the module is behind NAT."
         }
       },
@@ -134,6 +138,13 @@
         "air": "Air",
         "hydro": "Hydro",
         "air_hydro": "Air + Hydro"
+      }
+    },
+    "proxy_mode": {
+      "options": {
+        "direct": "Direct — no interception, all module traffic goes to Azure. HA reads sensors via TCP",
+        "cloud_keepalive": "Cloud Keepalive — module traffic handled locally, only register and store keepalives are mirrored to Azure so the mobile app sees the device online. Requires DNS/DNAT",
+        "local_only": "Local Only — all module traffic handled locally, nothing sent to Azure. Mobile app will show the device as offline. Requires DNS/DNAT"
       }
     },
     "schedule_type": {

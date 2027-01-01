@@ -4,7 +4,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .api import FourHeatLiteApi
-from .const import DATA_COORDINATOR, DOMAIN, PROTOCOL_CCS, PROTOCOL_H24, PROXY_STATE
+from .const import DATA_COORDINATOR, DOMAIN, PROTOCOL_CCS, PROXY_STATE
 
 
 def entry_command(protocol: str, entry: dict, index: int) -> list:
@@ -14,20 +14,14 @@ def entry_command(protocol: str, entry: dict, index: int) -> list:
     return FourHeatLiteApi.build_schedule_command(entry, index)
 
 
-def disable_commands(schedules: dict) -> tuple[list, list | None]:
-    """Disable command and fallback. Same as the app: CCS period 0 with the stored slots kept.
-
-    H24-only stoves reject CCS; then the H24 disable is sent.
-    """
+def disable_command(schedules: dict) -> list:
+    """Disable command. Same as the app: CCS period 0 with the stored slots kept."""
     ccs_entries = [
         e
         for e in schedules.get(PROTOCOL_CCS) or []
         if isinstance(e, dict) and FourHeatLiteApi.validate_ccs_schedule(e) is None
     ]
-    h24_entries = [e for e in schedules.get(PROTOCOL_H24) or [] if isinstance(e, dict)]
-    cmd = FourHeatLiteApi.build_disable_ccs_command(ccs_entries[0] if ccs_entries else None)
-    fallback = FourHeatLiteApi.build_disable_schedule_command(h24_entries[0] if h24_entries else None)
-    return cmd, fallback
+    return FourHeatLiteApi.build_disable_ccs_command(ccs_entries[0] if ccs_entries else None)
 
 
 async def deliver_command(hass: HomeAssistant, entry: ConfigEntry, cmd: list) -> str:
