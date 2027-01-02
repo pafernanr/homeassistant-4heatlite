@@ -163,19 +163,19 @@
           "preset_mode": {
             "name": "Climat combustion",
             "state": {
-              "Power 1": "Combustion 1",
-              "Power 2": "Combustion 2",
-              "Power 3": "Combustion 3",
-              "Power 4": "Combustion 4",
-              "Power 5": "Combustion 5",
-              "Power 6": "Combustion 6",
-              "Auto": "Combustion Auto",
-              "Auto (1)": "Combustion Auto (1)",
-              "Auto (2)": "Combustion Auto (2)",
-              "Auto (3)": "Combustion Auto (3)",
-              "Auto (4)": "Combustion Auto (4)",
-              "Auto (5)": "Combustion Auto (5)",
-              "Auto (6)": "Combustion Auto (6)"
+              "power_1": "Combustion 1",
+              "power_2": "Combustion 2",
+              "power_3": "Combustion 3",
+              "power_4": "Combustion 4",
+              "power_5": "Combustion 5",
+              "power_6": "Combustion 6",
+              "auto": "Combustion Auto",
+              "auto_1": "Combustion Auto (1)",
+              "auto_2": "Combustion Auto (2)",
+              "auto_3": "Combustion Auto (3)",
+              "auto_4": "Combustion Auto (4)",
+              "auto_5": "Combustion Auto (5)",
+              "auto_6": "Combustion Auto (6)"
             }
           },
           "fan_mode": {
@@ -189,32 +189,32 @@
               "4": "Chauffage 4",
               "5": "Chauffage 5",
               "6": "Chauffage 6",
-              "Auto (1)": "Chauffage Auto (1)",
-              "Auto (2)": "Chauffage Auto (2)",
-              "Auto (3)": "Chauffage Auto (3)",
-              "Auto (4)": "Chauffage Auto (4)",
-              "Auto (5)": "Chauffage Auto (5)",
-              "Auto (6)": "Chauffage Auto (6)"
+              "auto_1": "Chauffage Auto (1)",
+              "auto_2": "Chauffage Auto (2)",
+              "auto_3": "Chauffage Auto (3)",
+              "auto_4": "Chauffage Auto (4)",
+              "auto_5": "Chauffage Auto (5)",
+              "auto_6": "Chauffage Auto (6)"
             }
           },
           "swing_mode": {
             "name": "Climat ventilateur pièce",
             "state": {
-              "-7": "Ventilateur pièce -7",
-              "-6": "Ventilateur pièce -6",
-              "-5": "Ventilateur pièce -5",
-              "-4": "Ventilateur pièce -4",
-              "-3": "Ventilateur pièce -3",
-              "-2": "Ventilateur pièce -2",
-              "-1": "Ventilateur pièce -1",
-              "0": "Ventilateur pièce 0",
-              "1": "Ventilateur pièce 1",
-              "2": "Ventilateur pièce 2",
-              "3": "Ventilateur pièce 3",
-              "4": "Ventilateur pièce 4",
-              "5": "Ventilateur pièce 5",
-              "6": "Ventilateur pièce 6",
-              "7": "Ventilateur pièce 7"
+              "room_fan_m7": "Ventilateur pièce -7",
+              "room_fan_m6": "Ventilateur pièce -6",
+              "room_fan_m5": "Ventilateur pièce -5",
+              "room_fan_m4": "Ventilateur pièce -4",
+              "room_fan_m3": "Ventilateur pièce -3",
+              "room_fan_m2": "Ventilateur pièce -2",
+              "room_fan_m1": "Ventilateur pièce -1",
+              "room_fan_0": "Ventilateur pièce 0",
+              "room_fan_p1": "Ventilateur pièce +1",
+              "room_fan_p2": "Ventilateur pièce +2",
+              "room_fan_p3": "Ventilateur pièce +3",
+              "room_fan_p4": "Ventilateur pièce +4",
+              "room_fan_p5": "Ventilateur pièce +5",
+              "room_fan_p6": "Ventilateur pièce +6",
+              "room_fan_p7": "Ventilateur pièce +7"
             }
           }
         }

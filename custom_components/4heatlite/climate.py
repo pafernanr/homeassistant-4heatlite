@@ -28,6 +28,27 @@ HEATING_STATES = {5, 6, 13}
 PREHEATING_STATES = {1, 2, 3, 4, 10, 30, 31, 32, 33, 34}
 
 
+def _auto_key(label: str) -> str:
+    """Translation key for an Auto label: "auto", or "auto_N" while the level in use is known."""
+    if label == PRESET_AUTO:
+        return "auto"
+    return "auto_" + label.split("(")[-1].rstrip(")")
+
+
+def _room_fan_key(value: int) -> str:
+    """Translation key for a room fan step: room_fan_p2, room_fan_m3 or room_fan_0."""
+    if value == 0:
+        return "room_fan_0"
+    return f"room_fan_{'p' if value > 0 else 'm'}{abs(value)}"
+
+
+def _room_fan_value(key: str) -> int:
+    suffix = key.removeprefix("room_fan_")
+    if suffix == "0":
+        return 0
+    return (-1 if suffix[0] == "m" else 1) * int(suffix[1:])
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
@@ -96,8 +117,7 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
 
     def _heating_mode(self, value: int, limits) -> str:
         if value == limits.auto_value:
-            label = self._auto_label(limits, "live_heating")
-            return "auto" if label == PRESET_AUTO else label
+            return _auto_key(self._auto_label(limits, "live_heating"))
         if value == 0:
             return "off"
         return str(value)
@@ -135,15 +155,15 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         if self.coordinator.api.fan_setting_range is None:
             return []
         low, high = self.coordinator.api.fan_setting_range
-        return [str(v) for v in range(low, high + 1)]
+        return [_room_fan_key(v) for v in range(low, high + 1)]
 
     @property
     def swing_mode(self):
         value = (self.coordinator.data or {}).get("fan_setting")
-        return None if value is None else str(value)
+        return None if value is None else _room_fan_key(value)
 
     async def async_set_swing_mode(self, swing_mode: str) -> None:
-        cmd = self.coordinator.api.build_fan_setting_command(int(swing_mode))
+        cmd = self.coordinator.api.build_fan_setting_command(_room_fan_value(swing_mode))
         await self.coordinator.async_write(cmd)
 
     @property
@@ -176,9 +196,9 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         limits = self.coordinator.api.power_levels()
         if limits is None:
             return []
-        modes = [f"Power {level}" for level in limits.manual_levels]
+        modes = [f"power_{level}" for level in limits.manual_levels]
         if limits.auto_value is not None:
-            modes.append(self._auto_label(limits, "live_power"))
+            modes.append(_auto_key(self._auto_label(limits, "live_power")))
         return modes
 
     @property
@@ -244,8 +264,8 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
             return None
         limits = self.coordinator.api.power_levels()
         if limits is not None and power == limits.auto_value:
-            return self._auto_label(limits, "live_power")
-        return f"Power {power}"
+            return _auto_key(self._auto_label(limits, "live_power"))
+        return f"power_{power}"
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         if hvac_mode == HVACMode.HEAT:
@@ -266,12 +286,12 @@ class StoveClimate(CoordinatorEntity, ClimateEntity):
         limits = api.power_levels()
         if limits is None:
             return
-        if preset_mode.startswith(PRESET_AUTO):
+        if preset_mode.startswith("auto"):
             level = limits.auto_value
         else:
             try:
-                level = int(preset_mode.split()[-1])
-            except (ValueError, IndexError):
+                level = int(preset_mode.removeprefix("power_"))
+            except ValueError:
                 return
         if level is None:
             return

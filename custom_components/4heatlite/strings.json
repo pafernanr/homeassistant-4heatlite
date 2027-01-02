@@ -162,19 +162,19 @@
           "preset_mode": {
             "name": "Climate combustion",
             "state": {
-              "Power 1": "Combustion 1",
-              "Power 2": "Combustion 2",
-              "Power 3": "Combustion 3",
-              "Power 4": "Combustion 4",
-              "Power 5": "Combustion 5",
-              "Power 6": "Combustion 6",
-              "Auto": "Combustion Auto",
-              "Auto (1)": "Combustion Auto (1)",
-              "Auto (2)": "Combustion Auto (2)",
-              "Auto (3)": "Combustion Auto (3)",
-              "Auto (4)": "Combustion Auto (4)",
-              "Auto (5)": "Combustion Auto (5)",
-              "Auto (6)": "Combustion Auto (6)"
+              "power_1": "Combustion 1",
+              "power_2": "Combustion 2",
+              "power_3": "Combustion 3",
+              "power_4": "Combustion 4",
+              "power_5": "Combustion 5",
+              "power_6": "Combustion 6",
+              "auto": "Combustion Auto",
+              "auto_1": "Combustion Auto (1)",
+              "auto_2": "Combustion Auto (2)",
+              "auto_3": "Combustion Auto (3)",
+              "auto_4": "Combustion Auto (4)",
+              "auto_5": "Combustion Auto (5)",
+              "auto_6": "Combustion Auto (6)"
             }
           },
           "fan_mode": {
@@ -188,32 +188,32 @@
               "4": "Heating 4",
               "5": "Heating 5",
               "6": "Heating 6",
-              "Auto (1)": "Heating Auto (1)",
-              "Auto (2)": "Heating Auto (2)",
-              "Auto (3)": "Heating Auto (3)",
-              "Auto (4)": "Heating Auto (4)",
-              "Auto (5)": "Heating Auto (5)",
-              "Auto (6)": "Heating Auto (6)"
+              "auto_1": "Heating Auto (1)",
+              "auto_2": "Heating Auto (2)",
+              "auto_3": "Heating Auto (3)",
+              "auto_4": "Heating Auto (4)",
+              "auto_5": "Heating Auto (5)",
+              "auto_6": "Heating Auto (6)"
             }
           },
           "swing_mode": {
             "name": "Climate room fan",
             "state": {
-              "-7": "Room fan -7",
-              "-6": "Room fan -6",
-              "-5": "Room fan -5",
-              "-4": "Room fan -4",
-              "-3": "Room fan -3",
-              "-2": "Room fan -2",
-              "-1": "Room fan -1",
-              "0": "Room fan 0",
-              "1": "Room fan 1",
-              "2": "Room fan 2",
-              "3": "Room fan 3",
-              "4": "Room fan 4",
-              "5": "Room fan 5",
-              "6": "Room fan 6",
-              "7": "Room fan 7"
+              "room_fan_m7": "Room fan -7",
+              "room_fan_m6": "Room fan -6",
+              "room_fan_m5": "Room fan -5",
+              "room_fan_m4": "Room fan -4",
+              "room_fan_m3": "Room fan -3",
+              "room_fan_m2": "Room fan -2",
+              "room_fan_m1": "Room fan -1",
+              "room_fan_0": "Room fan 0",
+              "room_fan_p1": "Room fan +1",
+              "room_fan_p2": "Room fan +2",
+              "room_fan_p3": "Room fan +3",
+              "room_fan_p4": "Room fan +4",
+              "room_fan_p5": "Room fan +5",
+              "room_fan_p6": "Room fan +6",
+              "room_fan_p7": "Room fan +7"
             }
           }
         }

@@ -163,19 +163,19 @@
           "preset_mode": {
             "name": "Klima Verbrennung",
             "state": {
-              "Power 1": "Verbrennung 1",
-              "Power 2": "Verbrennung 2",
-              "Power 3": "Verbrennung 3",
-              "Power 4": "Verbrennung 4",
-              "Power 5": "Verbrennung 5",
-              "Power 6": "Verbrennung 6",
-              "Auto": "Verbrennung Auto",
-              "Auto (1)": "Verbrennung Auto (1)",
-              "Auto (2)": "Verbrennung Auto (2)",
-              "Auto (3)": "Verbrennung Auto (3)",
-              "Auto (4)": "Verbrennung Auto (4)",
-              "Auto (5)": "Verbrennung Auto (5)",
-              "Auto (6)": "Verbrennung Auto (6)"
+              "power_1": "Verbrennung 1",
+              "power_2": "Verbrennung 2",
+              "power_3": "Verbrennung 3",
+              "power_4": "Verbrennung 4",
+              "power_5": "Verbrennung 5",
+              "power_6": "Verbrennung 6",
+              "auto": "Verbrennung Auto",
+              "auto_1": "Verbrennung Auto (1)",
+              "auto_2": "Verbrennung Auto (2)",
+              "auto_3": "Verbrennung Auto (3)",
+              "auto_4": "Verbrennung Auto (4)",
+              "auto_5": "Verbrennung Auto (5)",
+              "auto_6": "Verbrennung Auto (6)"
             }
           },
           "fan_mode": {
@@ -189,32 +189,32 @@
               "4": "Heizung 4",
               "5": "Heizung 5",
               "6": "Heizung 6",
-              "Auto (1)": "Heizung Auto (1)",
-              "Auto (2)": "Heizung Auto (2)",
-              "Auto (3)": "Heizung Auto (3)",
-              "Auto (4)": "Heizung Auto (4)",
-              "Auto (5)": "Heizung Auto (5)",
-              "Auto (6)": "Heizung Auto (6)"
+              "auto_1": "Heizung Auto (1)",
+              "auto_2": "Heizung Auto (2)",
+              "auto_3": "Heizung Auto (3)",
+              "auto_4": "Heizung Auto (4)",
+              "auto_5": "Heizung Auto (5)",
+              "auto_6": "Heizung Auto (6)"
             }
           },
           "swing_mode": {
             "name": "Klima Raumlüfter",
             "state": {
-              "-7": "Raumlüfter -7",
-              "-6": "Raumlüfter -6",
-              "-5": "Raumlüfter -5",
-              "-4": "Raumlüfter -4",
-              "-3": "Raumlüfter -3",
-              "-2": "Raumlüfter -2",
-              "-1": "Raumlüfter -1",
-              "0": "Raumlüfter 0",
-              "1": "Raumlüfter 1",
-              "2": "Raumlüfter 2",
-              "3": "Raumlüfter 3",
-              "4": "Raumlüfter 4",
-              "5": "Raumlüfter 5",
-              "6": "Raumlüfter 6",
-              "7": "Raumlüfter 7"
+              "room_fan_m7": "Raumlüfter -7",
+              "room_fan_m6": "Raumlüfter -6",
+              "room_fan_m5": "Raumlüfter -5",
+              "room_fan_m4": "Raumlüfter -4",
+              "room_fan_m3": "Raumlüfter -3",
+              "room_fan_m2": "Raumlüfter -2",
+              "room_fan_m1": "Raumlüfter -1",
+              "room_fan_0": "Raumlüfter 0",
+              "room_fan_p1": "Raumlüfter +1",
+              "room_fan_p2": "Raumlüfter +2",
+              "room_fan_p3": "Raumlüfter +3",
+              "room_fan_p4": "Raumlüfter +4",
+              "room_fan_p5": "Raumlüfter +5",
+              "room_fan_p6": "Raumlüfter +6",
+              "room_fan_p7": "Raumlüfter +7"
             }
           }
         }

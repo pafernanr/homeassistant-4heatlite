@@ -35,8 +35,8 @@ When the proxy is enabled:
 - **Target temperature**: 10-40°C, 0.1°C step. Written to the set point of the thermostat in use (local `12/005a`, remote1 `12/0058`, remote2 `12/0059`)
 - **Preset modes**: Power levels 1 to P03 (manual steps). When the Auto power level option is on, an "Auto" preset is added and writes the stove's Auto value (range max)
 - **Fan modes** (card feature "Climate fan modes"): the Heating Level (Off, manual levels, Auto). Offered while the **Heating Level** select is enabled
-- **Swing modes** (card feature "Climate swing modes"): the Room Fan setting (-7..+7). Offered while the **Room Fan** select is enabled (disabled by default)
-- **Auto (N)**: while the level in use is known, Auto is listed as `Auto (N)` in the climate card and in the Combustion Level and Heating Level selects. Automations cannot select `auto` / `Auto` while the level is shown, and a state condition on it does not match
+- **Swing modes** (card feature "Climate swing modes"): the Room Fan setting (-7..+7, shown as `-3`, `0`, `+2`). Offered while the **Room Fan** select is enabled (disabled by default)
+- **Auto (N)**: while the level in use is known, Auto is listed as `Auto (N)` in the climate card and in the Combustion Level and Heating Level selects. On the climate entity the values are `auto` / `auto_N` (translated labels), and `power_N` / `room_fan_pN` / `room_fan_mN` / `room_fan_0` for the other presets and swing modes. Automations cannot select `auto` / `Auto` while the level is shown, and a state condition on it does not match
 - **HVAC action**: OFF, Preheating (ignition), Heating (run/modulation), Idle (extinguishing/standby)
 
 All write commands go over TCP to the module. A failed write (no reply, an `ERR` reply, or a register not read yet) shows an error in Home Assistant instead of only logging it.

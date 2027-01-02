@@ -24,6 +24,11 @@ from .sensor import FourHeatLiteEntity
 _LOGGER = logging.getLogger(__name__)
 
 OPTION_AUTO = "auto"
+
+
+def _format_room_fan(value: int) -> str:
+    """Room fan step as shown in the select: +2, -3 or 0."""
+    return f"{value:+d}" if value else "0"
 OPTION_OFF = "off"
 
 
@@ -200,14 +205,14 @@ class RoomFanSelect(FourHeatLiteEntity, SelectEntity):
     @property
     def options(self) -> list[str]:
         low, high = self._range()
-        return [str(v) for v in range(low, high + 1)]
+        return [_format_room_fan(v) for v in range(low, high + 1)]
 
     @property
     def current_option(self) -> str | None:
         if self.coordinator.data is None:
             return None
         value = self.coordinator.data.get("fan_setting")
-        return None if value is None else str(value)
+        return None if value is None else _format_room_fan(value)
 
     async def async_select_option(self, option: str) -> None:
         cmd = self.coordinator.api.build_fan_setting_command(int(option))

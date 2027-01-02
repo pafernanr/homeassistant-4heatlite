@@ -163,19 +163,19 @@
           "preset_mode": {
             "name": "Clima combustión",
             "state": {
-              "Power 1": "Combustión 1",
-              "Power 2": "Combustión 2",
-              "Power 3": "Combustión 3",
-              "Power 4": "Combustión 4",
-              "Power 5": "Combustión 5",
-              "Power 6": "Combustión 6",
-              "Auto": "Combustión Auto",
-              "Auto (1)": "Combustión Auto (1)",
-              "Auto (2)": "Combustión Auto (2)",
-              "Auto (3)": "Combustión Auto (3)",
-              "Auto (4)": "Combustión Auto (4)",
-              "Auto (5)": "Combustión Auto (5)",
-              "Auto (6)": "Combustión Auto (6)"
+              "power_1": "Combustión 1",
+              "power_2": "Combustión 2",
+              "power_3": "Combustión 3",
+              "power_4": "Combustión 4",
+              "power_5": "Combustión 5",
+              "power_6": "Combustión 6",
+              "auto": "Combustión Auto",
+              "auto_1": "Combustión Auto (1)",
+              "auto_2": "Combustión Auto (2)",
+              "auto_3": "Combustión Auto (3)",
+              "auto_4": "Combustión Auto (4)",
+              "auto_5": "Combustión Auto (5)",
+              "auto_6": "Combustión Auto (6)"
             }
           },
           "fan_mode": {
@@ -189,32 +189,32 @@
               "4": "Calefacción 4",
               "5": "Calefacción 5",
               "6": "Calefacción 6",
-              "Auto (1)": "Calefacción Auto (1)",
-              "Auto (2)": "Calefacción Auto (2)",
-              "Auto (3)": "Calefacción Auto (3)",
-              "Auto (4)": "Calefacción Auto (4)",
-              "Auto (5)": "Calefacción Auto (5)",
-              "Auto (6)": "Calefacción Auto (6)"
+              "auto_1": "Calefacción Auto (1)",
+              "auto_2": "Calefacción Auto (2)",
+              "auto_3": "Calefacción Auto (3)",
+              "auto_4": "Calefacción Auto (4)",
+              "auto_5": "Calefacción Auto (5)",
+              "auto_6": "Calefacción Auto (6)"
             }
           },
           "swing_mode": {
             "name": "Clima ventilador de sala",
             "state": {
-              "-7": "Ventilador de sala -7",
-              "-6": "Ventilador de sala -6",
-              "-5": "Ventilador de sala -5",
-              "-4": "Ventilador de sala -4",
-              "-3": "Ventilador de sala -3",
-              "-2": "Ventilador de sala -2",
-              "-1": "Ventilador de sala -1",
-              "0": "Ventilador de sala 0",
-              "1": "Ventilador de sala 1",
-              "2": "Ventilador de sala 2",
-              "3": "Ventilador de sala 3",
-              "4": "Ventilador de sala 4",
-              "5": "Ventilador de sala 5",
-              "6": "Ventilador de sala 6",
-              "7": "Ventilador de sala 7"
+              "room_fan_m7": "Ventilador de sala -7",
+              "room_fan_m6": "Ventilador de sala -6",
+              "room_fan_m5": "Ventilador de sala -5",
+              "room_fan_m4": "Ventilador de sala -4",
+              "room_fan_m3": "Ventilador de sala -3",
+              "room_fan_m2": "Ventilador de sala -2",
+              "room_fan_m1": "Ventilador de sala -1",
+              "room_fan_0": "Ventilador de sala 0",
+              "room_fan_p1": "Ventilador de sala +1",
+              "room_fan_p2": "Ventilador de sala +2",
+              "room_fan_p3": "Ventilador de sala +3",
+              "room_fan_p4": "Ventilador de sala +4",
+              "room_fan_p5": "Ventilador de sala +5",
+              "room_fan_p6": "Ventilador de sala +6",
+              "room_fan_p7": "Ventilador de sala +7"
             }
           }
         }
