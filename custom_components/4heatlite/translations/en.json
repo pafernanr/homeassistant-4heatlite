@@ -93,6 +93,7 @@
   },
   "common": {
     "no_schedule": "No schedule",
+    "extinguishing": "Ext",
     "on": "On",
     "off": "Off",
     "eco": "eco",
@@ -157,7 +158,66 @@
   "entity": {
     "climate": {
       "climate": {
-        "name": "Climate"
+        "name": "Climate",
+        "state_attributes": {
+          "preset_mode": {
+            "name": "Climate combustion",
+            "state": {
+              "Power 1": "Combustion 1",
+              "Power 2": "Combustion 2",
+              "Power 3": "Combustion 3",
+              "Power 4": "Combustion 4",
+              "Power 5": "Combustion 5",
+              "Power 6": "Combustion 6",
+              "Auto": "Combustion Auto",
+              "Auto (1)": "Combustion Auto (1)",
+              "Auto (2)": "Combustion Auto (2)",
+              "Auto (3)": "Combustion Auto (3)",
+              "Auto (4)": "Combustion Auto (4)",
+              "Auto (5)": "Combustion Auto (5)",
+              "Auto (6)": "Combustion Auto (6)"
+            }
+          },
+          "fan_mode": {
+            "name": "Climate heating",
+            "state": {
+              "off": "Off",
+              "auto": "Heating Auto",
+              "1": "Heating 1",
+              "2": "Heating 2",
+              "3": "Heating 3",
+              "4": "Heating 4",
+              "5": "Heating 5",
+              "6": "Heating 6",
+              "Auto (1)": "Heating Auto (1)",
+              "Auto (2)": "Heating Auto (2)",
+              "Auto (3)": "Heating Auto (3)",
+              "Auto (4)": "Heating Auto (4)",
+              "Auto (5)": "Heating Auto (5)",
+              "Auto (6)": "Heating Auto (6)"
+            }
+          },
+          "swing_mode": {
+            "name": "Climate room fan",
+            "state": {
+              "-7": "Room fan -7",
+              "-6": "Room fan -6",
+              "-5": "Room fan -5",
+              "-4": "Room fan -4",
+              "-3": "Room fan -3",
+              "-2": "Room fan -2",
+              "-1": "Room fan -1",
+              "0": "Room fan 0",
+              "1": "Room fan 1",
+              "2": "Room fan 2",
+              "3": "Room fan 3",
+              "4": "Room fan 4",
+              "5": "Room fan 5",
+              "6": "Room fan 6",
+              "7": "Room fan 7"
+            }
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -211,7 +271,7 @@
         "name": "Exhaust Temperature"
       },
       "room_temperature": {
-        "name": "Temperature Integrated"
+        "name": "Temperature Local"
       },
       "target_temperature": {
         "name": "Target Temperature"
@@ -290,7 +350,7 @@
         "name": "Thermostat in use",
         "state": {
           "off": "Off",
-          "integrated": "Integrated",
+          "local": "Local",
           "remote1": "Remote 1",
           "remote2": "Remote 2"
         }

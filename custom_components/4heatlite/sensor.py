@@ -12,6 +12,7 @@ from homeassistant.const import CONF_NAME, UnitOfPressure, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
@@ -206,6 +207,16 @@ class HeatingLevelSensor(FourHeatLiteEntity, SensorEntity):
         super().__init__(coordinator, stove_name)
         self._attr_translation_key = "heating_level"
         self._attr_unique_id = f"{stove_name}_live_heating"
+        self._extinguishing = "Ext"
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        translations = await async_get_translations(
+            self.hass, self.hass.config.language, "common", {DOMAIN}
+        )
+        self._extinguishing = translations.get(
+            f"component.{DOMAIN}.common.extinguishing", self._extinguishing
+        )
 
     @property
     def native_value(self):
@@ -216,9 +227,11 @@ class HeatingLevelSensor(FourHeatLiteEntity, SensorEntity):
             return None
         api = self.coordinator.api
         limits = api.heating_levels()
-        # The stove reports the Auto slot instead of a level while shutting down.
+        # While shutting down the stove reports its Auto slot instead of a level.
         if limits is not None and live > limits.manual_high:
-            return None
+            if live != limits.auto_value:
+                return None
+            return f"{live}{self._extinguishing}"
         setting = self.coordinator.data.get("live_heating_setting")
         if api.automatic_heating or (
             limits is not None and limits.auto_value is not None and setting == limits.auto_value

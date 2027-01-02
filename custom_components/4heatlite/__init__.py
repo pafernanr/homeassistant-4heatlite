@@ -119,8 +119,13 @@ POLL_GROUP_ENTITIES = {
         ("sensor", "heating_fan_power", False),
     ),
     "heating_setting": (("select", "heating_setting", True),),
-    "live_power": (("sensor", "power_level", True),),
-    "live_heating": (("sensor", "live_heating", True),),
+    # Live levels also label "Auto (N)" in the level selects and the climate.
+    "live_power": (
+        ("sensor", "power_level", True),
+        ("select", "combustion_setting", True),
+        ("climate", "climate", True),
+    ),
+    "live_heating": (("sensor", "live_heating", True), ("select", "heating_setting", True)),
     "remote1_probe": (("sensor", "remote_room_temp", False),),
     "remote2_probe": (("sensor", "remote_room_temp_2", False),),
     # Air flow and maintenance counters: read only when the filemap declares them.

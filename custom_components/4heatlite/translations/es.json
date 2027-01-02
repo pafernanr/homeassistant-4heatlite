@@ -93,6 +93,7 @@
   },
   "common": {
     "no_schedule": "Sin horario",
+    "extinguishing": "Apa",
     "on": "Encendido",
     "off": "Apagado",
     "eco": "eco",
@@ -157,7 +158,66 @@
   "entity": {
     "climate": {
       "climate": {
-        "name": "Clima"
+        "name": "Clima",
+        "state_attributes": {
+          "preset_mode": {
+            "name": "Clima combustión",
+            "state": {
+              "Power 1": "Combustión 1",
+              "Power 2": "Combustión 2",
+              "Power 3": "Combustión 3",
+              "Power 4": "Combustión 4",
+              "Power 5": "Combustión 5",
+              "Power 6": "Combustión 6",
+              "Auto": "Combustión Auto",
+              "Auto (1)": "Combustión Auto (1)",
+              "Auto (2)": "Combustión Auto (2)",
+              "Auto (3)": "Combustión Auto (3)",
+              "Auto (4)": "Combustión Auto (4)",
+              "Auto (5)": "Combustión Auto (5)",
+              "Auto (6)": "Combustión Auto (6)"
+            }
+          },
+          "fan_mode": {
+            "name": "Clima calefacción",
+            "state": {
+              "off": "Apagado",
+              "auto": "Calefacción Auto",
+              "1": "Calefacción 1",
+              "2": "Calefacción 2",
+              "3": "Calefacción 3",
+              "4": "Calefacción 4",
+              "5": "Calefacción 5",
+              "6": "Calefacción 6",
+              "Auto (1)": "Calefacción Auto (1)",
+              "Auto (2)": "Calefacción Auto (2)",
+              "Auto (3)": "Calefacción Auto (3)",
+              "Auto (4)": "Calefacción Auto (4)",
+              "Auto (5)": "Calefacción Auto (5)",
+              "Auto (6)": "Calefacción Auto (6)"
+            }
+          },
+          "swing_mode": {
+            "name": "Clima ventilador de sala",
+            "state": {
+              "-7": "Ventilador de sala -7",
+              "-6": "Ventilador de sala -6",
+              "-5": "Ventilador de sala -5",
+              "-4": "Ventilador de sala -4",
+              "-3": "Ventilador de sala -3",
+              "-2": "Ventilador de sala -2",
+              "-1": "Ventilador de sala -1",
+              "0": "Ventilador de sala 0",
+              "1": "Ventilador de sala 1",
+              "2": "Ventilador de sala 2",
+              "3": "Ventilador de sala 3",
+              "4": "Ventilador de sala 4",
+              "5": "Ventilador de sala 5",
+              "6": "Ventilador de sala 6",
+              "7": "Ventilador de sala 7"
+            }
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -290,7 +350,7 @@
         "name": "Termostato en uso",
         "state": {
           "off": "Apagado",
-          "integrated": "Integrado",
+          "local": "Local",
           "remote1": "Remoto 1",
           "remote2": "Remoto 2"
         }

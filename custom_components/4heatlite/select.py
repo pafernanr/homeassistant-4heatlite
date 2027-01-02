@@ -76,10 +76,16 @@ class LevelSelect(FourHeatLiteEntity, SelectEntity):
     def _value_to_option(self, value: int) -> str:
         limits = self._limits()
         if limits is not None and value == limits.auto_value:
-            return OPTION_AUTO
+            return self._auto_option()
         if limits is not None and limits.low == 0 and value == 0:
             return OPTION_OFF
         return str(value)
+
+    def _auto_option(self) -> str:
+        """The translated "auto" option, or "Auto (N)" while the level in use is known."""
+        live = (self.coordinator.data or {}).get(self._live_key)
+        label = self._limits().auto_label(live)
+        return OPTION_AUTO if label == "Auto" else label
 
     @property
     def options(self) -> list[str]:
@@ -88,7 +94,7 @@ class LevelSelect(FourHeatLiteEntity, SelectEntity):
             return []
         options = [self._value_to_option(v) for v in limits.manual_levels]
         if limits.auto_value is not None:
-            options.append(OPTION_AUTO)
+            options.append(self._auto_option())
         return options
 
     @property
@@ -101,7 +107,7 @@ class LevelSelect(FourHeatLiteEntity, SelectEntity):
         return self._value_to_option(value)
 
     async def async_select_option(self, option: str) -> None:
-        if option == OPTION_AUTO:
+        if option.lower().startswith(OPTION_AUTO):
             value = self._limits().auto_value
         elif option == OPTION_OFF:
             value = 0
@@ -212,6 +218,7 @@ class CombustionLevelSelect(LevelSelect):
     """The combustion setting (0e/016c): 1-steps manual, steps + 1 = Auto."""
 
     _data_key = "power"
+    _live_key = "live_power"
     _levels_attr = "power_levels"
     _command_attr = "build_power_command"
     _unique_suffix = "combustion_setting"
@@ -223,17 +230,18 @@ class HeatingLevelSelect(LevelSelect):
 
     _attr_icon = "mdi:radiator"
     _data_key = "heating_setting"
+    _live_key = "live_heating"
     _levels_attr = "heating_levels"
     _command_attr = "build_heating_setting_command"
     _unique_suffix = "heating_setting"
     _attr_translation_key = "heating_setting"
 
 
-THERMOSTAT_OPTIONS = {0: "off", 1: "integrated", 2: "remote1", 3: "remote2"}
+THERMOSTAT_OPTIONS = {0: "off", 1: "local", 2: "remote1", 3: "remote2"}
 
 
 class ThermostatSelect(FourHeatLiteEntity, SelectEntity):
-    """The thermostat in use (0e/02a2): off, integrated, remote 1 or remote 2.
+    """The thermostat in use (0e/02a2): off, local, remote 1 or remote 2.
 
     Disabled by default. Climate follows this selector.
     """

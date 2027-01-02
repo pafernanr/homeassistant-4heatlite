@@ -8,10 +8,10 @@
 | Error | Active error description (None, Failed Ignition, Exhaust over Temperature, etc.) | TCP poll (0310 byte 1) |
 | Schedule (select, enabled by default) | Lists `off` and the entries of the stored protocol list (the protocol last saved in Options). Selecting an entry sends it to the stove and sets its `active` flag in the YAML (the integration reloads). Selecting `off` sends the disable command and clears all `active` flags. Duplicate names and the name `off` are rejected in the YAML | Stored options (`schedules`); writes via TCP and the proxy queue |
 | Exhaust Temperature | Exhaust gas temperature in °C | TCP poll (0310 byte 4) |
-| Temperature Integrated | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
+| Temperature Local | Room temperature in °C (0.1° precision) | TCP poll (0310 bytes 10-11) |
 | Target Temperature | Set point of the thermostat in use in °C (local set point from the filemap: `comandi_term_princ`, `12/005a` on Lasian and Jollymec, `12/0069` on Dielle; on a boiler stove the room thermostat `12/005a`; remote1 `12/0058`, remote2 `12/0059`). Unavailable when off | TCP poll (selector `0e/02a2`) |
 | Combustion Level | Running combustion level, from state_info (0c/81 `liv_pot`). Scale is the stove's range (up to its max, 7 on a Ferlux). Shows `A` suffix (e.g. `1A`) when the Combustion Level setpoint is Auto | TCP poll (0c/81 register) |
-| Heating Level | Heating level in use, 0 when off. Shows `A` suffix (e.g. `4A`) when heating is Auto. Unknown while the stove reports no level (shutdown). Air stoves whose filemap declares `0e/023f`. Verified on a Lasian only | TCP poll (0e/4e22 register) |
+| Heating Level | Heating level in use, 0 when off. Shows `A` suffix (e.g. `4A`) when heating is Auto. Shows `<level>Ext` during shutdown (e.g. `7Ext`), the word for "extinguishing" in the panel language (`Ext`, `Apa`, `Aus`, `Spe`). Air stoves whose filemap declares `0e/023f`. Verified on a Lasian only | TCP poll (0e/4e22 register) |
 
 ## Binary Sensor Entities
 
@@ -34,6 +34,9 @@ When the proxy is enabled:
 - **HVAC modes**: OFF / HEAT (sends ON/OFF command to the module)
 - **Target temperature**: 10-40°C, 0.1°C step. Written to the set point of the thermostat in use (local `12/005a`, remote1 `12/0058`, remote2 `12/0059`)
 - **Preset modes**: Power levels 1 to P03 (manual steps). When the Auto power level option is on, an "Auto" preset is added and writes the stove's Auto value (range max)
+- **Fan modes** (card feature "Climate fan modes"): the Heating Level (Off, manual levels, Auto). Offered while the **Heating Level** select is enabled
+- **Swing modes** (card feature "Climate swing modes"): the Room Fan setting (-7..+7). Offered while the **Room Fan** select is enabled (disabled by default)
+- **Auto (N)**: while the level in use is known, Auto is listed as `Auto (N)` in the climate card and in the Combustion Level and Heating Level selects. Automations cannot select `auto` / `Auto` while the level is shown, and a state condition on it does not match
 - **HVAC action**: OFF, Preheating (ignition), Heating (run/modulation), Idle (extinguishing/standby)
 
 All write commands go over TCP to the module. A failed write (no reply, an `ERR` reply, or a register not read yet) shows an error in Home Assistant instead of only logging it.
@@ -206,7 +209,7 @@ The **Room Fan** select entity (-7..+7, one option per step) is always created o
 - The Combustion and Heating Level selects list the manual steps and Auto (Heating also has Off). Selecting a value sends one command, so 5 to 1 is a single write.
 - Verified: both registers write and read back; combustion and heating were restored to the original values after testing.
 - The **Combustion Level** sensor (`0c/0081`) is the live output. It follows `0e/016c` while the stove runs and reads 0 when off. It does not follow `0e/023f`.
-- The **Heating Level** sensor reads `0e/4e22`. Its value (bytes 3-4) is the heating setting; its last 2 bytes are the level in use. Checked against a Lasian panel: 0 to 5 in Auto and Manual 5. During shutdown it returned the Auto slot (7) while the panel showed 0.
+- The **Heating Level** sensor reads `0e/4e22`. Its value (bytes 3-4) is the heating setting; its last 2 bytes are the level in use. Checked against a Lasian panel: 0 to 5 in Auto and Manual 5. During shutdown it returned the Auto slot (7) while the panel showed 0. The sensor shows the slot with the extinguishing suffix (e.g. `7Ext`, translated with the `common.extinguishing` string).
 
 To look for a register on another stove, read the `0e` group one address at a time (`["2WC","1","030e<address>"]`, read-only), change the setting on the panel, read again and compare. The full procedure is in [REGISTER_INVESTIGATION.md](REGISTER_INVESTIGATION.md).
 

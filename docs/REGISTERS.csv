@@ -236,6 +236,6 @@ Termostato en uso (no en manual),TH-INT,Consigna termostato local (integrado),10
 Termostato en uso (no en manual),TH-REM1,Consigna termostato remoto 1,100,400,0.1 C,120058,true,,Remote 1 set point. 240 = 24.0 C (H24 schedule). Climate target when selector = 2. Read only
 Termostato en uso (no en manual),TH-REM2,Consigna termostato remoto 2,100,400,0.1 C,120059,false,,Remote 2 set point. Reads 0 when not configured. Climate target when selector = 3. Read only; frame not confirmed on panel
 Termostato en uso (no en manual),TH-PRB1,Sonda ambiente remota 1,0,0,0.1 C,12ffe0,false,,Remote probe 1 temperature (212 = 21.2 C in readout). Read only. 0 = no probe. Not yet confirmed against the panel
-Termostato en uso (no en manual),TH-PRB0,Sonda ambiente integrada,,,0.1 C,12fff7,false,,Integrated room probe. Same value as 0310 bytes 10-11 (Temperature Integrated sensor). Min/max not yet read
+Termostato en uso (no en manual),TH-PRB0,Sonda ambiente integrada,,,0.1 C,12fff7,false,,Integrated room probe. Same value as 0310 bytes 10-11 (Temperature Local sensor). Min/max not yet read
 Termostato en uso (no en manual),TH-PRB2,Sonda ambiente remota 2,0,0,0.1 C,12ffe8,false,,Remote probe 2 temperature. 0 = no probe connected. Read only. Not yet confirmed against the panel
 Selector direccion aire (menu Selector),SEL-AIR,Direccion del flujo de aire: 0=Local 1=Remote 2=Local-Remote,0,2,nr,0e0231,true,,Airflow direction selector (SEL in NG01 6.4.3). Min/max from the record

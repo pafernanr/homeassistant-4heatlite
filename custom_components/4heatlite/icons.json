@@ -1,0 +1,19 @@
+{
+  "entity": {
+    "climate": {
+      "climate": {
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:fire"
+          },
+          "fan_mode": {
+            "default": "mdi:radiator"
+          },
+          "swing_mode": {
+            "default": "mdi:fan"
+          }
+        }
+      }
+    }
+  }
+}

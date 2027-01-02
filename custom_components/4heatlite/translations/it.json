@@ -93,6 +93,7 @@
   },
   "common": {
     "no_schedule": "Nessun programma",
+    "extinguishing": "Spe",
     "on": "On",
     "off": "Off",
     "eco": "eco",
@@ -157,7 +158,66 @@
   "entity": {
     "climate": {
       "climate": {
-        "name": "Clima"
+        "name": "Clima",
+        "state_attributes": {
+          "preset_mode": {
+            "name": "Clima combustione",
+            "state": {
+              "Power 1": "Combustione 1",
+              "Power 2": "Combustione 2",
+              "Power 3": "Combustione 3",
+              "Power 4": "Combustione 4",
+              "Power 5": "Combustione 5",
+              "Power 6": "Combustione 6",
+              "Auto": "Combustione Auto",
+              "Auto (1)": "Combustione Auto (1)",
+              "Auto (2)": "Combustione Auto (2)",
+              "Auto (3)": "Combustione Auto (3)",
+              "Auto (4)": "Combustione Auto (4)",
+              "Auto (5)": "Combustione Auto (5)",
+              "Auto (6)": "Combustione Auto (6)"
+            }
+          },
+          "fan_mode": {
+            "name": "Clima riscaldamento",
+            "state": {
+              "off": "Spento",
+              "auto": "Riscaldamento Auto",
+              "1": "Riscaldamento 1",
+              "2": "Riscaldamento 2",
+              "3": "Riscaldamento 3",
+              "4": "Riscaldamento 4",
+              "5": "Riscaldamento 5",
+              "6": "Riscaldamento 6",
+              "Auto (1)": "Riscaldamento Auto (1)",
+              "Auto (2)": "Riscaldamento Auto (2)",
+              "Auto (3)": "Riscaldamento Auto (3)",
+              "Auto (4)": "Riscaldamento Auto (4)",
+              "Auto (5)": "Riscaldamento Auto (5)",
+              "Auto (6)": "Riscaldamento Auto (6)"
+            }
+          },
+          "swing_mode": {
+            "name": "Clima ventilatore ambiente",
+            "state": {
+              "-7": "Ventilatore ambiente -7",
+              "-6": "Ventilatore ambiente -6",
+              "-5": "Ventilatore ambiente -5",
+              "-4": "Ventilatore ambiente -4",
+              "-3": "Ventilatore ambiente -3",
+              "-2": "Ventilatore ambiente -2",
+              "-1": "Ventilatore ambiente -1",
+              "0": "Ventilatore ambiente 0",
+              "1": "Ventilatore ambiente 1",
+              "2": "Ventilatore ambiente 2",
+              "3": "Ventilatore ambiente 3",
+              "4": "Ventilatore ambiente 4",
+              "5": "Ventilatore ambiente 5",
+              "6": "Ventilatore ambiente 6",
+              "7": "Ventilatore ambiente 7"
+            }
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -290,7 +350,7 @@
         "name": "Termostato in uso",
         "state": {
           "off": "Spento",
-          "integrated": "Integrato",
+          "local": "Locale",
           "remote1": "Remoto 1",
           "remote2": "Remoto 2"
         }

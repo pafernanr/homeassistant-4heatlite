@@ -109,7 +109,7 @@ Full entity list and register map: [Sensors & Entities](docs/SENSORS.md).
 
 ### Climate
 
-The climate entity shows the room temperature and the target. The preset is the combustion setting: **Auto** or **Power N**.
+The climate entity shows the room temperature and the target. The preset is the combustion setting: **Auto** or **Combustion N**. Add the card features **Climate fan modes** (heating level) and **Climate swing modes** (room fan) to control both from the same card; each needs its select entity enabled. Auto shows the level in use, e.g. `Auto (4)`.
 
 <p align="center"><a href="docs/images/climate.png"><img src="docs/images/climate.png" width="320" alt="Climate card"></a></p>
 

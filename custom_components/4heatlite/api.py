@@ -71,6 +71,12 @@ class LevelLimits:
     manual_high: int
     auto_value: int | None
 
+    def auto_label(self, live: int | None) -> str:
+        """"Auto (N)" with the level in use, plain "Auto" when it is unknown or 0."""
+        if live and 0 < live <= self.manual_high:
+            return f"Auto ({live})"
+        return "Auto"
+
     @property
     def manual_levels(self) -> range:
         return range(self.low, self.manual_high + 1)
@@ -669,7 +675,7 @@ class FourHeatLiteApi:
         return self._whole_record(FAN_REGISTERS[key], value)
 
     def build_thermostat_command(self, value: int) -> list | None:
-        """Write the thermostat in use (0e/02a2): 0 off, 1 integrated, 2 remote 1, 3 remote 2.
+        """Write the thermostat in use (0e/02a2): 0 off, 1 local, 2 remote 1, 3 remote 2.
 
         None until the register has been read.
         """

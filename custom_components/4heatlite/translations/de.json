@@ -93,6 +93,7 @@
   },
   "common": {
     "no_schedule": "Kein Zeitplan",
+    "extinguishing": "Aus",
     "on": "Ein",
     "off": "Aus",
     "eco": "eco",
@@ -157,7 +158,66 @@
   "entity": {
     "climate": {
       "climate": {
-        "name": "Klima"
+        "name": "Klima",
+        "state_attributes": {
+          "preset_mode": {
+            "name": "Klima Verbrennung",
+            "state": {
+              "Power 1": "Verbrennung 1",
+              "Power 2": "Verbrennung 2",
+              "Power 3": "Verbrennung 3",
+              "Power 4": "Verbrennung 4",
+              "Power 5": "Verbrennung 5",
+              "Power 6": "Verbrennung 6",
+              "Auto": "Verbrennung Auto",
+              "Auto (1)": "Verbrennung Auto (1)",
+              "Auto (2)": "Verbrennung Auto (2)",
+              "Auto (3)": "Verbrennung Auto (3)",
+              "Auto (4)": "Verbrennung Auto (4)",
+              "Auto (5)": "Verbrennung Auto (5)",
+              "Auto (6)": "Verbrennung Auto (6)"
+            }
+          },
+          "fan_mode": {
+            "name": "Klima Heizung",
+            "state": {
+              "off": "Aus",
+              "auto": "Heizung Auto",
+              "1": "Heizung 1",
+              "2": "Heizung 2",
+              "3": "Heizung 3",
+              "4": "Heizung 4",
+              "5": "Heizung 5",
+              "6": "Heizung 6",
+              "Auto (1)": "Heizung Auto (1)",
+              "Auto (2)": "Heizung Auto (2)",
+              "Auto (3)": "Heizung Auto (3)",
+              "Auto (4)": "Heizung Auto (4)",
+              "Auto (5)": "Heizung Auto (5)",
+              "Auto (6)": "Heizung Auto (6)"
+            }
+          },
+          "swing_mode": {
+            "name": "Klima Raumlüfter",
+            "state": {
+              "-7": "Raumlüfter -7",
+              "-6": "Raumlüfter -6",
+              "-5": "Raumlüfter -5",
+              "-4": "Raumlüfter -4",
+              "-3": "Raumlüfter -3",
+              "-2": "Raumlüfter -2",
+              "-1": "Raumlüfter -1",
+              "0": "Raumlüfter 0",
+              "1": "Raumlüfter 1",
+              "2": "Raumlüfter 2",
+              "3": "Raumlüfter 3",
+              "4": "Raumlüfter 4",
+              "5": "Raumlüfter 5",
+              "6": "Raumlüfter 6",
+              "7": "Raumlüfter 7"
+            }
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -290,7 +350,7 @@
         "name": "Verwendeter Thermostat",
         "state": {
           "off": "Aus",
-          "integrated": "Integriert",
+          "local": "Lokal",
           "remote1": "Fern 1",
           "remote2": "Fern 2"
         }

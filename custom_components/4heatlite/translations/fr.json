@@ -93,6 +93,7 @@
   },
   "common": {
     "no_schedule": "Aucun programme",
+    "extinguishing": "Ext",
     "on": "Marche",
     "off": "Arrêt",
     "eco": "eco",
@@ -157,7 +158,66 @@
   "entity": {
     "climate": {
       "climate": {
-        "name": "Climat"
+        "name": "Climat",
+        "state_attributes": {
+          "preset_mode": {
+            "name": "Climat combustion",
+            "state": {
+              "Power 1": "Combustion 1",
+              "Power 2": "Combustion 2",
+              "Power 3": "Combustion 3",
+              "Power 4": "Combustion 4",
+              "Power 5": "Combustion 5",
+              "Power 6": "Combustion 6",
+              "Auto": "Combustion Auto",
+              "Auto (1)": "Combustion Auto (1)",
+              "Auto (2)": "Combustion Auto (2)",
+              "Auto (3)": "Combustion Auto (3)",
+              "Auto (4)": "Combustion Auto (4)",
+              "Auto (5)": "Combustion Auto (5)",
+              "Auto (6)": "Combustion Auto (6)"
+            }
+          },
+          "fan_mode": {
+            "name": "Climat chauffage",
+            "state": {
+              "off": "Arrêt",
+              "auto": "Chauffage Auto",
+              "1": "Chauffage 1",
+              "2": "Chauffage 2",
+              "3": "Chauffage 3",
+              "4": "Chauffage 4",
+              "5": "Chauffage 5",
+              "6": "Chauffage 6",
+              "Auto (1)": "Chauffage Auto (1)",
+              "Auto (2)": "Chauffage Auto (2)",
+              "Auto (3)": "Chauffage Auto (3)",
+              "Auto (4)": "Chauffage Auto (4)",
+              "Auto (5)": "Chauffage Auto (5)",
+              "Auto (6)": "Chauffage Auto (6)"
+            }
+          },
+          "swing_mode": {
+            "name": "Climat ventilateur pièce",
+            "state": {
+              "-7": "Ventilateur pièce -7",
+              "-6": "Ventilateur pièce -6",
+              "-5": "Ventilateur pièce -5",
+              "-4": "Ventilateur pièce -4",
+              "-3": "Ventilateur pièce -3",
+              "-2": "Ventilateur pièce -2",
+              "-1": "Ventilateur pièce -1",
+              "0": "Ventilateur pièce 0",
+              "1": "Ventilateur pièce 1",
+              "2": "Ventilateur pièce 2",
+              "3": "Ventilateur pièce 3",
+              "4": "Ventilateur pièce 4",
+              "5": "Ventilateur pièce 5",
+              "6": "Ventilateur pièce 6",
+              "7": "Ventilateur pièce 7"
+            }
+          }
+        }
       }
     },
     "binary_sensor": {
@@ -290,7 +350,7 @@
         "name": "Thermostat utilisé",
         "state": {
           "off": "Arrêt",
-          "integrated": "Intégré",
+          "local": "Local",
           "remote1": "Distant 1",
           "remote2": "Distant 2"
         }
